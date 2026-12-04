@@ -1,13 +1,13 @@
 # EVOLV — MASTER PROGRESS
 
-_Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pubblica)_
+_Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 su `main`, v0.2 Avatar Studio sul branch `claude/evolv-avatar-v02` (pre-lancio, non pubblica)_
 
 ## Stato generale
 | Area | Stato |
 |---|---|
 | Landing page v0.1 (15 sezioni) | ✅ Implementata |
 | Brand (logo vettoriale, palette, Manrope) | ✅ Implementato · logo tracciato da raster, serve master SVG |
-| Avatar personalizzabile (demo) | ✅ Mannequin SVG parametrico provvisorio · modello 3D finale mancante |
+| Avatar personalizzabile (demo) | 🟡 v0.2: prototipo 3D real-time (8 personaggi Rocketbox MIT, rotazione, zoom volto, idle, colore capelli) · editing modulare volto/corpo **non** ancora disponibile · le altre sezioni usano ancora il mannequin SVG |
 | Waitlist | 🟡 Codice + migrazione pronti · Supabase **non** attivato (API risponde 503 onesto) |
 | Test (lint, typecheck, unit, API, interazione, visual responsive) | ✅ Tutti verdi |
 | Repository GitHub `evolv-landing` | ✅ privato, branch `main`, cronologia completa (push senza force) |
@@ -44,3 +44,12 @@ _Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pub
 4. Produrre gli asset finali (vedi ASSET_REQUIREMENTS.md): render avatar full-body, GLB rigged, film.
 5. Privacy policy + termini prima di raccogliere email reali.
 6. Dominio definitivo e `robots` index solo al lancio.
+
+
+## v0.2 — Avatar Studio (branch `claude/evolv-avatar-v02`)
+- Configuratore SVG sostituito da un visualizzatore three.js real-time (`src/components/avatar/studioEngine.ts`, caricato lazy).
+- 8 personaggi completi (4 M / 4 F) dalla libreria Microsoft Rocketbox (MIT), convertiti FBX→GLB, meshopt + WebP, 0,4–0,9 MB ciascuno.
+- Funziona davvero: toggle Male/Female, scelta personaggio, colore capelli (shader), rotazione drag + slider, vista corpo/volto, idle procedurale (respiro, peso, testa), luci cinematografiche, ombre (shadow map solo su device capaci).
+- **Non** disponibile (dichiarato in UI come "Coming next"): forma del viso, colore occhi, barba, corporatura, abiti, accessori. Richiedono la pipeline modulare (v0.3).
+- Fix nav iPhone: la nav si nasconde mentre lo studio occupa la parte alta del viewport.
+- Fuori scope per regola utente: Film, Timeline, World e le schermate app usano ancora il mannequin SVG.

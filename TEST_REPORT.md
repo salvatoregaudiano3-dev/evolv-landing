@@ -28,3 +28,15 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 - Verifica live tramite connettore Vercel: `/` → 200, 15 sezioni presenti, noindex attivo; `/api/waitlist` GET → 405 come previsto.
 - Accesso protetto da Vercel Authentication su tutti i deployment (pre-lancio). Link di condivisione temporanei generati su richiesta.
 - Non verificato: rendering in Safari su iPhone reale (il container non raggiunge *.vercel.app).
+
+
+## v0.2 Avatar Studio — 2026-12-04
+| Suite | Esito |
+|---|---|
+| lint · typecheck · build produzione | ✅ |
+| unit (8, inclusi catalogo 3D, dimensione GLB < 1,2 MB, presenza licenza MIT) | ✅ 8/8 |
+| API waitlist | ✅ 6/6 |
+| interazione iPhone 15 emulato (12 check: caricamento 3D, nav nascosta sopra lo studio, rotazione, toggle F, cambio personaggio, colore capelli cambia davvero i pixel, feature future dichiarate, waitlist, FAQ, reduced motion) | ✅ 12/12 |
+| visual (iPhone 15, iPhone SE, iPad Mini, desktop: overflow orizzontale ed errori console) | ✅ |
+
+Limiti: Chromium headless con WebGL software (SwiftShader). **Non** testato su Safari/WebKit (non installato nel container) né su un iPhone reale: la prova su dispositivo è a carico dell'utente. Il carico GPU reale su iPhone resta da misurare.

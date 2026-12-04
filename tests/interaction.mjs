@@ -5,7 +5,8 @@ const { chromium, devices } = require("playwright");
 const base = process.argv[2] ?? "http://localhost:3000";
 const results = [];
 const check = (name, ok) => (results.push([name, ok]), console.log(`${ok ? "PASS" : "FAIL"}  ${name}`));
-const b = await chromium.launch();
+// SwiftShader = software WebGL, so the 3D studio renders in headless CI (slow but deterministic).
+const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 
 // 1. customiser + waitlist on iPhone
 {
@@ -13,18 +14,34 @@ const b = await chromium.launch();
   const p = await ctx.newPage();
   await p.goto(base, { waitUntil: "networkidle" });
   await p.waitForSelector('[data-testid="intro"]', { state: "detached", timeout: 8000 });
-  await p.locator("#avatar").scrollIntoViewIfNeeded();
-  const vb = () => p.locator("#avatar .stage-figure svg").getAttribute("viewBox");
-  check("stage starts in close-up", (await vb()) === "80 4 240 300");
-  await p.getByRole("tab", { name: "Body" }).click();
-  await p.waitForTimeout(1400);
-  check("Body category zooms out to full body", (await vb()) === "-160 0 720 900");
-  check("build options rendered", (await p.getByRole("button", { name: "Strong" }).count()) === 1);
-  await p.getByRole("button", { name: "Strong" }).click();
-  check("build option toggles pressed state", (await p.getByRole("button", { name: "Strong" }).getAttribute("aria-pressed")) === "true");
-  await p.getByRole("tab", { name: "Hair" }).click();
-  await p.getByRole("radio", { name: "Sand blonde" }).click();
-  check("hair colour applied to avatar", (await p.locator('#avatar .stage-figure svg [fill="#CDAE82"]').count()) > 0);
+  // Avatar Studio (real-time 3D)
+  await p.evaluate(() => document.querySelector("[data-testid=avatar-studio]").scrollIntoView({ block: "start" }));
+  const stage = p.locator("[data-testid=avatar-stage]");
+  await p.waitForSelector("[data-testid=avatar-stage][data-status=ready]", { timeout: 120000 });
+  check("3D character loads (WebGL canvas ready)", (await p.locator("[data-testid=avatar-canvas]").count()) === 1);
+  await p.waitForTimeout(600);
+  check("nav hides while the studio is under it (iPhone overlap fix)", (await p.locator("nav[aria-label=Main]").getAttribute("data-hidden")) === "true");
+  const shot = () => stage.screenshot();
+  const before = await shot();
+  await p.getByLabel("Rotate avatar").fill("90");
+  await p.waitForTimeout(1500);
+  check("rotation slider turns the model", !before.equals(await shot()));
+  await p.getByRole("radio", { name: "Female" }).click();
+  await p.waitForSelector("[data-testid=avatar-stage][data-status=ready]", { timeout: 120000 });
+  check("female toggle loads a female character", (await p.getByRole("button", { name: "Sofia" }).getAttribute("aria-pressed")) === "true");
+  await p.getByRole("button", { name: "Elin" }).click();
+  await p.waitForSelector("[data-testid=avatar-stage][data-status=ready]", { timeout: 120000 });
+  check("character description follows selection", ((await p.getByTestId("character-look").textContent()) ?? "").includes("Blonde"));
+  await p.getByLabel("Rotate avatar").fill("0");
+  await p.getByRole("radio", { name: "Face" }).click();
+  await p.waitForTimeout(2500);
+  const face = await shot();
+  await p.getByRole("tab", { name: "Hair colour" }).click();
+  await p.getByRole("radio", { name: "Black" }).click();
+  await p.waitForTimeout(1200);
+  check("hair colour really changes the rendered hair", !face.equals(await shot()));
+  await p.getByRole("tab", { name: "Coming next" }).click();
+  check("unbuilt features listed as in production, not simulated", (await p.getByText("not simulated here").count()) === 1);
   // waitlist
   await p.locator("#waitlist").scrollIntoViewIfNeeded();
   await p.fill("#wl-email", "test@example.com");

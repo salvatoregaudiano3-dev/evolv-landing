@@ -36,3 +36,25 @@ test("xp: curve increases and level progress is consistent", () => {
   assert.equal(p.level, 2);
   assert.equal(p.into, 10);
 });
+
+import { existsSync, statSync } from "node:fs";
+import { CHARACTERS, DEFAULT_STUDIO, charactersFor, switchGender } from "../src/lib/avatar3d.ts";
+
+test("avatar3d: 4 male + 4 female characters, every asset present and mobile-sized", () => {
+  assert.equal(charactersFor("male").length, 4);
+  assert.equal(charactersFor("female").length, 4);
+  for (const c of CHARACTERS) {
+    const glb = "public" + c.src;
+    assert.ok(existsSync(glb), glb);
+    assert.ok(statSync(glb).size < 1.2e6, `${glb} must stay under 1.2 MB`);
+    assert.ok(existsSync("public" + c.thumb), c.thumb);
+  }
+  assert.ok(existsSync("public/avatar/3d/LICENSE-Microsoft-Rocketbox.txt"), "MIT notice must ship with the assets");
+});
+
+test("avatar3d: gender switch keeps the slot index", () => {
+  const s = switchGender({ ...DEFAULT_STUDIO, character: "m-dre" }, "female");
+  assert.equal(s.gender, "female");
+  assert.equal(s.character, charactersFor("female")[1].id);
+  assert.equal(switchGender(s, "female"), s);
+});

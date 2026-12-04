@@ -60,3 +60,15 @@ npm run lint | typecheck | test
 npm run test:api | test:interaction | test:visual   (richiedono server su :3000)
 npm run check   (lint + typecheck + unit + build)
 ```
+
+
+## v0.2 — Avatar Studio
+- `src/lib/avatar3d.ts`: catalogo dei personaggi e stato dello studio (puro, testato).
+- `src/components/avatar/studioEngine.ts`: classe `StudioEngine` (three.js) che gestisce:
+  - renderer, luci e camera;
+  - posa delle braccia calcolata dalle ossa, idle procedurale e tint dei capelli via `onBeforeCompile`;
+  - drag e pausa fuori viewport o con il tab nascosto;
+  - tier dei dispositivi: low quando `deviceMemory` ≤ 4, `hardwareConcurrency` ≤ 4 o saveData attivo; in quel caso niente shadow map e DPR ≤ 1,5.
+- `src/components/avatar/AvatarStage.tsx`: carica il chunk three.js solo quando lo stage è entro circa 800 px dal viewport. Mostra un poster statico durante il caricamento e come fallback senza WebGL o in caso di context loss.
+- `src/components/avatar/Customizer.tsx`: interfaccia dello studio.
+- `Nav.tsx`: un IntersectionObserver sullo studio nasconde la nav.

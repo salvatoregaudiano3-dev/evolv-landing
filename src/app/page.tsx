@@ -30,8 +30,8 @@ export default function Home() {
               index="01"
               eyebrow="Create your avatar"
               title={["Start with", "who you are."]}
-              body="Hair, face, eyes, beard, skin tone, build, clothing and accessories. Try the demo — tap a category and make it yours."
-              status="Interactive demo"
+              body="A real-time 3D prototype of the avatar studio. Switch body type, pick a character, recolour the hair, rotate and zoom on the face."
+              status="3D prototype"
             />
             <div className="mt-12 md:mt-16">
               <Customizer />

@@ -28,3 +28,21 @@
 - **MakeHuman** (CC0 per i modelli esportati): buona base per un avatar semi-realistico personalizzato. Consigliato.
 - **Mixamo** (Adobe): animazioni gratuite anche per uso commerciale, ma richiede account Adobe.
 - **Google model-viewer** (Apache-2.0): visualizzazione GLB leggera su iOS, consigliato per la v0.2.
+
+
+## v0.2 — Personaggi 3D integrati
+| File | Origine | Licenza |
+|---|---|---|
+| `public/avatar/3d/{m-kai,m-dre,m-luca,m-marco}.glb` | Rocketbox Male_Adult_09 / 04 / 11 / 07 | MIT © 2020 Microsoft |
+| `public/avatar/3d/{f-sofia,f-elin,f-mei,f-amara}.glb` | Rocketbox Female_Adult_08 / 13 / 12, Female_Party_02 | MIT © 2020 Microsoft |
+| `public/avatar/3d/thumbs/*.webp` | render real-time degli stessi GLB (thumbnail + poster di fallback) | derivati |
+| `public/avatar/3d/LICENSE-Microsoft-Rocketbox.txt` | testo MIT originale (obbligatorio) | — |
+
+Pipeline: FBX + TGA 2048 → texture 1024 → three.js FBXLoader/GLTFExporter (Chromium headless) → `gltf-transform optimize --compress meshopt --texture-compress webp`. ~7,4k triangoli, 81 ossa (Biped) per personaggio.
+
+Limiti degli asset: estetica 2010–2015 (qualità "NPC videogioco"), outfit casual non coerenti col brand, nessun morph per viso/corpo, capelli e vestiti non separabili.
+
+### Per arrivare alla qualità del riferimento (v0.3)
+1. **Pipeline modulare open source:** MPFB2 (Blender, asset CC0, `bpy` 5.x disponibile da PyPI) per corpo e volto parametrici, più capelli e abiti dedicati realizzati da un 3D artist. Tempo stimato: settimane, non giorni.
+2. **Asset a pagamento:** Character Creator 4 (Reallusion) o Human Generator Ultimate ($128 per la licenza commerciale). Richiedono l'approvazione esplicita del budget.
+3. **SDK avatar commerciali** (Avatar SDK/MetaPerson, Genies, ecc.): da valutare per costi e termini. Ready Player Me è stato chiuso il 31/01/2026.
