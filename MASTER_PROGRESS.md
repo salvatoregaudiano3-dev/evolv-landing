@@ -11,7 +11,7 @@ _Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pub
 | Waitlist | 🟡 Codice + migrazione pronti · Supabase **non** attivato (API risponde 503 onesto) |
 | Test (lint, typecheck, unit, API, interazione, visual responsive) | ✅ Tutti verdi |
 | Repository GitHub `evolv-landing` | ⛔ Bloccato: GitHub non autorizzato nella sessione |
-| Preview Vercel | vedi TEST_REPORT.md / report finale |
+| Preview Vercel | ⛔ Non generata: GitHub non collegato, upload via connettore troppo oneroso (base64), token CLI non concesso |
 | Lancio commerciale | ⛔ Non previsto in questa fase |
 
 ## Sezioni implementate

@@ -22,3 +22,6 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 - Test eseguiti in Chromium con emulazione dispositivi, **non** su Safari/WebKit reale né su iPhone fisico: verificare dalla preview Vercel.
 - Nessun test di performance (Lighthouse) eseguito.
 - La waitlist con Supabase reale non è testata (Supabase non attivato).
+
+## Deploy
+- Preview Vercel **non** generata. Il connettore Vercel richiede l'invio dei file in linea (base64): non praticabile per gli asset binari. La richiesta di un token per la CLI è stata rifiutata. Percorso consigliato: collegare GitHub → push → import del repo su Vercel (deploy automatico delle preview).
