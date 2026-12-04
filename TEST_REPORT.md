@@ -24,4 +24,7 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 - La waitlist con Supabase reale non è testata (Supabase non attivato).
 
 ## Deploy
-- Preview Vercel **non** generata. Il connettore Vercel richiede l'invio dei file in linea (base64): non praticabile per gli asset binari. La richiesta di un token per la CLI è stata rifiutata. Percorso consigliato: collegare GitHub → push → import del repo su Vercel (deploy automatico delle preview).
+- Vercel, progetto `evolv-landing` (team petdaily, progetto separato), commit `2ecba66`: build **READY** in circa 30 s.
+- Verifica live tramite connettore Vercel: `/` → 200, 15 sezioni presenti, noindex attivo; `/api/waitlist` GET → 405 come previsto.
+- Accesso protetto da Vercel Authentication su tutti i deployment (pre-lancio). Link di condivisione temporanei generati su richiesta.
+- Non verificato: rendering in Safari su iPhone reale (il container non raggiunge *.vercel.app).

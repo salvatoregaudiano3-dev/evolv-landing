@@ -10,8 +10,8 @@ _Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pub
 | Avatar personalizzabile (demo) | ✅ Mannequin SVG parametrico provvisorio · modello 3D finale mancante |
 | Waitlist | 🟡 Codice + migrazione pronti · Supabase **non** attivato (API risponde 503 onesto) |
 | Test (lint, typecheck, unit, API, interazione, visual responsive) | ✅ Tutti verdi |
-| Repository GitHub `evolv-landing` | ⛔ Bloccato: GitHub non autorizzato nella sessione |
-| Preview Vercel | ⛔ Non generata: GitHub non collegato, upload via connettore troppo oneroso (base64), token CLI non concesso |
+| Repository GitHub `evolv-landing` | ✅ privato, branch `main`, cronologia completa (push senza force) |
+| Vercel | ✅ progetto `evolv-landing` collegato al repo, deploy automatico a ogni push, protetto da Vercel Authentication |
 | Lancio commerciale | ⛔ Non previsto in questa fase |
 
 ## Sezioni implementate
@@ -38,8 +38,8 @@ _Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pub
 - `robots: noindex` finché il progetto è pre-lancio.
 
 ## Prossimi passi (priorità)
-1. Collegare GitHub e creare il repo privato `evolv-landing`, poi push del branch `main`.
-2. Collegare il progetto Vercel al repo (deploy automatici delle preview).
+1. ✅ Repo GitHub + progetto Vercel collegati.
+2. Verificare la landing su iPhone reale (Safari).
 3. Creare progetto Supabase (free tier), applicare `supabase/migrations/*`, impostare `SUPABASE_URL` / `SUPABASE_ANON_KEY` su Vercel.
 4. Produrre gli asset finali (vedi ASSET_REQUIREMENTS.md): render avatar full-body, GLB rigged, film.
 5. Privacy policy + termini prima di raccogliere email reali.
