@@ -14,6 +14,16 @@ const LINKS = [
 export function Nav() {
   const [hidden, setHidden] = useState(false);
   const [solid, setSolid] = useState(false);
+  const [overStudio, setOverStudio] = useState(false);
+  // The nav must never sit on top of the avatar studio controls (iPhone overlap fix):
+  // hide it while the studio occupies the top band of the viewport.
+  useEffect(() => {
+    const el = document.querySelector("[data-testid=avatar-studio]");
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setOverStudio(e.isIntersecting), { rootMargin: "0px 0px -80% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
   useEffect(() => {
     let last = window.scrollY;
     let raf = 0;
@@ -33,9 +43,10 @@ export function Nav() {
 
   return (
     <nav
-      className={`fixed inset-x-0 top-0 z-50 transition-transform duration-500 ease-[var(--ease-out-expo)] ${hidden ? "-translate-y-full" : ""}`}
+      className={`fixed inset-x-0 top-0 z-50 transition-transform duration-500 ease-[var(--ease-out-expo)] ${hidden || overStudio ? "-translate-y-full" : ""}`}
       style={{ paddingTop: "env(safe-area-inset-top)" }}
       aria-label="Main"
+      data-hidden={hidden || overStudio}
     >
       <div className={`container-x mt-3 flex h-14 items-center justify-between rounded-full transition-colors duration-500 md:mt-4 ${solid ? "glass" : ""}`} style={{ maxWidth: 1180 }}>
         <a href="#top" className="flex items-center text-xl md:text-[22px]" aria-label="EVOLV home">

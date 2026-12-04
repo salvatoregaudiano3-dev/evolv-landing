@@ -12,7 +12,10 @@
     "test:api": "node tests/api.mjs http://localhost:3000",
     "test:visual": "node tests/visual.mjs http://localhost:3000 test-results",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
-    "test:interaction": "node tests/interaction.mjs http://localhost:3000"
+    "test:interaction": "node tests/interaction.mjs http://localhost:3000",
+    "prebuild": "node scripts/scan-render-assets.mjs",
+    "assets:scan": "node scripts/scan-render-assets.mjs",
+    "assets:manifest": "node --experimental-strip-types scripts/gen-asset-manifest.ts"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
