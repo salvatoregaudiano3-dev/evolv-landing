@@ -12,6 +12,25 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 | Interazione (iPhone 15) | `npm run test:interaction` | ✅ 10/10 (camera close-up↔full, build, colore capelli, consenso, messaggio onesto 503, FAQ, reduced motion) |
 | Visual/responsive | `npm run test:visual` | ✅ iPhone 15, iPhone SE, iPad Mini, desktop 1440: 0 overflow orizzontale, 0 elementi fuori viewport, 0 errori console, 14 sezioni presenti |
 
+## v0.3 — Avatar engine 2.5D (branch `claude/evolv-avatar-25d-v03`)
+| Suite | Comando | Risultato |
+|---|---|---|
+| Lint / typecheck | `npm run lint`, `npm run typecheck` | ✅ 0 errori |
+| Unit (waitlist, XP, **motore avatar**) | `npm test` | ✅ 21/21 (sanitize, JSON round-trip, cambio genere, randomize ×200, determinismo, ordine livelli, ogni opzione cambia il disegno, nessun NaN, LOD, blink, registro clip) |
+| Interazione (iPhone 15) | `npm run test:interaction` | ✅ 22/22 (camera, corporatura, colore capelli, animazione idle, cambio genere, autosave + reload, export, import con riparazione, JSON non valido, nav nascosta sullo studio, reduced motion) |
+| Visual/responsive | `npm run test:visual` | ✅ 4 viewport, 0 overflow, 0 errori console |
+| API | `npm run test:api` | ✅ 6/6 |
+| Build | `npm run build` | ✅ |
+| Prestazioni | `node tests/avatar-perf.mjs <url> [throttle]` | Misure in `AVATAR_ENGINE.md` §8: Chromium headless, **non** iPhone reale |
+
+Problemi trovati e corretti in v0.3:
+- id SVG duplicati tra più avatar nella stessa pagina (serializzatore): aggiunto `idPrefix`;
+- pelle del torso disegnata sopra i pantaloni: livello `arms` separato e nuovo ordine dei livelli;
+- proporzioni a 5,9 teste e spalle strette: correzione a circa 7,3 teste e spalle circa 0,25 dell'altezza;
+- clip-path per singolo path = costo dominante: raggruppamento (`clipRuns`);
+- camera via tween del viewBox: 15 FPS, sostituita da una trasformazione composita;
+- miniature ricomposte a ogni render: memo per valore e `useDeferredValue`.
+
 ## Problemi trovati e corretti durante i test
 1. **Configuratore mobile**: la riga di categorie scorrevole allargava la griglia, lo stage usciva dallo schermo (nascosto da `overflow-x: clip`). Fix: `minmax(0,1fr)` + `min-w-0`. Aggiunto controllo "elementi fuori viewport" al test.
 2. **Hero mobile**: il testo copriva il volto. Avatar riposizionato in alto + gradiente sotto il testo; titolo ridotto su iPhone SE.

@@ -27,10 +27,12 @@ src/
   components/
     brand/Logo.tsx        Mountain (SVG tracciato), Wordmark, Lockup
     avatar/Mannequin.tsx  avatar parametrico SVG (stand-in del 3D)
-    avatar/Customizer.tsx demo di personalizzazione
+    avatar/Customizer.tsx configuratore avatar 2.5D (v0.3)
+    avatar/AvatarSvg.tsx  renderer SVG del motore avatar
     phone/                PhoneFrame CSS + schermate dell'app
     sections/             una sezione = un file
     ui/                   Reveal, SplitHeading, SectionHeader, Ring, ConceptTag
+  avatar-engine/          motore avatar 2.5D in TS puro (catalogo, config JSON, parti, compose, animazione) → AVATAR_ENGINE.md
   lib/
     avatar.ts             tipi + opzioni avatar (contratto per il futuro modello 3D)
     content.ts            asset e copy sostituibili (HERO_AVATAR, FILM_SRC, FAQ…)

@@ -7,7 +7,7 @@ _Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pub
 |---|---|
 | Landing page v0.1 (15 sezioni) | ✅ Implementata |
 | Brand (logo vettoriale, palette, Manrope) | ✅ Implementato · logo tracciato da raster, serve master SVG |
-| Avatar personalizzabile (demo) | ✅ Mannequin SVG parametrico provvisorio · modello 3D finale mancante |
+| Avatar personalizzabile | 🟡 **v0.3 (branch `claude/evolv-avatar-25d-v03`)**: motore 2.5D vettoriale modulare (uomo/donna, 13 categorie, respiro + blink), salvataggio locale, import/export JSON · qualità da prototipo, mancano asset illustrati e viste laterali (vedi `AVATAR_ENGINE.md`, `AVATAR_ASSET_MANIFEST.md`) · v0.2 Rocketbox 3D conservata su `claude/evolv-avatar-v02` (non approvata) |
 | Waitlist | 🟡 Codice + migrazione pronti · Supabase **non** attivato (API risponde 503 onesto) |
 | Test (lint, typecheck, unit, API, interazione, visual responsive) | ✅ Tutti verdi |
 | Repository GitHub `evolv-landing` | ✅ privato, branch `main`, cronologia completa (push senza force) |

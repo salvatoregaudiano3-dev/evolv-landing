@@ -1,39 +1,323 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { gsap, useGSAP, prefersReducedMotion } from "@/lib/gsap";
-import { Mannequin, VIEWBOX } from "./Mannequin";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import {
-  CATEGORIES,
-  DEFAULT_AVATAR,
+  ACCESSORIES,
+  BEARDS,
+  BOTTOMS,
+  BROW_SHAPES,
+  BUILDS,
+  CLIPS,
+  DEFAULTS,
+  EAR_SHAPES,
+  EXPRESSIONS,
   EYE_COLORS,
+  EYE_SHAPES,
+  FACE_SHAPES,
+  GARMENT_COLORS,
   HAIR_COLORS,
   HAIR_STYLES,
-  OUTFIT_COLORS,
+  LIP_SHAPES,
+  NOSE_SHAPES,
+  SHOES,
   SKIN_TONES,
-  toggleAccessory,
+  TOPS,
+  forGender,
+  frame,
+  fromJSON,
+  randomize,
+  sanitize,
+  switchGender,
+  toJSON,
   type AvatarConfig,
-  type CategoryId,
-} from "@/lib/avatar";
-import { CategoryIcon } from "./CategoryIcon";
+  type Gender,
+  type Opt,
+  type Swatch,
+  type ViewId,
+} from "@/avatar-engine";
+import { AvatarSvg } from "./AvatarSvg";
 
-function Swatches({ items, value, onChange, label }: { items: { value: string; label: string }[]; value: string; onChange: (v: string) => void; label: string }) {
+export const STORAGE_KEY = "evolv.avatar.v1";
+
+type Key = keyof AvatarConfig;
+type Section =
+  | {
+      kind: "options";
+      title: string;
+      key: Key;
+      list: Opt[];
+      view: ViewId;
+      patch?: Partial<AvatarConfig>;
+    }
+  | { kind: "colors"; title: string; key: Key; list: Swatch[] }
+  | {
+      kind: "multi";
+      title: string;
+      key: "accessories";
+      list: Opt[];
+      view: ViewId;
+    };
+type Category = {
+  id: string;
+  label: string;
+  view: ViewId;
+  sections: (g: Gender) => Section[];
+  only?: Gender;
+};
+
+const CATEGORIES: Category[] = [
+  {
+    id: "body",
+    label: "Body",
+    view: "full",
+    sections: () => [
+      {
+        kind: "options",
+        title: "Build",
+        key: "build",
+        list: BUILDS,
+        view: "full",
+      },
+      { kind: "colors", title: "Skin tone", key: "skin", list: SKIN_TONES },
+    ],
+  },
+  {
+    id: "face",
+    label: "Face",
+    view: "face",
+    sections: () => [
+      {
+        kind: "options",
+        title: "Face shape",
+        key: "face",
+        list: FACE_SHAPES,
+        view: "face",
+        patch: { beard: "none" },
+      },
+      {
+        kind: "options",
+        title: "Ears",
+        key: "ears",
+        list: EAR_SHAPES,
+        view: "face",
+        patch: { hair: "buzz" },
+      },
+      {
+        kind: "options",
+        title: "Nose",
+        key: "nose",
+        list: NOSE_SHAPES,
+        view: "face",
+      },
+      {
+        kind: "options",
+        title: "Lips",
+        key: "lips",
+        list: LIP_SHAPES,
+        view: "face",
+        patch: { beard: "none" },
+      },
+      {
+        kind: "options",
+        title: "Expression",
+        key: "expression",
+        list: EXPRESSIONS,
+        view: "face",
+      },
+    ],
+  },
+  {
+    id: "eyes",
+    label: "Eyes",
+    view: "face",
+    sections: () => [
+      {
+        kind: "options",
+        title: "Eye shape",
+        key: "eyes",
+        list: EYE_SHAPES,
+        view: "face",
+      },
+      {
+        kind: "colors",
+        title: "Eye colour",
+        key: "eyeColor",
+        list: EYE_COLORS,
+      },
+      {
+        kind: "options",
+        title: "Brows",
+        key: "brows",
+        list: BROW_SHAPES,
+        view: "face",
+      },
+    ],
+  },
+  {
+    id: "hair",
+    label: "Hair",
+    view: "bust",
+    sections: (g) => [
+      {
+        kind: "options",
+        title: "Hairstyle",
+        key: "hair",
+        list: forGender(HAIR_STYLES, g),
+        view: "bust",
+        patch: { beard: "none", accessories: [] },
+      },
+      {
+        kind: "colors",
+        title: "Hair colour",
+        key: "hairColor",
+        list: HAIR_COLORS,
+      },
+    ],
+  },
+  {
+    id: "beard",
+    label: "Beard",
+    view: "face",
+    only: "m",
+    sections: () => [
+      {
+        kind: "options",
+        title: "Facial hair",
+        key: "beard",
+        list: BEARDS,
+        view: "face",
+      },
+    ],
+  },
+  {
+    id: "top",
+    label: "Top",
+    view: "bust",
+    sections: (g) => [
+      {
+        kind: "options",
+        title: "Top",
+        key: "top",
+        list: forGender(TOPS, g),
+        view: "bust",
+        patch: { accessories: [] },
+      },
+      {
+        kind: "colors",
+        title: "Top colour",
+        key: "topColor",
+        list: GARMENT_COLORS,
+      },
+    ],
+  },
+  {
+    id: "bottom",
+    label: "Bottom",
+    view: "full",
+    sections: (g) => [
+      {
+        kind: "options",
+        title: "Bottom",
+        key: "bottom",
+        list: forGender(BOTTOMS, g),
+        view: "full",
+      },
+      {
+        kind: "colors",
+        title: "Bottom colour",
+        key: "bottomColor",
+        list: GARMENT_COLORS,
+      },
+    ],
+  },
+  {
+    id: "shoes",
+    label: "Shoes",
+    view: "full",
+    sections: (g) => [
+      {
+        kind: "options",
+        title: "Shoes",
+        key: "shoes",
+        list: forGender(SHOES, g),
+        view: "full",
+      },
+      {
+        kind: "colors",
+        title: "Shoe colour",
+        key: "shoesColor",
+        list: GARMENT_COLORS,
+      },
+    ],
+  },
+  {
+    id: "extras",
+    label: "Extras",
+    view: "bust",
+    sections: (g) => [
+      {
+        kind: "multi",
+        title: "Accessories",
+        key: "accessories",
+        list: forGender(ACCESSORIES, g),
+        view: "bust",
+      },
+    ],
+  },
+];
+
+/* ─────────────── small building blocks ─────────────── */
+
+function Segmented<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: [T, string][]; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-3">
-      {items.map((c) => {
-        const active = c.value === value;
+    <div role="radiogroup" aria-label={label} className="flex rounded-full bg-ink/70 p-1 ring-1 ring-ivory/10 backdrop-blur">
+      {items.map(([v, l]) => (
+        <button
+          key={v}
+          role="radio"
+          aria-checked={value === v}
+          onClick={() => onChange(v)}
+          className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${value === v ? "bg-ivory text-ink" : "text-ivory-dim hover:text-ivory"}`}
+        >
+          {l}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Swatches({ list, value, onChange, label }: { list: Swatch[]; value: string; onChange: (v: string) => void; label: string }) {
+  const custom = !list.some((s) => s.hex.toLowerCase() === value.toLowerCase());
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap items-center gap-2.5">
+      {list.map((s) => {
+        const active = s.hex.toLowerCase() === value.toLowerCase();
         return (
           <button
-            key={c.value}
+            key={s.id}
             role="radio"
             aria-checked={active}
-            aria-label={c.label}
-            onClick={() => onChange(c.value)}
-            className={`relative size-11 rounded-full transition-transform duration-300 active:scale-90 md:size-12 ${active ? "ring-2 ring-ivory ring-offset-4 ring-offset-coal" : "ring-1 ring-ivory/10"}`}
-            style={{ background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.35), transparent 45%), ${c.value}` }}
+            aria-label={s.label}
+            title={s.label}
+            onClick={() => onChange(s.hex)}
+            className={`size-9 rounded-full transition-transform duration-300 active:scale-90 md:size-10 ${active ? "ring-2 ring-ivory ring-offset-[3px] ring-offset-coal" : "ring-1 ring-ivory/10"}`}
+            style={{
+              background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.32), transparent 48%), ${s.hex}`,
+            }}
           />
         );
       })}
+      <label
+        className={`relative grid size-9 cursor-pointer place-items-center rounded-full md:size-10 ${custom ? "ring-2 ring-ivory ring-offset-[3px] ring-offset-coal" : "ring-1 ring-ivory/20"}`}
+        style={{
+          background: custom ? value : "conic-gradient(from 0deg, #d24b4b, #d2b24b, #5fd24b, #4bc6d2, #5a4bd2, #d24bb0, #d24b4b)",
+        }}
+        title="Custom colour"
+      >
+        <span className="sr-only">Custom {label.toLowerCase()}</span>
+        <input type="color" value={value} onChange={(e) => onChange(e.target.value.toUpperCase())} className="absolute inset-0 cursor-pointer opacity-0" />
+      </label>
     </div>
   );
 }
@@ -43,232 +327,344 @@ function Tile({ active, onClick, label, children }: { active: boolean; onClick: 
     <button
       onClick={onClick}
       aria-pressed={active}
-      className={`group flex shrink-0 flex-col items-center gap-2 rounded-2xl border p-2 transition-all duration-300 active:scale-95 ${
-        active ? "border-ivory/70 bg-ivory/[0.06] shadow-[0_0_30px_rgba(243,238,229,0.12)]" : "border-ivory/[0.08] bg-ivory/[0.02] hover:border-ivory/25"
+      aria-label={label}
+      className={`group flex w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-2xl border p-1.5 transition-all duration-300 active:scale-95 md:w-[92px] ${
+        active ? "border-ivory/70 bg-ivory/[0.07]" : "border-ivory/[0.07] bg-ivory/[0.02] hover:border-ivory/25"
       }`}
     >
-      <div className="size-[72px] overflow-hidden rounded-xl bg-gradient-to-b from-graphite to-coal md:size-20">{children}</div>
-      <span className="text-[11px] font-medium text-ivory-dim group-aria-pressed:text-ivory">{label}</span>
+      <div className="aspect-square w-full overflow-hidden rounded-xl bg-[radial-gradient(70%_70%_at_50%_30%,#2a2a2e,#141416)]">{children}</div>
+      <span className={`w-full truncate px-0.5 text-center text-[11px] font-medium ${active ? "text-ivory" : "text-ivory-dim"}`}>{label}</span>
     </button>
   );
 }
 
-/** 3 — Interactive character customisation demo (state only, nothing is stored). */
+/** Square thumbnail framing around a named view. */
+function thumbBox(view: ViewId, g: Gender): string {
+  const [x, y, w, h] = frame(view, g).split(" ").map(Number);
+  const s = Math.max(w, h * (view === "full" ? 0.62 : 1));
+  const cy = view === "full" ? y + h * 0.42 : y + h / 2;
+  const side = view === "full" ? s * 1.15 : s;
+  return `${(x + w / 2 - side / 2).toFixed(1)} ${(cy - side / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}`;
+}
+
+/* ─────────────── main ─────────────── */
+
+/** EVOLV 2.5D avatar configurator: every option re-composes the vector rig (no pre-rendered images). */
 export function Customizer() {
-  const [cfg, setCfg] = useState<AvatarConfig>(DEFAULT_AVATAR);
-  const [cat, setCat] = useState<CategoryId>("hair");
-  const stage = useRef<HTMLDivElement>(null);
-  const svg = useRef<SVGSVGElement>(null);
-  const view = CATEGORIES.find((c) => c.id === cat)!.view;
-  const set = <K extends keyof AvatarConfig>(k: K, v: AvatarConfig[K]) => setCfg((c) => ({ ...c, [k]: v }));
+  const [cfg, setCfg] = useState<AvatarConfig>(DEFAULTS.m);
+  const [catId, setCatId] = useState("body");
+  const [view, setView] = useState<ViewId>("full");
+  const [motion, setMotion] = useState(true);
+  const [note, setNote] = useState<{
+    tone: "ok" | "warn" | "err";
+    text: string;
+  } | null>(null);
+  const [paste, setPaste] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [pasteText, setPasteText] = useState("");
+  const loaded = useRef(false);
+  const stageSvg = useRef<SVGSVGElement>(null);
+  const figure = useRef<HTMLDivElement>(null);
+  const camera = useRef<HTMLDivElement>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  // Camera: tween between bust and full-body framing.
+  const g = cfg.gender;
+  const cats = useMemo(() => CATEGORIES.filter((c) => !c.only || c.only === g), [g]);
+  const cat = cats.find((c) => c.id === catId) ?? cats[0];
+  // The options panel (many live thumbnails) renders as interruptible background work so the camera move stays smooth.
+  const panelId = useDeferredValue(cat.id);
+  const panelCat = cats.find((c) => c.id === panelId) ?? cat;
+  // Thumbnails follow the config one beat later: the big stage updates first, previews re-compose in the background.
+  const thumbCfg = useDeferredValue(cfg);
+  const target = frame(view, g);
+
+  // Restore the saved avatar after hydration (server always renders the default).
   useEffect(() => {
-    if (!svg.current) return;
-    if (prefersReducedMotion()) {
-      svg.current.setAttribute("viewBox", VIEWBOX[view]);
-      return;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const r = fromJSON(raw);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from storage after hydration
+        if ("config" in r) setCfg(r.config);
+      }
+    } catch {
+      /* storage unavailable (private mode): stay on defaults */
     }
-    gsap.to(svg.current, { attr: { viewBox: VIEWBOX[view] }, duration: 1.1, ease: "expo.inOut" });
-  }, [view]);
+    loaded.current = true;
+  }, []);
 
-  // Variant transition: a short "re-materialise" pulse whenever the look changes.
+  // Autosave (debounced).
+  useEffect(() => {
+    if (!loaded.current) return;
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, toJSON(cfg));
+      } catch {
+        /* ignore quota / private mode */
+      }
+    }, 250);
+    return () => clearTimeout(t);
+  }, [cfg]);
+
+  // Camera move between framings. The final viewBox is set at once (one crisp repaint), then a
+  // compositor-only CSS transform animates from the previous framing to identity: no per-frame SVG repaint.
+  const prevBox = useRef(target);
+  useLayoutEffect(() => {
+    const cam = camera.current;
+    if (!cam || prevBox.current === target) return;
+    const from = prevBox.current;
+    prevBox.current = target;
+    if (prefersReducedMotion()) return;
+    const { width: W, height: H } = cam.getBoundingClientRect();
+    const [ax, ay, aw, ah] = from.split(" ").map(Number);
+    const [bx, by, bw, bh] = target.split(" ").map(Number);
+    const sA = Math.min(W / aw, H / ah);
+    const sB = Math.min(W / bw, H / bh);
+    const tw = gsap.fromTo(
+      cam,
+      {
+        x: (bx + bw / 2 - (ax + aw / 2)) * sA,
+        y: (by + bh / 2 - (ay + ah / 2)) * sA,
+        scale: sA / sB,
+        transformOrigin: "50% 50%",
+      },
+      {
+        x: 0,
+        y: 0,
+        scale: 1,
+        duration: 0.9,
+        ease: "expo.inOut",
+        onStart: () => setMoving(true),
+        onComplete: () => {
+          gsap.set(cam, { clearProps: "transform" });
+          setMoving(false);
+        },
+      },
+    );
+    return () => {
+      tw.kill();
+      gsap.set(cam, { clearProps: "transform" });
+    };
+  }, [target]);
+
+  // Soft settle when the look changes.
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    if (!stage.current || prefersReducedMotion()) return;
-    gsap.fromTo(stage.current.querySelector(".stage-figure"), { opacity: 0.55, scale: 0.985 }, { opacity: 1, scale: 1, duration: 0.6, ease: "power3.out" });
-    gsap.fromTo(stage.current.querySelector(".stage-scan"), { yPercent: -100, opacity: 0.9 }, { yPercent: 100, opacity: 0, duration: 0.8, ease: "power2.inOut" });
+    if (!figure.current || prefersReducedMotion()) return;
+    gsap.fromTo(
+      figure.current,
+      { opacity: 0.82, scale: 0.992 },
+      {
+        opacity: 1,
+        scale: 1,
+        duration: 0.45,
+        ease: "power2.out",
+        overwrite: true,
+      },
+    );
   }, [cfg]);
 
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      gsap.from(".cz-panel", { y: 40, opacity: 0, stagger: 0.1, duration: 1.2, scrollTrigger: { trigger: stage.current, start: "top 80%", once: true } });
-    },
-    { scope: stage },
-  );
+  const set = useCallback(<K extends Key>(k: K, v: AvatarConfig[K]) => setCfg((c) => ({ ...c, [k]: v })), []);
 
-  const random = () => {
-    const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
-    setCfg({
-      hair: pick(HAIR_STYLES).id,
-      hairColor: pick(HAIR_COLORS).value,
-      face: pick(["oval", "square", "angular"] as const),
-      eyes: pick(EYE_COLORS).value,
-      beard: pick(["none", "stubble", "short", "full"] as const),
-      skin: pick(SKIN_TONES).value,
-      build: pick(["lean", "athletic", "strong"] as const),
-      outfit: pick(["tee", "hoodie", "tank"] as const),
-      outfitColor: pick(OUTFIT_COLORS).value,
-      accessories: (["watch", "chain", "glasses"] as const).filter(() => Math.random() > 0.6),
-    });
+  const pickCategory = (c: Category) => {
+    setCatId(c.id);
+    setView(c.view);
   };
 
-  const thumb = (patch: Partial<AvatarConfig>, v: "bust" | "full" = "bust") => (
-    <Mannequin config={{ ...cfg, ...patch }} view={v} aura={0} className="h-full w-full" title="" />
-  );
+  const flash = (tone: "ok" | "warn" | "err", text: string) => setNote({ tone, text });
 
-  return (
-    <div ref={stage} className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-6">
-      {/* categories */}
-      <div className="cz-panel no-scrollbar -mx-5 flex min-w-0 gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0" role="tablist" aria-label="Customisation categories">
-        {CATEGORIES.map((c) => {
-          const active = c.id === cat;
+  const doExport = () => {
+    const blob = new Blob([toJSON(cfg)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "evolv-avatar.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    flash("ok", "Exported evolv-avatar.json");
+  };
+
+  const applyImport = (text: string) => {
+    const r = fromJSON(text);
+    if ("error" in r) return flash("err", r.error);
+    setCfg(r.config);
+    flash(r.warnings.length ? "warn" : "ok", r.warnings.length ? `Imported with ${r.warnings.length} fix(es): ${r.warnings.slice(0, 2).join("; ")}` : "Avatar imported");
+  };
+
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (f.size > 64_000) return flash("err", "File too large for an avatar JSON");
+    applyImport(await f.text());
+  };
+
+  const renderSection = (s: Section) => {
+    if (s.kind === "colors") {
+      return <Swatches list={s.list} value={cfg[s.key] as string} onChange={(v) => set(s.key, v as never)} label={s.title} />;
+    }
+    const multi = s.kind === "multi";
+    return (
+      <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {s.list.map((o) => {
+          const active = multi ? cfg.accessories.includes(o.id) : cfg[s.key] === o.id;
+          const preview: AvatarConfig = multi
+            ? { ...thumbCfg, accessories: [o.id] }
+            : sanitize({
+                ...thumbCfg,
+                ...(s.kind === "options" ? s.patch : {}),
+                [s.key]: o.id,
+              }).config;
+          const onClick = () => (multi ? set("accessories", active ? cfg.accessories.filter((a) => a !== o.id) : [...cfg.accessories, o.id]) : set(s.key, o.id as never));
+          const tv = multi ? (o.id === "watch" ? "full" : "bust") : s.view;
           return (
-            <button
-              key={c.id}
-              role="tab"
-              aria-selected={active}
-              onClick={() => setCat(c.id)}
-              className={`flex shrink-0 items-center gap-3 rounded-2xl border px-4 py-3 text-[14px] font-medium transition-all duration-300 lg:py-3.5 ${
-                active ? "border-ivory/40 bg-gradient-to-b from-ivory/[0.12] to-ivory/[0.04] text-ivory" : "border-ivory/[0.06] bg-ivory/[0.02] text-ivory-dim hover:text-ivory"
-              }`}
-            >
-              <CategoryIcon id={c.id} className="size-5" />
-              {c.label}
-            </button>
+            <Tile key={o.id} active={active} onClick={onClick} label={o.label}>
+              <AvatarSvg config={preview} viewBox={thumbBox(tv, g)} lod="low" className="h-full w-full" />
+            </Tile>
           );
         })}
       </div>
+    );
+  };
 
+  const ready = CLIPS.filter((c) => c.status === "ready");
+  const planned = CLIPS.filter((c) => c.status === "planned");
+
+  return (
+    <div data-testid="avatar-studio" className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-6">
+      {/* ── stage ── */}
+      <div className="lg:sticky lg:top-6 lg:self-start">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <Segmented
+            label="Base"
+            value={g}
+            onChange={(v) => setCfg((c) => switchGender(c, v))}
+            items={[
+              ["m", "Male"],
+              ["f", "Female"],
+            ]}
+          />
+          <Segmented
+            label="Camera"
+            value={view}
+            onChange={setView}
+            items={[
+              ["face", "Face"],
+              ["bust", "Bust"],
+              ["full", "Full"],
+            ]}
+          />
+        </div>
+        <div className="card relative aspect-[4/5] overflow-hidden">
+          <div className="absolute inset-0 bg-[radial-gradient(55%_50%_at_50%_38%,rgba(200,162,122,0.16),transparent_72%)]" />
+          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(to_top,rgba(243,238,229,0.05),transparent)]" />
+          <div ref={figure} className="absolute inset-0">
+            <div ref={camera} className="absolute inset-0 will-change-transform">
+              <AvatarSvg
+                svgRef={stageSvg}
+                config={cfg}
+                viewBox={target}
+                animate={motion && !moving}
+                className="h-full w-full"
+                title={`${g === "m" ? "Male" : "Female"} avatar, ${view} view`}
+                overflowVisible
+              />
+            </div>
+          </div>
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-2">
+          <p className="text-[10px] uppercase leading-relaxed tracking-[0.14em] text-mute">2.5D vector prototype · front view only</p>
+          <button
+            onClick={() => setMotion((m) => !m)}
+            aria-pressed={motion}
+            className="shrink-0 rounded-full bg-ivory/[0.04] px-3 py-1.5 text-[11px] font-medium text-ivory-dim ring-1 ring-ivory/10 transition active:scale-95"
+          >
+            {motion ? "Idle motion on" : "Idle motion off"}
+          </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          <button onClick={() => setCfg(randomize(g))} className="btn-chip">
+            Randomize
+          </button>
+          <button onClick={() => (setCfg(DEFAULTS[g]), flash("ok", "Reset to default"))} className="btn-chip">
+            Reset
+          </button>
+          <button onClick={doExport} className="btn-chip">
+            Export
+          </button>
+          <button onClick={() => fileInput.current?.click()} className="btn-chip">
+            Import
+          </button>
+          <input ref={fileInput} type="file" accept="application/json,.json" className="hidden" onChange={onFile} data-testid="import-file" />
+        </div>
+        <div className="mt-2 flex items-center justify-between gap-3 text-[12px]">
+          <p role="status" aria-live="polite" className={note ? (note.tone === "err" ? "text-[#e08a7a]" : note.tone === "warn" ? "text-ember" : "text-ivory-dim") : "text-mute"}>
+            {note?.text ?? "Saved automatically on this device."}
+          </p>
+          <button onClick={() => setPaste((p) => !p)} className="shrink-0 text-ivory-dim underline-offset-4 hover:text-ivory hover:underline">
+            {paste ? "Close" : "Paste JSON"}
+          </button>
+        </div>
+        {paste && (
+          <div className="mt-2 flex flex-col gap-2">
+            <textarea
+              value={pasteText}
+              onChange={(e) => setPasteText(e.target.value)}
+              rows={4}
+              placeholder='{"schema":"evolv.avatar","version":1,"avatar":{…}}'
+              aria-label="Avatar JSON"
+              className="w-full rounded-2xl border border-ivory/10 bg-coal p-3 font-mono text-[11px] text-ivory outline-none focus:border-ivory/30"
+            />
+            <button onClick={() => applyImport(pasteText)} className="btn-chip self-end px-5">
+              Apply JSON
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ── controls ── */}
       <div className="flex min-w-0 flex-col gap-4">
-        {/* stage */}
-        <div className="cz-panel card relative aspect-[4/5] overflow-hidden sm:aspect-[16/12] lg:aspect-[16/10]">
-          <div className="absolute inset-0 bg-[radial-gradient(50%_60%_at_50%_40%,rgba(200,162,122,0.18),transparent_70%)]" />
-          <div className="absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(to_top,rgba(243,238,229,0.04),transparent)]" />
-          <div className="stage-figure absolute inset-0">
-            <Mannequin ref={svg} config={cfg} view="bust" aura={0.25} className="h-full w-full" />
-          </div>
-          <div className="stage-scan pointer-events-none absolute inset-x-0 top-0 h-1/3 bg-gradient-to-b from-transparent via-ivory/10 to-transparent opacity-0" />
-          <div className="absolute left-4 top-4 flex gap-2">
-            <span className="rounded-full bg-ink/60 px-3 py-1.5 text-[11px] text-ivory-dim backdrop-blur">{view === "bust" ? "Close-up" : "Full body"}</span>
-          </div>
-          <div className="absolute right-4 top-4 flex gap-2">
-            <button onClick={random} className="rounded-full bg-ink/60 px-3 py-1.5 text-[11px] font-medium text-ivory backdrop-blur transition active:scale-95">
-              Randomise
+        <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:px-0" role="tablist" aria-label="Customisation categories">
+          {cats.map((c) => (
+            <button
+              key={c.id}
+              role="tab"
+              aria-selected={c.id === cat.id}
+              onClick={() => pickCategory(c)}
+              className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-300 ${
+                c.id === cat.id ? "border-ivory/50 bg-ivory text-ink" : "border-ivory/[0.08] bg-ivory/[0.02] text-ivory-dim hover:text-ivory"
+              }`}
+            >
+              {c.label}
             </button>
-            <button onClick={() => setCfg(DEFAULT_AVATAR)} className="rounded-full bg-ink/60 px-3 py-1.5 text-[11px] font-medium text-ivory-dim backdrop-blur transition active:scale-95">
-              Reset
-            </button>
-          </div>
-          <p className="absolute bottom-3 left-4 right-4 text-[10px] uppercase tracking-[0.16em] text-mute">Preview mannequin · final 3D avatar in production</p>
+          ))}
         </div>
 
-        {/* options */}
-        <div className="cz-panel card p-4 md:p-6" role="tabpanel" aria-label={`${cat} options`}>
-          {cat === "hair" && (
-            <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-              <div>
-                <h3 className="mb-3 text-[15px] font-semibold">Hair style</h3>
-                <div className="no-scrollbar -mx-1 flex gap-2.5 overflow-x-auto px-1 pb-1">
-                  {HAIR_STYLES.map((h) => (
-                    <Tile key={h.id} active={cfg.hair === h.id} onClick={() => set("hair", h.id)} label={h.label}>
-                      {thumb({ hair: h.id, beard: "none", accessories: [] })}
-                    </Tile>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <h3 className="mb-3 text-[15px] font-semibold">Hair colour</h3>
-                <Swatches items={HAIR_COLORS} value={cfg.hairColor} onChange={(v) => set("hairColor", v)} label="Hair colour" />
-              </div>
-            </div>
-          )}
-          {cat === "face" && (
-            <div>
-              <h3 className="mb-3 text-[15px] font-semibold">Face shape</h3>
-              <div className="flex gap-2.5">
-                {(["oval", "square", "angular"] as const).map((f) => (
-                  <Tile key={f} active={cfg.face === f} onClick={() => set("face", f)} label={f[0].toUpperCase() + f.slice(1)}>
-                    {thumb({ face: f, beard: "none" })}
-                  </Tile>
-                ))}
-              </div>
-            </div>
-          )}
-          {cat === "eyes" && (
-            <div>
-              <h3 className="mb-3 text-[15px] font-semibold">Eye colour</h3>
-              <Swatches items={EYE_COLORS} value={cfg.eyes} onChange={(v) => set("eyes", v)} label="Eye colour" />
-            </div>
-          )}
-          {cat === "beard" && (
-            <div>
-              <h3 className="mb-3 text-[15px] font-semibold">Beard</h3>
-              <div className="no-scrollbar flex gap-2.5 overflow-x-auto pb-1">
-                {(["none", "stubble", "short", "full"] as const).map((b) => (
-                  <Tile key={b} active={cfg.beard === b} onClick={() => set("beard", b)} label={b === "none" ? "Clean" : b[0].toUpperCase() + b.slice(1)}>
-                    {thumb({ beard: b })}
-                  </Tile>
-                ))}
-              </div>
-            </div>
-          )}
-          {cat === "skin" && (
-            <div>
-              <h3 className="mb-3 text-[15px] font-semibold">Skin tone</h3>
-              <Swatches items={SKIN_TONES} value={cfg.skin} onChange={(v) => set("skin", v)} label="Skin tone" />
-            </div>
-          )}
-          {cat === "body" && (
-            <div>
-              <h3 className="mb-3 text-[15px] font-semibold">Build</h3>
-              <div className="flex gap-2.5">
-                {(["lean", "athletic", "strong"] as const).map((b) => (
-                  <Tile key={b} active={cfg.build === b} onClick={() => set("build", b)} label={b[0].toUpperCase() + b.slice(1)}>
-                    {thumb({ build: b }, "full")}
-                  </Tile>
-                ))}
-              </div>
-            </div>
-          )}
-          {cat === "clothing" && (
-            <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
-              <div>
-                <h3 className="mb-3 text-[15px] font-semibold">Outfit</h3>
-                <div className="flex gap-2.5">
-                  {(
-                    [
-                      ["tee", "Training tee"],
-                      ["hoodie", "Hoodie"],
-                      ["tank", "Tank"],
-                    ] as const
-                  ).map(([o, l]) => (
-                    <Tile key={o} active={cfg.outfit === o} onClick={() => set("outfit", o)} label={l}>
-                      {thumb({ outfit: o }, "full")}
-                    </Tile>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <h3 className="mb-3 text-[15px] font-semibold">Colour</h3>
-                <Swatches items={OUTFIT_COLORS} value={cfg.outfitColor} onChange={(v) => set("outfitColor", v)} label="Outfit colour" />
-              </div>
-            </div>
-          )}
-          {cat === "accessories" && (
-            <div>
-              <h3 className="mb-3 text-[15px] font-semibold">Accessories</h3>
-              <div className="flex gap-2.5">
-                {(
-                  [
-                    ["watch", "Watch"],
-                    ["chain", "Chain"],
-                    ["glasses", "Glasses"],
-                  ] as const
-                ).map(([a, l]) => (
-                  <Tile key={a} active={cfg.accessories.includes(a)} onClick={() => set("accessories", toggleAccessory(cfg.accessories, a))} label={l}>
-                    {thumb({ accessories: [a] }, a === "watch" ? "full" : "bust")}
-                  </Tile>
-                ))}
-              </div>
-            </div>
-          )}
+        <div className="card flex flex-col gap-6 p-4 md:p-6" role="tabpanel" aria-label={`${panelCat.label} options`}>
+          {panelCat.sections(g).map((s) => (
+            <section key={s.title}>
+              <h3 className="mb-3 text-[14px] font-semibold text-ivory">{s.title}</h3>
+              {renderSection(s)}
+            </section>
+          ))}
         </div>
+
+        <details className="card group p-4 text-[13px] text-ivory-dim md:p-5">
+          <summary className="cursor-pointer list-none font-semibold text-ivory">
+            Engine status <span className="ml-1 text-mute group-open:hidden">+</span>
+          </summary>
+          <p className="mt-3">
+            Live now: {ready.map((c) => c.label).join(", ")}. Planned (need new art): {planned.map((c) => c.label.toLowerCase()).join(", ")}.
+          </p>
+          <p className="mt-2">
+            Every option re-composes layered vector parts on a shared rig — no image per combination. Side and back views are not drawn yet, so there is no 360° turn.
+          </p>
+        </details>
       </div>
     </div>
   );

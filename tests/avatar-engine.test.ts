@@ -1,0 +1,187 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  ACCESSORIES,
+  BEARDS,
+  BOTTOMS,
+  BUILDS,
+  CLIPS,
+  DEFAULTS,
+  EXPRESSIONS,
+  EYE_SHAPES,
+  FACE_SHAPES,
+  HAIR_STYLES,
+  LAYER_ORDER,
+  REST,
+  SHOES,
+  TOPS,
+  blinkAt,
+  compose,
+  forGender,
+  frame,
+  fromJSON,
+  randomize,
+  rigTransforms,
+  samplePose,
+  sanitize,
+  switchGender,
+  toJSON,
+  type AvatarConfig,
+} from "../src/avatar-engine/index.ts";
+import { rng } from "../src/avatar-engine/geometry.ts";
+import { toSvgString } from "../src/avatar-engine/svg.ts";
+
+const allConfigs = (): AvatarConfig[] => {
+  const out: AvatarConfig[] = [];
+  for (const g of ["m", "f"] as const) {
+    const base = DEFAULTS[g];
+    const vary = (key: keyof AvatarConfig, ids: string[]) => ids.forEach((id) => out.push({ ...base, [key]: id }));
+    vary("hair", forGender(HAIR_STYLES, g).map((o) => o.id));
+    vary("build", BUILDS.map((o) => o.id));
+    vary("face", FACE_SHAPES.map((o) => o.id));
+    vary("eyes", EYE_SHAPES.map((o) => o.id));
+    vary("top", forGender(TOPS, g).map((o) => o.id));
+    vary("bottom", forGender(BOTTOMS, g).map((o) => o.id));
+    vary("shoes", forGender(SHOES, g).map((o) => o.id));
+    vary("expression", EXPRESSIONS.map((o) => o.id));
+    if (g === "m") vary("beard", BEARDS.map((o) => o.id));
+    out.push({ ...base, accessories: forGender(ACCESSORIES, g).map((o) => o.id) });
+  }
+  return out;
+};
+
+test("config: defaults are already valid (sanitize is a no-op with no warnings)", () => {
+  for (const g of ["m", "f"] as const) {
+    const r = sanitize(DEFAULTS[g]);
+    assert.deepEqual(r.config, DEFAULTS[g]);
+    assert.deepEqual(r.warnings, []);
+  }
+});
+
+test("config: sanitize repairs bad ids, colours and types with warnings", () => {
+  const r = sanitize({ gender: "x", hair: "mohawk", skin: "red", accessories: ["watch", "jetpack", 3], eyeColor: "#12345G" });
+  assert.equal(r.config.gender, "m");
+  assert.equal(r.config.hair, DEFAULTS.m.hair);
+  assert.equal(r.config.skin, DEFAULTS.m.skin);
+  assert.deepEqual(r.config.accessories, ["watch"]);
+  assert.ok(r.warnings.length >= 4, r.warnings.join("|"));
+});
+
+test("config: male-only options are dropped for the female base", () => {
+  const r = sanitize({ ...DEFAULTS.f, beard: "full", hair: "buzz" });
+  assert.equal(r.config.beard, "none");
+  assert.notEqual(r.config.hair, "buzz");
+});
+
+test("config: JSON round-trip is lossless and versioned", () => {
+  const c = { ...DEFAULTS.f, hair: "bob", hairColor: "#8C5A3C", accessories: ["glasses"] };
+  const text = toJSON(c);
+  const parsed = JSON.parse(text);
+  assert.equal(parsed.schema, "evolv.avatar");
+  assert.equal(parsed.version, 1);
+  const back = fromJSON(text);
+  assert.ok("config" in back);
+  assert.deepEqual(back.config, c);
+});
+
+test("config: fromJSON rejects garbage and foreign schemas", () => {
+  assert.ok("error" in fromJSON("not json"));
+  assert.ok("error" in fromJSON(JSON.stringify({ schema: "other", version: 1, avatar: {} })));
+  assert.ok("error" in fromJSON(JSON.stringify({ schema: "evolv.avatar", version: 99, avatar: {} })));
+});
+
+test("config: switchGender keeps colours and swaps incompatible parts", () => {
+  const m = { ...DEFAULTS.m, skin: "#8A5A3E", beard: "full", hair: "crop" };
+  const f = switchGender(m, "f");
+  assert.equal(f.gender, "f");
+  assert.equal(f.skin, "#8A5A3E");
+  assert.equal(f.beard, "none");
+  assert.ok(forGender(HAIR_STYLES, "f").some((o) => o.id === f.hair));
+});
+
+test("config: randomize always produces valid configs (seeded)", () => {
+  const r = rng(42);
+  for (let i = 0; i < 200; i++) {
+    const g = i % 2 ? "f" : "m";
+    const c = randomize(g, r);
+    assert.deepEqual(sanitize(c).warnings, [], JSON.stringify(c));
+  }
+});
+
+test("compose: deterministic and every layer is in the declared order", () => {
+  const a = compose(DEFAULTS.m);
+  const b = compose(DEFAULTS.m);
+  assert.equal(JSON.stringify(a), JSON.stringify(b));
+  assert.deepEqual(
+    a.layers.map((l) => l.id),
+    [...LAYER_ORDER],
+  );
+});
+
+test("compose: every catalogue option renders valid geometry and changes the output", () => {
+  const seen = new Set<string>();
+  for (const c of allConfigs()) {
+    const m = compose(c);
+    for (const l of m.layers)
+      for (const s of l.shapes) {
+        assert.ok(!/NaN|undefined|Infinity/.test(s.d), `${l.id} ${JSON.stringify(c)}`);
+        if (s.clip) assert.ok(m.clips[s.clip], `missing clip ${s.clip}`);
+      }
+    seen.add(JSON.stringify(m.layers));
+  }
+  // distinct configs → distinct drawings (no option is a silent no-op)
+  const unique = new Set(allConfigs().map((c) => JSON.stringify(c)));
+  assert.equal(seen.size, unique.size);
+});
+
+test("compose: colours are tints (hair colour reaches the hair layer)", () => {
+  const m = compose({ ...DEFAULTS.m, hairColor: "#ABCDEF" });
+  const hair = JSON.stringify(m.layers.find((l) => l.id === "hairFront"));
+  assert.ok(hair.includes("#ABCDEF"));
+});
+
+test("svg: static serialisation has no NaN and prefixes ids", () => {
+  const s = toSvgString(DEFAULTS.f, frame("full", "f"), { idPrefix: "t_" });
+  assert.ok(s.startsWith("<svg"));
+  assert.ok(!s.includes("NaN"));
+  assert.ok(s.includes('id="t_c-head"'));
+});
+
+test("frames: female framing follows the smaller rig", () => {
+  const [, ym] = frame("face", "m").split(" ").map(Number);
+  const [, yf] = frame("face", "f").split(" ").map(Number);
+  assert.ok(yf > ym);
+});
+
+test("animation: blink is short, bounded and periodic-ish", () => {
+  let closedFrames = 0;
+  let maxV = 0;
+  for (let t = 0; t < 60; t += 1 / 120) {
+    const v = blinkAt(t);
+    assert.ok(v >= 0 && v <= 1);
+    maxV = Math.max(maxV, v);
+    if (v > 0.5) closedFrames++;
+  }
+  assert.ok(maxV > 0.95, "eyes fully close at some point");
+  const closedRatio = closedFrames / (60 * 120);
+  assert.ok(closedRatio > 0.005 && closedRatio < 0.05, `closed ratio ${closedRatio}`);
+});
+
+test("animation: rest pose transforms keep eyes open; clips registry is honest", () => {
+  const m = compose(DEFAULTS.m);
+  const tr = rigTransforms(m, REST);
+  assert.ok(tr.lidL.includes("scale(1 0.001)"));
+  const p = samplePose(2, CLIPS.find((c) => c.id === "idle")!.channels!);
+  assert.ok(p.breathY <= 0 && p.breathY >= -2.3);
+  for (const c of CLIPS) if (c.status === "planned") assert.ok(c.needs && !c.channels, c.id);
+});
+
+test("compose: low LOD keeps every layer but draws far fewer strands", () => {
+  const c = { ...DEFAULTS.f, hair: "curls" };
+  const count = (lod: "high" | "low") => compose(c, { lod }).layers.reduce((a, l) => a + l.shapes.length, 0);
+  assert.ok(count("low") < count("high") * 0.5, `${count("low")} vs ${count("high")}`);
+  assert.deepEqual(
+    compose(c, { lod: "low" }).layers.map((l) => l.id),
+    compose(c).layers.map((l) => l.id),
+  );
+});

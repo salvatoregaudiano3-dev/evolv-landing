@@ -155,3 +155,21 @@ html.intro-lock body {
     opacity: 1;
   }
 }
+
+/* Compact action button (avatar studio) */
+@utility btn-chip {
+  border-radius: 9999px;
+  padding: 0.6rem 0.5rem;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ivory);
+  background: color-mix(in oklab, var(--color-ivory) 4%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-ivory) 10%, transparent);
+  transition: transform 0.2s, background-color 0.3s;
+  &:hover {
+    background: color-mix(in oklab, var(--color-ivory) 9%, transparent);
+  }
+  &:active {
+    transform: scale(0.96);
+  }
+}

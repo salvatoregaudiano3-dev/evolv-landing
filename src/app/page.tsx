@@ -30,8 +30,8 @@ export default function Home() {
               index="01"
               eyebrow="Create your avatar"
               title={["Start with", "who you are."]}
-              body="Hair, face, eyes, beard, skin tone, build, clothing and accessories. Try the demo — tap a category and make it yours."
-              status="Interactive demo"
+              body="Male or female base, build, skin, face shape, eyes, brows, nose, lips, hair, beard, clothing and accessories — every choice reshapes one layered character. It breathes and blinks. Saved on your device; export it as JSON."
+              status="2.5D engine prototype"
             />
             <div className="mt-12 md:mt-16">
               <Customizer />

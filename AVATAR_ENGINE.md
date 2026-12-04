@@ -1,0 +1,122 @@
+# EVOLV — Avatar Engine 2.5D (v0.3)
+
+_Branch `claude/evolv-avatar-25d-v03` · prototipo tecnico funzionante · solo vista frontale_
+
+## 1. Cosa è (e cosa non è)
+- **È** un motore di composizione **vettoriale parametrico**. Ogni avatar nasce da una configurazione JSON: parti modulari (testa, occhi, capelli, capi…) generate su un rig comune e disegnate in livelli ordinati. Nessuna immagine viene pre-renderizzata per ogni combinazione.
+- **Non è** 3D e **non ruota a 360°**. Mancano viste laterali e posteriori, che richiedono asset dedicati (vedi `AVATAR_ASSET_MANIFEST.md`).
+- Lo stile è "illustrazione digitale semi-realistica" ottenuta con gradienti, luci e ombre neutre. La qualità attuale è di livello prototipo: per arrivare al livello di un'illustrazione professionale serve un illustratore che produca le parti con la pipeline descritta nel manifest.
+
+## 2. Perché questa architettura (ricerca, dicembre 2026)
+| Opzione | Licenza / costo | Esito |
+|---|---|---|
+| Live2D Cubism SDK | Licenza di pubblicazione; piano a pagamento per aziende con ricavi ≥ ¥10M ([license](https://www.live2d.com/en/sdk/license/)) | Scartata: servizio a pagamento |
+| Rive | Runtime MIT gratuito, ma l'export per le app richiede un posto editor a pagamento ([pricing](https://rive.app/pricing)) | Rimandata: valutabile in futuro per le animazioni complesse |
+| Spine | Runtime con licenza proprietaria; serve una licenza Spine ([LICENSE](https://raw.github.com/EsotericSoftware/spine-runtimes/master/LICENSE)) | Scartata |
+| DragonBones runtime | MIT | Possibile, ma l'editor è fermo e non ci sono asset semi-realistici |
+| PixiJS 8 | MIT | Ottimo renderer, ma non serve per livelli vettoriali; utile in futuro per atlas raster |
+| react-native-skia | MIT; supporta `Path`, gradienti e `Vertices` (mesh) ([docs](https://shopify.github.io/react-native-skia/docs/shapes/vertices)) | **Target del renderer nativo** |
+| Asset 2D modulari open (Kenney CC0, Zen Character Creator GPL, pacchetti itch CC0) | Liberi, ma stile flat/cartoon | Scartati per lo stile: nessun asset semi-realistico CC0 trovato |
+
+Conclusione: il motore in TypeScript puro (nessuna dipendenza, nessun costo) produce un **modello di disegno indipendente dal renderer**, fatto di stringhe di path SVG, gradienti e clip. Le stesse stringhe valgono per l'SVG nel web e per `Skia.Path.MakeFromSVGString` in React Native.
+
+## 3. Struttura
+```
+src/avatar-engine/
+  catalog.ts     opzioni (id, etichetta, parametri numerici, generi) e palette
+  config.ts      AvatarConfig, DEFAULTS, sanitize, toJSON/fromJSON (schema "evolv.avatar" v1), switchGender, randomize
+  geometry.ts    Catmull-Rom → Bézier, simmetria, limb() (arti rastremati), PRNG deterministico, colori
+  parts/         generatori: head, body, hair, garments, extras (barba, accessori), util
+  compose.ts     compose(config, {lod}) → Model; LAYER_ORDER; clipRuns(); scale testa/corpo
+  animation.ts   canali (respiro, blink, testa), registro CLIPS, rigTransforms()
+  svg.ts         serializzazione statica (export, test, snapshot server)
+  index.ts       API pubblica + frame(view, gender)
+src/components/avatar/
+  AvatarSvg.tsx  renderer React SVG (memo per valore, animazione via setAttribute)
+  Customizer.tsx configuratore
+```
+
+## 4. Sistema di coordinate e rig
+- Unità motore: tela **1000 × 2000**, asse centrale `x = 500`, **suolo `y = 1938`**, luce chiave in alto a sinistra.
+- Ancore (`Model.anchors`): `neck [500,452]` (pivot della testa), `waist [500,940]` (pivot del respiro), `lidL`/`lidR` (pivot delle palpebre), `ground`, `face`.
+- La testa è disegnata in un proprio spazio (riferimento maschile: sommità 168, occhi 318, bocca 405, mento 460). Viene poi scalata attorno al collo: `headScale` 0,84 per l'uomo e 0,80 per la donna, `headDrop` 16, per un totale di circa 7,3 teste di altezza.
+- Il corpo femminile è scalato di 0,94 attorno al suolo. Le corporature femminili derivano da quelle maschili con fattori (spalle ×0,8, fianchi ×1,12…).
+- **Rig** (gruppi di trasformazioni): `root` → `upper` (respiro) → `head` (rotazione e deriva) → `lidL`/`lidR` (blink).
+- **Ordine dei livelli** (globale, indipendente dal rig):
+  `shadow, hairBack, arms, torso, legs, shoes, bottom, top, bodyAcc, ears, head, eyes, lidL, lidR, brows, nose, lips, beard, hairFront, headAcc`.
+  Ogni livello porta il transform del proprio rig, quindi l'ordine di profondità resta corretto anche quando i livelli appartengono a rig diversi.
+
+## 5. Deformazione controllata
+- Ogni categoria morfologica è un **vettore di parametri**, non un disegno separato. Esempi:
+  - volto: `temple, cheek, jaw, jawY, chin, chinY`;
+  - occhi: `w, h, tilt, lid`;
+  - naso: `w, len, tip, bridge`;
+  - labbra: `w, up, low`;
+  - corporature: `shoulder, chest, waist, hip, arm, forearm, thigh, calf, neck, mass`.
+- I capi leggono gli stessi giunti del corpo (`rig()`, `shoulderLine()`), quindi una maglia si adatta a qualsiasi corporatura senza asset aggiuntivi.
+- Per aggiungere un'opzione basta una riga nel catalogo con nuovi parametri. Il test "nessuna opzione è un no-op" verifica che ogni opzione cambi davvero il disegno.
+
+## 6. Colore
+- Pelle, capelli, occhi e capi sono **tinte**: il colore base è la tinta, mentre ombre e luci sono sovrapposizioni neutre (nero/bianco con alpha, bordo freddo).
+- Ne segue che qualsiasi colore esadecimale funziona, compreso il selettore libero, senza produrre varianti di asset.
+- Barba e sopracciglia derivano dal colore dei capelli.
+
+## 7. Animazione
+- I canali sono funzioni pure del tempo che scrivono in una `Pose`:
+  - `breathing`: periodo 4,3 s, torace −2,2 unità e scala 1,006;
+  - `blinking`: circa 160 ms, intervalli irregolari, doppio blink occasionale, deterministico;
+  - `headIdle`: rotazione ±1,6°.
+- `AvatarSvg` aggiorna solo l'attributo `transform` dei gruppi tramite `requestAnimationFrame`, senza re-render React:
+  - aggiornamento a 30 Hz, perché il movimento è lento e così il lavoro di disegno si dimezza;
+  - si ferma fuori viewport (`IntersectionObserver`) e con la tab nascosta;
+  - è disattivato con `prefers-reduced-motion`;
+  - si mette in pausa mentre la camera si muove.
+- `CLIPS` dichiara cosa è pronto (idle, breathing, blink, head, espressioni parametriche) e cosa è **pianificato**, con gli asset necessari: walk, run, workout, reading, study, meditation, rest. L'app può interrogarlo invece di simulare animazioni che non esistono.
+
+## 8. Rendering e prestazioni
+- **Clip raggruppati** (`clipRuns`): le forme consecutive con lo stesso clip finiscono in un unico `<g clip-path>`. Era il costo dominante: misurato in Chromium, da 44 a 60 FPS di idle sullo stage.
+- **LOD**: `compose(c, { lod: "low" })` riduce di circa il 75% le ciocche e le trame procedurali. Le miniature passano da circa 940 a circa 380 path.
+- **Camera**: il viewBox finale si applica subito (un solo repaint nitido), poi una trasformazione CSS composita anima dall'inquadratura precedente. Durante lo zoom l'immagine può risultare un po' morbida per pochi decimi di secondo.
+- **React**:
+  - `AvatarSvg` fa memo per valore (JSON della configurazione);
+  - pannello delle opzioni e miniature si aggiornano in modo differito (`useDeferredValue`), quindi stage e camera hanno la priorità.
+- **Deterministico**: stesso input, stesso output (PRNG con seme). Rendering server e client coincidono, senza mismatch di idratazione.
+
+### Misure (Chromium headless, emulazione iPhone 15, `tests/avatar-perf.mjs`)
+| Metrica | CPU 1× | CPU 4× (CDP) |
+|---|---|---|
+| Idle (cadenza rAF) | 60 FPS, p95 16,7 ms | 55,7 FPS, p95 33,3 ms |
+| Solo movimento camera | 60 FPS | 50,2 FPS |
+| Cambio tab + camera | 53,1 FPS (frame peggiore 117 ms) | 43,5 FPS |
+| Latenza cambio opzione → frame dipinto | 24–29 ms | 69–110 ms |
+| Nodi DOM dello studio / path dello stage | 4.195 / 942 | — |
+| JS trasferito dalla pagina (`next start`, compresso) | 224 KB | — |
+| Chunk con motore + configuratore | 258 KB raw, circa 90 KB gzip | — |
+
+**Limiti delle misure**:
+- sono macchine container con rasterizzazione software;
+- la cadenza rAF in headless non include tutto il lavoro di compositing e GPU;
+- **non sono misure su iPhone o Safari reali** e non dimostrano i 60 FPS su dispositivo.
+
+Prima dei numeri attuali, la versione senza raggruppamento dei clip misurava 46 FPS di idle e 15 FPS di camera a CPU 1×.
+
+## 9. Configurazione, salvataggio, import/export
+- JSON di esempio: `{"schema":"evolv.avatar","version":1,"avatar":{...}}`.
+- `sanitize()` ripara id sconosciuti, colori non validi e opzioni non compatibili con il genere (es. barba sulla base femminile) e restituisce gli avvisi. Il configuratore li mostra all'import.
+- Salvataggio automatico in `localStorage["evolv.avatar.v1"]` (debounce 250 ms), ripristinato dopo l'idratazione.
+
+## 10. Portabilità in React Native (piano)
+1. Riusare `src/avatar-engine` così com'è: TypeScript puro, senza DOM.
+2. Scrivere un renderer Skia:
+   - `Skia.Path.MakeFromSVGString(shape.d)`;
+   - `LinearGradient`/`RadialGradient` dai `Paint`;
+   - `Group clip={path}` per ogni `clipRun`;
+   - `Group transform` per i rig, guidati da Reanimated (`useFrameCallback`) con gli stessi canali.
+3. Cache delle `SkPath` per configurazione e LOD basso nelle liste.
+4. Per asset illustrati (manifest): `Image` con atlas PNG/WebP sugli stessi anchor, oppure `Vertices` per le deformazioni mesh.
+
+## 11. Limiti noti
+- Solo vista frontale; nessuna camminata, corsa, allenamento o pose sedute.
+- Ricci e capelli lunghi sono le parti meno convincenti; mani semplificate.
+- Il riferimento visivo citato nel brief **non era allegato**: la direzione artistica è un'interpretazione del testo.
+- Non c'è ancora un renderer React Native (solo il piano).

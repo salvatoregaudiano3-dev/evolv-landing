@@ -14,17 +14,68 @@ const b = await chromium.launch();
   await p.goto(base, { waitUntil: "networkidle" });
   await p.waitForSelector('[data-testid="intro"]', { state: "detached", timeout: 8000 });
   await p.locator("#avatar").scrollIntoViewIfNeeded();
-  const vb = () => p.locator("#avatar .stage-figure svg").getAttribute("viewBox");
-  check("stage starts in close-up", (await vb()) === "80 4 240 300");
+  const studio = p.locator('[data-testid="avatar-studio"]');
+  const stage = studio.locator(".card svg").first();
+  const vb = () => stage.getAttribute("viewBox");
+  const drawing = () => stage.evaluate((s) => [...s.querySelectorAll("path")].map((x) => x.getAttribute("d")).join("").length + ":" + s.querySelectorAll("path").length);
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  const full = await vb();
+  check("stage renders the layered vector avatar", (await stage.locator("[data-layer]").count()) >= 15);
+  await p.getByRole("tab", { name: "Face" }).click();
+  await p.waitForTimeout(1300);
+  const face = await vb();
+  check("Face category moves the camera to a close-up", face !== full && Number(face.split(" ")[2]) < Number(full.split(" ")[2]) / 2);
   await p.getByRole("tab", { name: "Body" }).click();
-  await p.waitForTimeout(1400);
-  check("Body category zooms out to full body", (await vb()) === "-160 0 720 900");
-  check("build options rendered", (await p.getByRole("button", { name: "Strong" }).count()) === 1);
-  await p.getByRole("button", { name: "Strong" }).click();
-  check("build option toggles pressed state", (await p.getByRole("button", { name: "Strong" }).getAttribute("aria-pressed")) === "true");
+  await p.waitForTimeout(1300);
+  const before = await drawing();
+  await p.getByRole("button", { name: "Muscular" }).click();
+  check("build option toggles pressed state", (await p.getByRole("button", { name: "Muscular" }).getAttribute("aria-pressed")) === "true");
+  check("build option really reshapes the avatar", (await drawing()) !== before);
   await p.getByRole("tab", { name: "Hair" }).click();
-  await p.getByRole("radio", { name: "Sand blonde" }).click();
-  check("hair colour applied to avatar", (await p.locator('#avatar .stage-figure svg [fill="#CDAE82"]').count()) > 0);
+  await p.getByRole("radio", { name: "Copper" }).click();
+  check("hair colour applied to avatar", (await stage.locator('[data-layer="hairFront"] path[fill="#9A5232"]').count()) > 0);
+  // blink / breathing actually animate the rig
+  const lid = stage.locator('[data-layer="lidL"]');
+  await stage.scrollIntoViewIfNeeded(); // animation pauses offscreen by design
+  const samples = new Set();
+  for (let i = 0; i < 12; i++) {
+    samples.add(await stage.locator('[data-layer="torso"]').getAttribute("transform"));
+    await p.waitForTimeout(120);
+  }
+  check("idle animation updates the rig transforms", samples.size > 3);
+  check("eyelids are open at rest (blink rig present)", (await lid.count()) === 1);
+  // gender switch
+  await p.getByRole("radio", { name: "Female" }).click();
+  check("female base hides the beard category", (await p.getByRole("tab", { name: "Beard" }).count()) === 0);
+  // persistence
+  await p.waitForTimeout(500);
+  const saved = await p.evaluate(() => localStorage.getItem("evolv.avatar.v1"));
+  check("avatar autosaved to localStorage", !!saved && JSON.parse(saved).avatar.gender === "f" && JSON.parse(saved).avatar.build === "muscular");
+  await p.reload({ waitUntil: "networkidle" });
+  await p.waitForSelector('[data-testid="intro"]', { state: "detached", timeout: 8000 }).catch(() => {});
+  check("saved avatar restored after reload", (await p.getByRole("radio", { name: "Female" }).getAttribute("aria-checked")) === "true");
+  // export
+  await studio.scrollIntoViewIfNeeded();
+  const [dl] = await Promise.all([p.waitForEvent("download"), studio.getByRole("button", { name: "Export" }).click()]);
+  const fs = await import("node:fs");
+  const exported = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+  check("export downloads versioned JSON", dl.suggestedFilename() === "evolv-avatar.json" && exported.schema === "evolv.avatar" && exported.version === 1);
+  // import (file) with a bad field → warning, rest applied
+  const payload = { schema: "evolv.avatar", version: 1, avatar: { ...exported.avatar, gender: "m", beard: "full", hair: "nope" } };
+  await p.setInputFiles('[data-testid="import-file"]', { name: "a.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(payload)) });
+  await p.waitForTimeout(300);
+  check("import applies the file", (await p.getByRole("radio", { name: "Male", exact: true }).getAttribute("aria-checked")) === "true");
+  check("import reports repaired fields", ((await studio.getByRole("status").textContent()) ?? "").includes("fix"));
+  await studio.getByRole("button", { name: "Paste JSON" }).click();
+  await p.getByLabel("Avatar JSON").fill("{oops");
+  await studio.getByRole("button", { name: "Apply JSON" }).click();
+  check("invalid JSON is rejected with a message", ((await studio.getByRole("status").textContent()) ?? "").length > 5 && (await p.getByRole("radio", { name: "Male", exact: true }).getAttribute("aria-checked")) === "true");
+  // nav stays out of the way over the studio (v0.2 fix preserved)
+  await studio.evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY + 40));
+  await p.waitForTimeout(900);
+  check("mobile nav hides over the avatar studio", (await p.locator("nav[data-hidden]").getAttribute("data-hidden")) === "true");
+  check("no runtime errors in the studio", errors.length === 0);
   // waitlist
   await p.locator("#waitlist").scrollIntoViewIfNeeded();
   await p.fill("#wl-email", "test@example.com");
@@ -48,6 +99,10 @@ const b = await chromium.launch();
   await p.goto(base, { waitUntil: "networkidle" });
   check("reduced motion skips intro", (await p.locator('[data-testid="intro"]').count()) === 0);
   check("hero headline visible", await p.getByRole("heading", { level: 1 }).isVisible());
+  const torso = p.locator('[data-testid="avatar-studio"] .card svg [data-layer="torso"]').first();
+  const t1 = await torso.getAttribute("transform");
+  await p.waitForTimeout(800);
+  check("reduced motion: avatar does not animate", t1 === (await torso.getAttribute("transform")));
   await ctx.close();
 }
 await b.close();
