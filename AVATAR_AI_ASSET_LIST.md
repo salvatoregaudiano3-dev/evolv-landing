@@ -286,3 +286,25 @@ Conseguenze per le prossime immagini:
 - **Barba e volti** [Probabile]: qui la deriva è un problema. Una barba presa da un volto ridisegnato non combacia con la mascella della master. Prima di generarle tutte, fare **una** barba di prova (`m_bust_beard_short.png`). Nel prompt aggiungere: `Use the selection/brush tool on the lower face only; keep the jaw contour unchanged`.
 - **Top** [ipotesi]: il busto cambia poco, ma l'allineamento andrà fatto su collo e spalle, non sul volto. Serve una variante di prova (`m_bust_top_hoodie.png`).
 - **Consiglio pratico:** nell'app ChatGPT usare lo strumento di **selezione** dell'immagine, evidenziando solo i capelli, invece di una modifica a prompt dell'intera immagine. Riduce la deriva del volto [Probabile].
+
+## 10. Test della barba (`m_bust_beard_short.png`, dicembre 2026)
+
+| Verifica | Esito |
+|---|---|
+| Allineamento | Come per i capelli: volto ridisegnato, scala 0,90 e spostamento di circa 45 px, più un'acconciatura diversa (ignorata). Residuo sul volto dopo la registrazione: 13,3 |
+| Mascella | Il mento della variante finiva più in alto e la mascella destra era più stretta. Lo script ora adatta la parte sotto la bocca a quella della master (×1,04 orizzontale, ×1,14 verticale, perno sulla bocca) |
+| Carnagione | Pelle della variante più chiara (circa 8%) e illuminata diversamente sui due lati. Correzione del tono per lato, misurata sulle guance senza barba |
+| Estrazione | Solo i pixel che la variante rende più scuri della pelle della master, sulla parte bassa del volto. Esclusi orecchie, labbra (riconosciute per colore rispetto alla pelle intorno, solo vicino alla bocca) e tutto ciò che sta fuori dalla sagoma della master. Volto, labbra, mascella e pelle restano quelli della master |
+| Combinazioni | Crop + stubble (master), crop + barba corta, slick + stubble, slick + barba corta: tutte senza giunture visibili su fondo scuro e chiaro |
+| Tempo reale | Cambio barba → frame dipinto: 22–26 ms a CPU 1×, 50–70 ms a CPU 4× (Chromium headless, non iPhone) |
+
+Limiti noti:
+- La barba "Clean" (rasata) **non** si può ottenere: la master ha già un velo di barba e un livello può solo aggiungere. Servirebbe una master rasata.
+- Ai bordi della mascella resta la luce di contorno della master (1–3 px). Non è una giunta, ma su fondo chiaro si nota a forte ingrandimento.
+- Ogni nuova barba va controllata a vista. Lo script dà un residuo numerico, ma un'acconciatura molto diversa o un volto girato possono richiedere parametri diversi.
+
+Per le prossime barbe (moustache, goatee, full):
+- stesso prompt di questa;
+- un'acconciatura diversa è tollerata;
+- tenere testa e inquadratura frontali e uguali;
+- niente barbe lunghe che coprono il collo oltre circa 40 px sotto il mento: la regione di estrazione si ferma lì.

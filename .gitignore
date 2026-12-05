@@ -41,3 +41,4 @@ yarn-error.log*
 next-env.d.ts
 test-results/
 !.env.example
+__pycache__/

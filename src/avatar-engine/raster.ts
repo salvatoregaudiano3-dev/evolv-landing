@@ -74,7 +74,10 @@ export const RASTER_MASTERS: Record<Gender, RasterMaster> = {
  * scripts/avatar/extract_layer.py (registered on the master, then masked), so it sits on the master canvas.
  * A hair part must cover the master's own hair (the master's crop stays underneath).
  */
-export const RASTER_PARTS: RasterPart[] = [{ gender: "m", key: "hair", value: "slick", layer: "hairFront", src: "/avatar/raster/m/hair_slick.webp" }];
+export const RASTER_PARTS: RasterPart[] = [
+  { gender: "m", key: "hair", value: "slick", layer: "hairFront", src: "/avatar/raster/m/hair_slick.webp" },
+  { gender: "m", key: "beard", value: "short", layer: "beard", src: "/avatar/raster/m/beard_short.webp" },
+];
 
 /** Image URLs worth preloading for a gender, so switching option is instant. */
 export const rasterSources = (g: Gender): string[] => [RASTER_MASTERS[g].src, ...RASTER_PARTS.filter((p) => p.gender === g).map((p) => p.src)];

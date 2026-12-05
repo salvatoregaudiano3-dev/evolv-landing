@@ -233,4 +233,8 @@ test("raster: a registered part adds its layer above the base, in LAYER_ORDER", 
     assert.deepEqual(r.missing, []);
     assert.deepEqual(r.layers.map((l) => l.id), ["base", part.layer]);
   }
+  // parts combine: beard sits under the front hair
+  const both = composeRaster({ ...masterLook(DEFAULTS.m, DEFAULTS.m), hair: "slick", beard: "short" }, DEFAULTS.m);
+  assert.deepEqual(both.missing, []);
+  assert.deepEqual(both.layers.map((l) => l.id), ["base", "beard", "hairFront"]);
 });

@@ -11,6 +11,9 @@ difference with the master selects the entire head. This tool instead:
 Usage (dev only, needs Pillow + numpy):
   python3 -I scripts/avatar/extract_layer.py hair MASTER.png VARIANT.png OUT.webp \
       --eyes 434,439,608,437 [--brow 395] [--report report.json]
+  python3 -I scripts/avatar/extract_layer.py beard MASTER.png VARIANT.png OUT.webp \
+      --eyes 434,439,608,437 --mouth 588 --chin 700
+Only the requested part is kept: other changes in the variant (e.g. a different hairstyle) are ignored.
 `--eyes` are the master pupils (AVATAR_AI_ASSET_LIST.md §2.0). The report gives the transform
 and residual face difference: above ~22 the variant is too different and must be regenerated.
 """
@@ -98,14 +101,109 @@ def hair_mask(aligned, brow_y, eyes):
     return np.minimum(alpha, a[..., 3]).astype(np.uint8)
 
 
+def match_tone(aligned, master, boxes):
+    """Per-channel gain so the variant's skin matches the master's, measured in beard-free boxes (upper
+    cheeks). With one box per side the gain is interpolated across x: the two masters are lit unevenly."""
+    a = np.asarray(aligned).astype(np.float32)
+    m = np.asarray(master).astype(np.float32)
+    gains, centres = [], []
+    for x0, y0, x1, y1 in boxes:
+        gains.append(m[y0:y1, x0:x1, :3].reshape(-1, 3).mean(0) / np.maximum(a[y0:y1, x0:x1, :3].reshape(-1, 3).mean(0), 1))
+        centres.append((x0 + x1) / 2)
+    xs = np.arange(a.shape[1], dtype=np.float32)
+    if len(boxes) == 1:
+        g = np.broadcast_to(gains[0], (a.shape[1], 3))
+    else:
+        t = np.clip((xs - centres[0]) / (centres[1] - centres[0]), 0, 1)[:, None]
+        g = gains[0] * (1 - t) + gains[1] * t
+    a[..., :3] = np.clip(a[..., :3] * g[None, :, :], 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA"), gains
+
+
+def fit_lower_face(aligned, master, cx, mouth_y, chin_y):
+    """The variant's chin and jaw can sit a few px off: scale the face below the mouth (pivot: mouth
+    centre) horizontally and vertically to the factors whose edges best match the master's jaw/chin."""
+    def edges(im):
+        g = gray(im)
+        gy = np.abs(np.diff(g, axis=0))[:, :-1]
+        gx = np.abs(np.diff(g, axis=1))[:-1, :]
+        return gx + gy
+
+    def stretch(im, sx, sy):
+        return im.transform(im.size, Image.AFFINE, (1 / sx, 0, cx - cx / sx, 0, 1 / sy, mouth_y - mouth_y / sy), resample=Image.BICUBIC)
+
+    # blur both so beard texture doesn't dominate: we want contours (jaw line, chin)
+    em = np.asarray(Image.fromarray(edges(master).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
+    y0, y1 = int(mouth_y + 30), int(chin_y + 40)
+    x0, x1 = int(cx - 190), int(cx + 190)
+    best = (None, 1.0, 1.0)
+    for sy in np.linspace(0.94, 1.16, 12):
+        for sx in np.linspace(0.96, 1.10, 8):
+            e = np.asarray(Image.fromarray(edges(stretch(aligned, sx, sy)).clip(0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3))).astype(np.float32)
+            d = np.abs(e[y0:y1, x0:x1] - em[y0:y1, x0:x1]).mean()
+            if best[0] is None or d < best[0]:
+                best = (d, float(sx), float(sy))
+    _, sx, sy = best
+    w = stretch(aligned, sx, sy)
+    # only below the mouth: blend the stretched copy in under the mouth line
+    a, b = np.asarray(aligned).astype(np.float32), np.asarray(w).astype(np.float32)
+    t = np.clip((np.arange(a.shape[0])[:, None, None] - mouth_y) / 20, 0, 1)
+    return Image.fromarray((a * (1 - t) + b * t).astype(np.uint8), "RGBA"), (sx, sy)
+
+
+def beard_mask(aligned, master, eyes, mouth_y, chin_y):
+    """Beard + moustache only: pixels the (tone-matched) variant made darker than the master on the
+    lower face. Alpha follows the amount of darkening, so stubble density fades naturally; lips (red,
+    on either image) are excluded so the master's mouth stays intact; nothing is drawn outside the master."""
+    a = np.asarray(aligned).astype(np.float32)
+    m = np.asarray(master).astype(np.float32)
+    h, w = a.shape[:2]
+    la, lm = a[..., :3].mean(2), m[..., :3].mean(2)
+    xs = np.arange(w)[None, :].astype(np.float32)
+    ys = np.arange(h)[:, None].astype(np.float32)
+    cx = (eyes[0] + eyes[2]) / 2
+    ey = max(eyes[1], eyes[3])
+    # region: from just under the nose (centre) / under the ears (sides) down to below the chin
+    top_c = mouth_y - 0.62 * (mouth_y - ey)
+    side = np.clip((np.abs(xs - cx) - 70) / 90, 0, 1)
+    top = top_c - (top_c - (ey + 30)) * side
+    bottom = chin_y + 40
+    half = 0.5 * abs(eyes[2] - eyes[0]) + 85  # jaw half-width: keeps the ears out
+    region = np.clip((ys - top) / 10, 0, 1) * np.clip((bottom - ys) / 14, 0, 1) * np.clip((half - np.abs(xs - cx)) / 12, 0, 1)
+
+    # lips: reddish pixels, but only around the mouth (a warm, lit cheek has the same hue)
+    mouth_zone = (np.abs(ys - mouth_y) < 28) & (np.abs(xs - cx) < 78)
+
+    def lips(x):
+        # lips are pinker than the surrounding skin: compare r-g with the skin's median in the mouth zone
+        rg = x[..., 0] - x[..., 1]
+        skin = np.median(rg[mouth_zone])
+        return (rg > skin + 14) & (x[..., :3].mean(2) > 70) & mouth_zone
+
+    lipmask = Image.fromarray(((lips(a) | lips(m)) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(2))
+    nolip = 1 - np.asarray(lipmask).astype(np.float32) / 255
+    # reference = the master's skin with its own stubble smoothed away (large blur), so hairs the master
+    # already has don't cancel the variant's beard out
+    ref = np.asarray(Image.fromarray(lm.astype(np.uint8)).filter(ImageFilter.GaussianBlur(9))).astype(np.float32)
+    dark = np.clip((np.maximum(lm, ref) - la - 6) / 22, 0, 1)
+    # fill: the beard is a continuous area, single hairs + gaps between them belong to it
+    filled = np.asarray(Image.fromarray((dark * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) / 255
+    cover = np.clip(filled * 1.6, 0, 1)
+    alpha = np.maximum(dark, cover * 0.85) * region * nolip * (m[..., 3] / 255) * (a[..., 3] / 255)
+    alpha = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0))).astype(np.float32)
+    return alpha.astype(np.uint8)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("part", choices=["hair"])
+    ap.add_argument("part", choices=["hair", "beard"])
     ap.add_argument("master")
     ap.add_argument("variant")
     ap.add_argument("out")
     ap.add_argument("--eyes", required=True)
     ap.add_argument("--brow", type=int, default=None)
+    ap.add_argument("--mouth", type=float, help="master mouth y (beard)")
+    ap.add_argument("--chin", type=float, help="master chin y (beard)")
     ap.add_argument("--report")
     a = ap.parse_args()
     eyes = [float(x) for x in a.eyes.split(",")]
@@ -115,7 +213,17 @@ def main():
     t = register(master, variant, eyes)
     aligned = warp(variant, t["scale"], *t["from"], *t["to"])
     brow = a.brow or int(min(eyes[1], eyes[3]) - 44)
-    alpha = hair_mask(aligned, brow, eyes)
+    if a.part == "hair":
+        alpha = hair_mask(aligned, brow, eyes)
+    else:
+        if a.mouth is None or a.chin is None:
+            raise SystemExit("beard needs --mouth and --chin (master anchors)")
+        cx = (eyes[0] + eyes[2]) / 2
+        ey = max(eyes[1], eyes[3])
+        aligned, gain = match_tone(aligned, master, [(int(cx - 110), int(ey + 30), int(cx - 50), int(ey + 80)), (int(cx + 50), int(ey + 30), int(cx + 110), int(ey + 80))])
+        aligned, sy = fit_lower_face(aligned, master, cx, a.mouth, a.chin)
+        t.update({"toneGain": [[round(float(v), 3) for v in g] for g in gain], "lowerFaceStretch": [round(v, 3) for v in sy]})
+        alpha = beard_mask(aligned, master, eyes, a.mouth, a.chin)
     layer = np.asarray(aligned).copy()
     layer[..., 3] = alpha
     layer[alpha == 0, :3] = 0

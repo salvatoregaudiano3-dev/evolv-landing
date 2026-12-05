@@ -104,7 +104,7 @@ Prima dei numeri attuali, la versione senza raggruppamento dei clip misurava 46 
 - `src/avatar-engine/raster.ts`: tela 1024 × 1536, ancore **misurate** sulle master, `depicts` (cosa mostra la master), registro `RASTER_PARTS` (parti per opzione, tela intera allineata), `composeRaster(config)` che restituisce i livelli ordinati con `LAYER_ORDER` e **l'elenco delle scelte non ancora illustrate** (mai sostituite in silenzio), `rasterFrame(view, g)` per le inquadrature volto/busto e `masterLook()`.
 - `src/components/avatar/RasterAvatar.tsx`: renderer SVG con `<image>`; anima solo il respiro (le master sono immagini uniche: testa e blink richiedono livelli separati).
 - Configuratore: selettore **Illustrated / Vector** (predefinito Illustrated, salvato in `localStorage["evolv.avatar.render"]`). In modalità illustrata, "Full" è disabilitato finché non esistono le master del corpo. Le miniature restano vettoriali.
-- Parti: `scripts/avatar/extract_layer.py` (dev, Pillow + numpy) allinea una variante ChatGPT alla master e ne estrae la parte. Prima parte registrata: `m/hair_slick.webp` (`hairFront`).
+- Parti: `scripts/avatar/extract_layer.py` (dev, Pillow + numpy) allinea una variante ChatGPT alla master e ne estrae la parte. Parti registrate: `m/hair_slick.webp` (`hairFront`) e `m/beard_short.webp` (`beard`: correzione del tono per lato e adattamento della mascella sotto la bocca).
 - Asset: `public/avatar/raster/{m,f}/bust_base.webp` (alpha normalizzato, RGB azzerato sotto i pixel trasparenti).
 - Misure (stesso script, modalità Illustrated predefinita): idle 59,7 FPS (CPU 1×) e 59,3 FPS (CPU 4×); camera 60 / 56,1 FPS; cambio tab + camera 55 / 43,5 FPS. Sono misure in Chromium headless, non su iPhone.
 
