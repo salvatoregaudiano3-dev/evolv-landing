@@ -2,7 +2,7 @@
 import type { RasterManifest } from "./raster.ts";
 
 export const RASTER_MANIFEST: RasterManifest = {
-  "version": 1,
+  "version": 2,
   "tiers": {
     "full": [
       1024,
@@ -21,6 +21,12 @@ export const RASTER_MANIFEST: RasterManifest = {
       "value": "slick",
       "layer": "hairFront",
       "src": "/avatar/raster/m/hair_slick.webp",
+      "box": [
+        296,
+        152,
+        432,
+        336
+      ],
       "qa": {
         "status": "ok",
         "failures": []
@@ -32,6 +38,12 @@ export const RASTER_MANIFEST: RasterManifest = {
       "value": "short",
       "layer": "beard",
       "src": "/avatar/raster/m/beard_short.webp",
+      "box": [
+        336,
+        456,
+        372,
+        300
+      ],
       "qa": {
         "status": "ok",
         "failures": []
@@ -43,6 +55,12 @@ export const RASTER_MANIFEST: RasterManifest = {
       "value": "hoodie",
       "layer": "top",
       "src": "/avatar/raster/m/top_hoodie.webp",
+      "box": [
+        0,
+        700,
+        1024,
+        836
+      ],
       "qa": {
         "status": "ok",
         "failures": []
@@ -54,7 +72,19 @@ export const RASTER_MANIFEST: RasterManifest = {
       "value": "tank",
       "layer": "top",
       "src": "/avatar/raster/m/top_tank.webp",
+      "box": [
+        0,
+        732,
+        1024,
+        804
+      ],
       "base": "/avatar/raster/m/bust_base_tank.webp",
+      "baseBox": [
+        296,
+        184,
+        452,
+        724
+      ],
       "qa": {
         "status": "ok",
         "failures": []
@@ -66,7 +96,19 @@ export const RASTER_MANIFEST: RasterManifest = {
       "value": "tank",
       "layer": "top",
       "src": "/avatar/raster/f/top_tank.webp",
+      "box": [
+        0,
+        824,
+        1024,
+        712
+      ],
       "base": "/avatar/raster/f/bust_base_tank.webp",
+      "baseBox": [
+        276,
+        140,
+        492,
+        820
+      ],
       "qa": {
         "status": "needs-fix",
         "failures": [
