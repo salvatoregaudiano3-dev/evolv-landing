@@ -31,6 +31,8 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 
 **Barba illustrata (uomo, "Short boxed"):** unit 24/24 (con la combinazione capelli + barba in ordine), interazione 38/38 (4 combinazioni capelli × barba, livello servito), visual OK. Cambio barba → frame dipinto: 22–26 ms a CPU 1×, 50–70 ms a CPU 4×.
 
+**Felpa illustrata (uomo):** unit 24/24 (8 combinazioni in ordine), interazione 40/40 (8 combinazioni dall'interfaccia, livello servito), visual OK. Cambio capo → frame dipinto: 19–30 ms a CPU 1×, 43–61 ms a CPU 4×.
+
 Problemi trovati e corretti in v0.3:
 - "Use master look" non riallineava la morfologia del volto (preset del genere precedente): ora usa i default del genere;
 - id SVG duplicati tra più avatar nella stessa pagina (serializzatore): aggiunto `idPrefix`;

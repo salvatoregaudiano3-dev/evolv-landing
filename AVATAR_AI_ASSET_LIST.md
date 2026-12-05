@@ -308,3 +308,20 @@ Per le prossime barbe (moustache, goatee, full):
 - un'acconciatura diversa è tollerata;
 - tenere testa e inquadratura frontali e uguali;
 - niente barbe lunghe che coprono il collo oltre circa 40 px sotto il mento: la regione di estrazione si ferma lì.
+
+## 11. Test dell'abbigliamento (`m_bust_top_hoodie.png`, dicembre 2026)
+
+| Verifica | Esito |
+|---|---|
+| Allineamento | Il corpo resta quasi fermo; la testa è di nuovo ridisegnata (capelli, barba e volto della variante ignorati). Allineamento sul collo, cioè sulla sagoma della pelle tra mento e colletto: scala 1,00, spostamento (+2, +22) px, sovrapposizione del collo 0,97 |
+| Estrazione | Solo il tessuto della variante: niente pelle e niente testa. Protetti la pelle della master (collo, scollo, braccia) e testa e barba fino a sotto il mento. La t-shirt della master **non** è protetta: la felpa la sostituisce |
+| Cappuccio | Sale ai lati del collo fino a y ≈ 700, dove la master ha lo sfondo. Appare dietro il collo e non copre né mascella né barba. Su fondo chiaro resta un sottile spazio tra collo e cappuccio sul lato destro (sul palco scuro si legge come ombra) |
+| Giunture | La prima versione mostrava strisce chiare sulle spalle (le luci della t-shirt della master trasparivano). Corretto limitando la protezione alla sola pelle |
+| Illuminazione | Frontale, coerente con la master: la felpa nasce dalla stessa luce |
+| Combinazioni | Tutte le 8 (crop/slick × stubble/barba corta × t-shirt/felpa) composte nell'ordine base → top → barba → capelli, senza sovrapposizioni errate |
+| Tempo reale | Cambio capo → frame dipinto: 19–30 ms a CPU 1×, 43–61 ms a CPU 4× (Chromium headless, non iPhone) |
+
+Per i prossimi capi (canotta, maniche lunghe):
+- stesso prompt;
+- tenere il collo scoperto e frontale;
+- **la canotta lascia scoperte spalle e braccia, che nella master sono coperte dalla t-shirt** [Probabile]. Con lo stesso metodo resterebbe visibile la t-shirt della master. Per la canotta serve estrarre anche la pelle della variante sulle spalle: estensione dello script da verificare con l'immagine reale.

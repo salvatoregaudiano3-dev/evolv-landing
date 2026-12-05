@@ -44,6 +44,26 @@ const b = await chromium.launch();
   await p.getByRole("tab", { name: "Hair" }).click();
   await p.getByRole("button", { name: "Slick back" }).click();
   check("slick + master stubble", (await layersNow()) === "base,hairFront");
+  // the 8 hair × beard × top combinations through the UI
+  const pick = async (tab, name) => {
+    await p.getByRole("tab", { name: tab }).click();
+    await p.getByRole("button", { name, exact: true }).click();
+  };
+  let combosOk = true;
+  for (const [hair, h] of [["Textured crop", ""], ["Slick back", "hairFront"]])
+    for (const [beard, bd] of [["Stubble", ""], ["Short boxed", "beard"]])
+      for (const [top, t] of [["Performance tee", ""], ["Tech zip hoodie", "top"]]) {
+        await pick("Hair", hair);
+        await pick("Beard", beard);
+        await pick("Top", top);
+        const want = ["base", t, bd, h].filter(Boolean).join(",");
+        const got = await layersNow();
+        if (got !== want) (combosOk = false), console.log("  combo mismatch", hair, beard, top, got);
+      }
+  check("8 hair × beard × top combinations compose in z-order", combosOk);
+  check("hoodie layer image is served", await p.evaluate(() => fetch("/avatar/raster/m/top_hoodie.webp").then((r) => r.ok)));
+  await pick("Top", "Performance tee");
+  await pick("Hair", "Slick back");
   check("beard layer image is served", await p.evaluate(() => fetch("/avatar/raster/m/beard_short.webp").then((r) => r.ok)));
   await p.getByRole("button", { name: "Buzz cut" }).click();
   check("non-illustrated choice is reported, not hidden", ((await studio.getByTestId("render-note").textContent()) ?? "").includes("hairstyle") && (await stage.locator('image[data-layer="hairFront"]').count()) === 0);

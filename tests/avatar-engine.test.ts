@@ -237,4 +237,13 @@ test("raster: a registered part adds its layer above the base, in LAYER_ORDER", 
   const both = composeRaster({ ...masterLook(DEFAULTS.m, DEFAULTS.m), hair: "slick", beard: "short" }, DEFAULTS.m);
   assert.deepEqual(both.missing, []);
   assert.deepEqual(both.layers.map((l) => l.id), ["base", "beard", "hairFront"]);
+  // all 8 hair × beard × top combinations resolve with nothing missing and in z-order
+  for (const hair of ["crop", "slick"])
+    for (const beard of ["stubble", "short"])
+      for (const top of ["tee", "hoodie"]) {
+        const r = composeRaster({ ...masterLook(DEFAULTS.m, DEFAULTS.m), hair, beard, top }, DEFAULTS.m);
+        assert.deepEqual(r.missing, [], `${hair}/${beard}/${top}`);
+        const expect = ["base", ...(top === "hoodie" ? ["top"] : []), ...(beard === "short" ? ["beard"] : []), ...(hair === "slick" ? ["hairFront"] : [])];
+        assert.deepEqual(r.layers.map((l) => l.id), expect);
+      }
 });

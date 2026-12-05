@@ -77,6 +77,7 @@ export const RASTER_MASTERS: Record<Gender, RasterMaster> = {
 export const RASTER_PARTS: RasterPart[] = [
   { gender: "m", key: "hair", value: "slick", layer: "hairFront", src: "/avatar/raster/m/hair_slick.webp" },
   { gender: "m", key: "beard", value: "short", layer: "beard", src: "/avatar/raster/m/beard_short.webp" },
+  { gender: "m", key: "top", value: "hoodie", layer: "top", src: "/avatar/raster/m/top_hoodie.webp" },
 ];
 
 /** Image URLs worth preloading for a gender, so switching option is instant. */

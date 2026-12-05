@@ -13,6 +13,8 @@ Usage (dev only, needs Pillow + numpy):
       --eyes 434,439,608,437 [--brow 395] [--report report.json]
   python3 -I scripts/avatar/extract_layer.py beard MASTER.png VARIANT.png OUT.webp \
       --eyes 434,439,608,437 --mouth 588 --chin 700
+  python3 -I scripts/avatar/extract_layer.py top MASTER.png VARIANT.png OUT.webp \\
+      --eyes 434,439,608,437 --chin 700 --neck 930
 Only the requested part is kept: other changes in the variant (e.g. a different hairstyle) are ignored.
 `--eyes` are the master pupils (AVATAR_AI_ASSET_LIST.md §2.0). The report gives the transform
 and residual face difference: above ~22 the variant is too different and must be regenerated.
@@ -194,27 +196,76 @@ def beard_mask(aligned, master, eyes, mouth_y, chin_y):
     return alpha.astype(np.uint8)
 
 
+def skin_of(a):
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (r > 90) & (r - b > 35) & (a[..., 3] > 128)
+
+
+def register_neck(master, variant, neck_y):
+    """Garments: ChatGPT keeps the body nearly in place but redraws the head, so align on the neck
+    (skin silhouette between jaw and collar), not on the face."""
+    m = np.asarray(master).astype(np.int32)
+    y0, y1 = int(neck_y - 170), int(neck_y - 30)
+    ms = skin_of(m)[y0:y1]
+    best = None
+    for s in np.linspace(0.96, 1.04, 9):
+        for dy in range(-32, 33, 2):
+            for dx in range(-12, 13, 2):
+                w = np.asarray(warp(variant, s, 512, neck_y, 512 + dx, neck_y + dy)).astype(np.int32)
+                vs = skin_of(w)[y0:y1]
+                iou = (ms & vs).sum() / max((ms | vs).sum(), 1)
+                if best is None or iou > best[0]:
+                    best = (iou, s, dx, dy)
+    iou, s, dx, dy = best
+    return {"scale": float(s), "from": [512.0, float(neck_y)], "to": [512.0 + dx, float(neck_y + dy)], "neckIoU": float(iou)}
+
+
+def top_mask(aligned, master, neck_y, chin_y):
+    """Garment only: the variant's fabric (not skin, not its head), never over the master's own head,
+    neck or beard. The hood can rise beside the neck where the master shows background."""
+    a = np.asarray(aligned).astype(np.int32)
+    m = np.asarray(master).astype(np.int32)
+    h, w = a.shape[:2]
+    ys = np.arange(h)[:, None]
+    fabric = (a[..., 3] > 128) & ~skin_of(a) & (ys > chin_y - 20)
+    # protect: the master's own skin (neck, collar V, arms), slightly dilated, and its head/beard down to
+    # just under the chin. The master tee itself is NOT protected: the garment replaces it.
+    ms = Image.fromarray((skin_of(m) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))
+    protect = (np.asarray(ms) > 0) | ((m[..., 3] > 128) & (ys < chin_y + 45) & (np.abs(np.arange(w)[None, :] - 512) < 200))
+    keep = (fabric & ~protect).astype(np.uint8) * 255
+    im = Image.fromarray(keep).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.GaussianBlur(1.2))
+    return np.minimum(np.asarray(im), a[..., 3]).astype(np.uint8)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("part", choices=["hair", "beard"])
+    ap.add_argument("part", choices=["hair", "beard", "top"])
     ap.add_argument("master")
     ap.add_argument("variant")
     ap.add_argument("out")
     ap.add_argument("--eyes", required=True)
     ap.add_argument("--brow", type=int, default=None)
     ap.add_argument("--mouth", type=float, help="master mouth y (beard)")
-    ap.add_argument("--chin", type=float, help="master chin y (beard)")
+    ap.add_argument("--chin", type=float, help="master chin y (beard, top)")
+    ap.add_argument("--neck", type=float, help="master neck anchor y (top)")
     ap.add_argument("--report")
     a = ap.parse_args()
     eyes = [float(x) for x in a.eyes.split(",")]
     master, variant = load(a.master), load(a.variant)
     if master.size != variant.size:
         raise SystemExit(f"canvas mismatch {variant.size} vs {master.size}")
-    t = register(master, variant, eyes)
+    if a.part == "top":
+        if a.neck is None or a.chin is None:
+            raise SystemExit("top needs --neck and --chin (master anchors)")
+        t = register_neck(master, variant, a.neck)
+    else:
+        t = register(master, variant, eyes)
     aligned = warp(variant, t["scale"], *t["from"], *t["to"])
     brow = a.brow or int(min(eyes[1], eyes[3]) - 44)
     if a.part == "hair":
         alpha = hair_mask(aligned, brow, eyes)
+    elif a.part == "top":
+        alpha = top_mask(aligned, master, a.neck, a.chin)
     else:
         if a.mouth is None or a.chin is None:
             raise SystemExit("beard needs --mouth and --chin (master anchors)")
