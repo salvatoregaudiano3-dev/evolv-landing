@@ -299,21 +299,41 @@ test("raster loading plan: on-screen layers first, browsed category prefetched, 
   assert.equal(RASTER_DECODED_BYTES, 1024 * 1536 * 4);
 });
 
+/** Pixel size of a WebP file from its header (lossy VP8, lossless VP8L or extended VP8X). */
+async function webpSize(p: string): Promise<number[]> {
+  const fs = await import("node:fs");
+  const b = fs.readFileSync(new URL(`../public${p}`, import.meta.url));
+  assert.equal(b.toString("ascii", 0, 4) + b.toString("ascii", 8, 12), "RIFFWEBP", p);
+  const fmt = b.toString("ascii", 12, 16);
+  // VP8X: canvas width/height − 1, 24-bit little-endian at bytes 24 and 27
+  if (fmt === "VP8X") return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  // VP8L: signature 0x2f at byte 20, then width − 1 and height − 1 on 14 bits each
+  if (fmt === "VP8L") {
+    assert.equal(b[20], 0x2f, p);
+    const bits = b.readUInt32LE(21);
+    return [1 + (bits & 0x3fff), 1 + ((bits >>> 14) & 0x3fff)];
+  }
+  // VP8 (lossy, no alpha): 14-bit width/height after the key-frame start code
+  assert.equal(fmt, "VP8 ", p);
+  return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+}
+
 test("raster manifest: every part and thumbnail file exists, md tier has the declared size", async () => {
   const fs = await import("node:fs");
   const { RASTER_PARTS, RASTER_MASTERS, rasterTier } = await import("../src/avatar-engine/index.ts");
   const { RASTER_MANIFEST } = await import("../src/avatar-engine/raster-manifest.ts");
-  const size = (p: string) => {
-    const b = fs.readFileSync(new URL(`../public${p}`, import.meta.url));
-    // WebP VP8X header: canvas width/height − 1, 24-bit little-endian at bytes 24 and 27
-    assert.equal(b.toString("ascii", 12, 16), "VP8X", p);
-    return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
-  };
-  const srcs = [...Object.values(RASTER_MASTERS).map((m) => m.src), ...RASTER_PARTS.flatMap((p) => (p.base ? [p.src, p.base] : [p.src]))];
-  for (const s of srcs) {
-    assert.deepEqual(size(s), RASTER_MANIFEST.tiers.full, s);
-    assert.deepEqual(size(rasterTier(s, "md")), RASTER_MANIFEST.tiers.md, rasterTier(s, "md"));
+  // masters: full canvas at both tiers
+  for (const m of Object.values(RASTER_MASTERS)) {
+    assert.deepEqual(await webpSize(m.src), RASTER_MANIFEST.tiers.full, m.src);
+    assert.deepEqual(await webpSize(rasterTier(m.src, "md")), RASTER_MANIFEST.tiers.md, rasterTier(m.src, "md"));
   }
+  // parts and reduced bases: cropped to their box (full tier) and to box × 0.75 (md tier)
+  const scale = RASTER_MANIFEST.tiers.md[0] / RASTER_MANIFEST.tiers.full[0];
+  for (const p of RASTER_PARTS)
+    for (const [src, box] of p.base && p.baseBox ? [[p.src, p.box] as const, [p.base, p.baseBox] as const] : [[p.src, p.box] as const]) {
+      assert.deepEqual(await webpSize(src), [box[2], box[3]], src);
+      assert.deepEqual(await webpSize(rasterTier(src, "md")), [box[2] * scale, box[3] * scale], rasterTier(src, "md"));
+    }
   for (const g of ["m", "f"] as const)
     for (const [k, t] of Object.entries(RASTER_MANIFEST.thumbs[g])) {
       assert.ok(fs.existsSync(new URL(`../public${t.src}`, import.meta.url)), `${g} ${k}`);
@@ -321,6 +341,50 @@ test("raster manifest: every part and thumbnail file exists, md tier has the dec
     }
   // every part has a thumbnail, and so does every slot the master depicts
   for (const p of RASTER_PARTS) assert.ok(RASTER_MANIFEST.thumbs[p.gender][`${p.key}:${p.value}`], `${p.gender} ${p.key}:${p.value}`);
+});
+
+test("raster crop boxes: aligned for an exact md crop, inside the canvas, used by composeRaster", async () => {
+  const { RASTER_PARTS, RASTER_MASTERS, RASTER_DECODED_BYTES, composeRaster, masterLook, rasterBox, rasterDecodedBytes, rasterTier, DEFAULTS } = await import("../src/avatar-engine/index.ts");
+  const { RASTER_MANIFEST } = await import("../src/avatar-engine/raster-manifest.ts");
+  const [W, H] = RASTER_MANIFEST.tiers.full;
+  const scale = RASTER_MANIFEST.tiers.md[0] / W;
+  assert.equal(RASTER_MANIFEST.tiers.md[1] / H, scale);
+  for (const p of RASTER_MANIFEST.parts) {
+    assert.ok(p.box, `${p.src} has a box`);
+    assert.equal(!!p.base, !!p.baseBox, `${p.src}: base and baseBox go together`);
+    for (const box of p.baseBox ? [p.box, p.baseBox] : [p.box]) {
+      const [x, y, w, h] = box;
+      assert.equal(box.length, 4);
+      assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= W && y + h <= H, `${p.src} box ${box} inside the canvas`);
+      // multiples of 4 canvas px: × 0.75 lands on whole md pixels, so the md crop is the same box exactly
+      for (const v of box) {
+        assert.equal(v % 4, 0, `${p.src} box ${box}`);
+        assert.ok(Number.isInteger(v * scale));
+      }
+    }
+  }
+  // every layer composeRaster returns sits at its file's box, at both tiers (geometry never depends on the tier)
+  for (const p of RASTER_PARTS) {
+    const r = composeRaster({ ...masterLook(DEFAULTS[p.gender], DEFAULTS[p.gender]), [p.key]: p.value }, DEFAULTS[p.gender]);
+    const top = r.layers.find((l) => l.id === p.layer);
+    assert.deepEqual(top && [top.x, top.y, top.w, top.h], p.box, p.src);
+    const base = r.layers[0];
+    assert.deepEqual([base.x, base.y, base.w, base.h], p.baseBox ?? [0, 0, W, H], base.src);
+    for (const l of r.layers) {
+      assert.deepEqual(rasterBox(l.src), [l.x, l.y, l.w, l.h]);
+      assert.deepEqual(rasterBox(rasterTier(l.src, "md")), [l.x, l.y, l.w, l.h]);
+      assert.equal(rasterDecodedBytes(l), l.w * l.h * 4);
+      assert.equal(rasterDecodedBytes(rasterTier(l.src, "md")), l.w * scale * l.h * scale * 4);
+    }
+  }
+  // the masters stay full canvas: the worst case, still exported for budgets
+  for (const m of Object.values(RASTER_MASTERS)) {
+    assert.equal(rasterDecodedBytes(m.src), RASTER_DECODED_BYTES);
+    assert.equal(rasterDecodedBytes(rasterTier(m.src, "md")), 768 * 1152 * 4);
+  }
+  assert.equal(rasterDecodedBytes("/avatar/raster/m/unknown.webp"), RASTER_DECODED_BYTES);
+  // a cropped part costs less than a full canvas
+  for (const p of RASTER_PARTS) assert.ok(rasterDecodedBytes(p.src) < RASTER_DECODED_BYTES, p.src);
 });
 
 test("raster manifest: options named by masters and parts are real catalogue ids", async () => {

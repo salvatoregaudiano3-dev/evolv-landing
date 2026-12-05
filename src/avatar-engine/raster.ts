@@ -5,7 +5,8 @@
  * Raster assets live on their own canvas (the ChatGPT masters: 1024 × 1536, bust framing). They do NOT
  * share the vector engine's 1000 × 2000 space: framings and anchors below are measured on the masters
  * (docs: AVATAR_AI_ASSET_LIST.md §2). A part image (hair, top, beard…) must be generated on the same
- * canvas, aligned to its master, so layers stack without any offset.
+ * canvas, aligned to its master, so layers stack without any offset. The published file of a part is cropped
+ * to its content (`box`, canvas px): it is drawn at that box, so only the pixels it covers are decoded.
  */
 import type { Gender } from "./catalog.ts";
 import type { AvatarConfig } from "./config.ts";
@@ -39,12 +40,18 @@ export type RasterMaster = {
   depicts: Partial<AvatarConfig>;
 };
 
-/** One image layer, already resolved for a config. Coordinates are raster-canvas pixels. */
+/** Rectangle on the raster canvas: [x, y, w, h] in canvas pixels (multiples of 4, so × 0.75 stays integer). */
+export type Box = [number, number, number, number];
+
+/**
+ * One image layer, already resolved for a config. Coordinates are raster-canvas pixels at every tier: the
+ * image file covers exactly x, y, w, h (a cropped part: its box; the master: the whole canvas).
+ */
 export type RasterLayer = { id: LayerId | "base"; src: string; x: number; y: number; w: number; h: number; rig: Rig };
 
 /**
  * A part asset that replaces/overlays the master for one option. Registered as assets arrive;
- * `layer` decides z-order (LAYER_ORDER), the image is full-canvas so x/y default to 0.
+ * `layer` decides z-order (LAYER_ORDER); the image is cropped to `box` on the canvas.
  */
 export type RasterPart = {
   gender: Gender;
@@ -52,12 +59,16 @@ export type RasterPart = {
   value: string;
   layer: LayerId;
   src: string;
+  /** where `src` sits on the canvas (the file is this crop of the full-canvas layer) */
+  box: Box;
   rig?: Rig;
   /**
    * Replacement base for parts that reveal what the master covers (a tank shows the shoulders the tee
    * hid). A layer can only add pixels, so the pipeline also exports the master without its tee.
    */
   base?: string;
+  /** where `base` sits on the canvas */
+  baseBox?: Box;
   /** geometric acceptance (scripts/avatar/qa.py): only "ok" parts reach the public studio */
   qa: { status: "ok" | "needs-fix"; failures: string[] };
 };
@@ -68,7 +79,8 @@ export type RasterManifest = {
   /** canvas size of each resolution tier; tier files live in `<dir>/md/<file>` */
   tiers: { full: number[]; md: number[] };
   thumbSize: number;
-  parts: { gender: string; key: string; value: string; layer: string; src: string; base?: string; qa: { status: string; failures: string[] } }[];
+  /** `box` / `baseBox`: [x, y, w, h] of the cropped file on the full canvas; the md file is the same box × 0.75 */
+  parts: { gender: string; key: string; value: string; layer: string; src: string; box: number[]; base?: string; baseBox?: number[]; qa: { status: string; failures: string[] } }[];
   /** per gender, "key:value" → 288 px thumbnail + its average colour (placeholder while it loads) */
   thumbs: Record<string, Record<string, { src: string; color: string }>>;
 };
@@ -95,6 +107,8 @@ export const RASTER_MASTERS: Record<Gender, RasterMaster> = {
   },
 };
 
+const asBox = (b: number[]): Box => [b[0], b[1], b[2], b[3]];
+
 /**
  * Part images, from the generated manifest (one line per part in scripts/avatar/parts.json). Each is extracted
  * from a ChatGPT variant with scripts/avatar/extract_layer.py (registered on the master, then masked), so it
@@ -106,7 +120,8 @@ export const RASTER_PARTS: RasterPart[] = RASTER_MANIFEST.parts.map((p) => ({
   value: p.value,
   layer: p.layer as LayerId,
   src: p.src,
-  ...(p.base ? { base: p.base } : {}),
+  box: asBox(p.box),
+  ...(p.base ? { base: p.base, baseBox: asBox(p.baseBox ?? [0, 0, C.w, C.h]) } : {}),
   qa: { status: p.qa.status === "ok" ? "ok" : "needs-fix", failures: p.qa.failures },
 }));
 
@@ -119,14 +134,38 @@ export const rasterOptionSources = (g: Gender, key: keyof AvatarConfig, value: s
   return p ? (p.base ? [p.src, p.base] : [p.src]) : [];
 };
 
-/** Approximate decoded size of one raster layer (RGBA, full canvas): what an image costs in memory once drawn. */
+/** Decoded size of a full-canvas raster image (RGBA 1024 × 1536): the worst case for one layer (a master base). */
 export const RASTER_DECODED_BYTES = C.w * C.h * 4;
 
 export type RasterTier = "full" | "md";
 const MD_W = RASTER_MANIFEST.tiers.md[0];
+const MD_SCALE = MD_W / C.w;
 
 /** URL of a layer at a resolution tier (`md` copies sit in an `md/` folder next to the full image). */
 export const rasterTier = (src: string, tier: RasterTier): string => (tier === "full" ? src : src.replace(/\/([^/]+)$/, "/md/$1"));
+
+/** Canvas box of every raster file (full-tier URL → box). Masters cover the whole canvas. */
+const BOX_OF = new Map<string, Box>([
+  ...Object.values(RASTER_MASTERS).map((m): [string, Box] => [m.src, [0, 0, m.canvas.w, m.canvas.h]]),
+  ...RASTER_PARTS.flatMap((p): [string, Box][] => [[p.src, p.box], ...(p.base && p.baseBox ? [[p.base, p.baseBox] as [string, Box]] : [])]),
+]);
+
+/** Canvas box of a raster file (either tier's URL); the full canvas for an unknown URL. */
+export function rasterBox(src: string): Box {
+  return BOX_OF.get(src) ?? BOX_OF.get(src.replace(/\/md\/([^/]+)$/, "/$1")) ?? [0, 0, C.w, C.h];
+}
+
+/**
+ * Decoded size (RGBA bytes) of one raster file, at the tier its URL names (`…/md/…` = × 0.75 per side):
+ * what the image costs in memory once drawn. Accepts a URL or a resolved layer. Unknown URLs count as a
+ * full canvas (RASTER_DECODED_BYTES), so budgets stay conservative.
+ */
+export function rasterDecodedBytes(srcOrLayer: string | Pick<RasterLayer, "src">): number {
+  const src = typeof srcOrLayer === "string" ? srcOrLayer : srcOrLayer.src;
+  const [, , w, h] = rasterBox(src);
+  const s = /\/md\/[^/]+$/.test(src) ? MD_SCALE : 1;
+  return Math.round(w * s) * Math.round(h * s) * 4;
+}
 
 /**
  * Smallest tier that still gives ≥ 1 image pixel per device pixel (10 % slack): `stageDevicePx` is the stage
@@ -218,6 +257,8 @@ export function masterLook(c: AvatarConfig, reference: AvatarConfig): AvatarConf
   return out;
 }
 
+const partLayer = (p: RasterPart, src: string, [x, y, w, h]: Box): RasterLayer => ({ id: p.layer, src, x, y, w, h, rig: p.rig ?? "upper" });
+
 export type RasterResult = { canvas: { w: number; h: number }; layers: RasterLayer[]; missing: { key: keyof AvatarConfig; value: string }[] };
 
 /**
@@ -233,8 +274,11 @@ export function composeRaster(c: AvatarConfig, reference: AvatarConfig): RasterR
     if (rasterHas(c.gender, key, v, reference)) {
       const p = partFor(c.gender, key, v);
       if (p) {
-        layers.push({ id: p.layer, src: p.src, x: 0, y: 0, w: m.canvas.w, h: m.canvas.h, rig: p.rig ?? "upper" });
-        if (p.base) layers[0] = { ...layers[0], src: p.base };
+        layers.push(partLayer(p, p.src, p.box));
+        if (p.base) {
+          const [x, y, w, h] = p.baseBox ?? [0, 0, m.canvas.w, m.canvas.h];
+          layers[0] = { ...layers[0], src: p.base, x, y, w, h };
+        }
       }
     } else missing.push({ key, value: v });
   }
@@ -242,7 +286,7 @@ export function composeRaster(c: AvatarConfig, reference: AvatarConfig): RasterR
     if (!rasterHas(c.gender, "accessories", a, reference)) missing.push({ key: "accessories", value: a });
     else {
       const p = partFor(c.gender, "accessories", a);
-      if (p) layers.push({ id: p.layer, src: p.src, x: 0, y: 0, w: m.canvas.w, h: m.canvas.h, rig: p.rig ?? "upper" });
+      if (p) layers.push(partLayer(p, p.src, p.box));
     }
   }
   const z = (id: RasterLayer["id"]) => (id === "base" ? -1 : LAYER_ORDER.indexOf(id));

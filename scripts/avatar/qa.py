@@ -8,6 +8,9 @@ different body. Every check compares the composed result (base or reduced base +
   python3 -I scripts/avatar/qa.py                 # check every part in parts.json against its current output
   python3 -I scripts/avatar/qa.py --only f_bust_top_tank
 
+Inputs: the UNCROPPED full-canvas layers in art/avatar/layers/ (source_of()); the public files are crops of
+them (build_parts.py), so QA never depends on how a layer is packaged for the web.
+
 Thresholds: scripts/avatar/qa_thresholds.json (one set per part kind). A failing part is NOT hidden from
 developers: build_parts.py writes its status into the engine manifest, the public studio leaves it out and
 the dev studio shows it with a "QA" badge.
@@ -21,6 +24,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 THRESHOLDS = os.path.join(HERE, "qa_thresholds.json")
+PUBLIC_ROOT = "public/avatar/raster/"
+SOURCE_ROOT = "art/avatar/layers/"
+
+
+def source_of(out):
+    """Full-canvas (uncropped) extraction output behind a public part file: public/avatar/raster/m/x.webp →
+    art/avatar/layers/m/x.webp. Extraction writes here; the web files are cropped copies."""
+    if not out.startswith(PUBLIC_ROOT):
+        raise SystemExit(f"part output outside {PUBLIC_ROOT}: {out}")
+    return SOURCE_ROOT + out[len(PUBLIC_ROOT):]
 
 
 def rgba(p_or_im):
@@ -182,8 +195,8 @@ def check_part(p, masters, rep=None, thresholds=None):
     thresholds = thresholds or json.load(open(THRESHOLDS))
     g = p["gender"]
     master = rgba(masters[g]["base"])
-    base = rgba(p["baseOut"]) if p.get("baseOut") else master
-    composed = over(base, rgba(p["out"]))
+    base = rgba(source_of(p["baseOut"])) if p.get("baseOut") else master
+    composed = over(base, rgba(source_of(p["out"])))
     m = metrics(p["part"], master, composed, masters[g]["anchors"], rep)
     fails = judge(p["part"], m, thresholds)
     return {"status": "ok" if not fails else "needs-fix", "failures": fails, "metrics": m}
