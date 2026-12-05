@@ -1,5 +1,7 @@
 # EVOLV — Avatar Asset Manifest (v0.3)
 
+> Per la generazione con ChatGPT (fase 1, 46 immagini con coordinate, prompt e compatibilità) vedi `AVATAR_AI_ASSET_LIST.md`.
+
 Lista precisa degli asset da produrre per portare l'avatar 2.5D al livello dell'illustrazione di riferimento, e regole tecniche per importarli nel motore (`AVATAR_ENGINE.md`).
 
 **Stato attuale:** tutte le parti della v1 sono **generate in codice** come vettori parametrici. Questo manifest descrive come un illustratore può sostituirle o arricchirle parte per parte, senza cambiare formato JSON, rig o UI.

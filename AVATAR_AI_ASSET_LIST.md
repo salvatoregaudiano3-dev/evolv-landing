@@ -1,0 +1,227 @@
+# EVOLV — Asset avatar da generare con ChatGPT (fase 1)
+
+_Collegato a `AVATAR_ASSET_MANIFEST.md` (regole generali) e `AVATAR_ENGINE.md` (motore). Riferimento visivo: mockup "evolv" con busto maschile semi-realistico, t-shirt nera, griglia "Stile capelli", figura intera piccola._
+
+Obiettivo: sostituire progressivamente le parti disegnate in codice con **livelli raster illustrati** (PNG con trasparenza), mantenendo invariati configurazione JSON, catalogo, UI e salvataggio. I livelli procedurali restano come fallback finché un asset non è disponibile.
+
+---
+
+## 0. Cosa cambia rispetto al manifest (decisioni necessarie per le immagini AI)
+
+| Manifest (illustratore) | Con ChatGPT | Perché |
+|---|---|---|
+| Naso, labbra, occhi e sopracciglia come livelli separati | **Volto completo come preset** (naso, labbra, occhi e sopracciglia inclusi) | Su un volto semi-realistico le parti incollate mostrano giunture di pelle e luce. Un modello generativo non produce pezzi che combaciano [Probabile] |
+| Tele SVG 1000 × 2000 | **PNG 1024 × 1536** (verticale 2:3) | È un formato nativo dei generatori di immagini ChatGPT. Il motore mappa i pixel sulle sue coordinate |
+| Un set per vista | **Due tele**: *Busto* (testa, capelli, barba, top, accessori viso) e *Corpo* (dal collo in giù) | In figura intera il volto sarebbe troppo piccolo (circa 180 px). La testa del busto viene scalata e innestata sul corpo all'ancora del collo, quindi capelli e barba si generano una volta sola |
+| Pezzi isolati disegnati sulla tela | **Varianti dell'immagine master** (si modifica un solo elemento), poi estrazione automatica del livello per differenza | ChatGPT non allinea al pixel un oggetto isolato su un template. Modificando la master, posizione e luce restano quasi identiche [Probabile] |
+| Tinte per pelle e capelli | Capelli: tinta sui toni scuri, varianti dedicate per biondo e grigio. Pelle: un tono per la fase 1 | La ricolorazione di una foto o pittura funziona bene sui toni vicini, male sui salti forti [Probabile] |
+| Rotazione | **Esclusa** | Il "Rotazione 360°" del mockup richiederebbe viste coerenti a più angolazioni, che un generatore non garantisce. Non la simuliamo |
+
+---
+
+## 1. Specifiche comuni a tutte le immagini
+
+| Voce | Valore |
+|---|---|
+| Dimensione | **1024 × 1536 px**, verticale, sempre identica (mai ritagliare o ridimensionare a mano) |
+| Sfondo | **Trasparente** se ChatGPT lo offre. Altrimenti grigio neutro uniforme **#808080**, senza sfumature, ombre o pavimento (serve per scontornare anche i capelli scuri) |
+| Formato di consegna | PNG originale scaricato da ChatGPT, non compresso, non convertito |
+| Stile | "high-end semi-realistic digital painting", pelle con pori leggeri, nessun effetto cartoon, nessuna plastica lucida, nessun testo o logo |
+| Luce (sempre la stessa) | Key light morbida e calda (~4300 K) dall'**alto a sinistra** (45° di lato, 35° sopra). Fill debole frontale da destra. Rim light fredda sottile dal retro destra. Contrasto medio-alto come il mockup |
+| Camera | Frontale, altezza occhi (busto) o altezza petto (corpo), obiettivo equivalente 85 mm, **nessuna rotazione di testa o corpo**, nessuna inclinazione |
+| Soggetto | Adulto 25–35 anni, persona **non esistente** (mai nomi di persone reali), espressione neutra e sicura, bocca chiusa |
+| Proporzioni | Realistiche: circa 7,4 teste di altezza in figura intera, corporatura atletica |
+| Abbigliamento | Capi tecnici sportivi neri **senza loghi**: il logo EVOLV lo applica il motore come livello vettoriale, perché i generatori deformano i loghi |
+
+### Prompt di base (da incollare all'inizio di ogni nuova generazione)
+```
+High-end semi-realistic digital painting of a fictional adult, premium fitness app avatar style.
+Strict front view, symmetrical, camera at eye level, 85mm lens, no head tilt, neutral confident expression, mouth closed.
+Soft warm key light from upper left (45° side, 35° above), weak frontal fill from right, subtle cool rim light from back right.
+Background: transparent (if not possible: perfectly flat uniform mid-grey #808080, no gradient, no floor, no shadow).
+Portrait canvas 1024x1536. No text, no logos, no watermark, no props unless requested.
+```
+
+### Prompt di modifica (per tutte le varianti)
+Carica la **master** corrispondente e scrivi:
+```
+Edit this image. Change ONLY the {ELEMENTO} to: {DESCRIZIONE}.
+Keep everything else pixel-identical: same person, same face, same skin, same pose, same framing and scale,
+same lighting, same background, same clothing, same image size 1024x1536. Do not zoom, crop, move or re-pose the subject.
+```
+Se il risultato sposta il soggetto di più di circa 10 px o cambia il volto, scartalo e rigenera. La pipeline riallinea automaticamente piccoli spostamenti (≤ 10 px, rotazione ≤ 1°).
+
+---
+
+## 2. Tela BUSTO (testa, capelli, barba, top, accessori viso)
+
+Coordinate in pixel sulla tela 1024 × 1536 (origine in alto a sinistra).
+
+| Punto / ancora | Uomo | Donna | Uso nel motore |
+|---|---|---|---|
+| Asse centrale | x = 512 | x = 512 | simmetria |
+| Spazio libero sopra la testa | y 120–300 | y 120–300 | volume capelli, chignon |
+| Sommità cranio (senza capelli) | y = 300 | y = 310 | `crown` |
+| Linea occhi (centro pupille) | y = 560, x = 434 / 590 | y = 565, x = 440 / 584 | `eyeL`, `eyeR` (blink, colore iride) |
+| Punta del naso | y = 680 | y = 680 | — |
+| Linea della bocca | y = 745 | y = 742 | `mouth` |
+| Mento | y = 840 | y = 830 | `chin` |
+| Larghezza zigomi | ≈ 330 px | ≈ 300 px | — |
+| Orecchie (centro) | x = 335 / 689, y = 630 | x = 350 / 674, y = 630 | `earL`, `earR` (orecchini, cuffie) |
+| Base del collo (incisura giugulare) | (512, 1010) | (512, 1000) | **`neck`: innesto sul corpo** |
+| Larghezza spalle (deltoidi) | x 110–914 | x 170–854 | — |
+| Taglio inferiore | metà petto, y = 1536 | idem | — |
+
+Altezza testa (sommità–mento): circa 540 px uomo, circa 520 px donna.
+
+### 2.1 Master busto (da generare per prime)
+| File | Prompt specifico (dopo il prompt di base) |
+|---|---|
+| `m_bust_master.png` | `Head and shoulders, crop at mid-chest. Athletic man, medium warm olive skin, oval face, defined jaw, clean-shaven, very short buzz-cut dark brown hair (almost shaved), wearing a plain fitted black crew-neck performance t-shirt. Head top at 20% of image height, chin at 55%, shoulders filling 80% of width.` |
+| `f_bust_master.png` | `Head and shoulders, crop at mid-chest. Athletic woman, medium warm skin, oval face, natural makeup, dark brown hair pulled back tightly into a hidden low bun (no loose strands, hairline fully visible), small ears visible, wearing a plain fitted black crew-neck performance t-shirt. Head top at 20% of image height, chin at 54%.` |
+
+La master è anche l'opzione predefinita "buzz / capelli raccolti", "senza barba", "t-shirt nera".
+
+### 2.2 Volti (preset completi: forma, naso, labbra, occhi, sopracciglia)
+Si generano **modificando la master** con la parola "face". Va aggiunto: `keep the same hair, ears position, neck and t-shirt`.
+
+| File | {ELEMENTO} = face → {DESCRIZIONE} | Livello | Note di compatibilità |
+|---|---|---|---|
+| `m_bust_face_square.png` | `a square face with strong wide jaw, straight nose, medium lips, straight thick brows, slightly deep-set eyes` | `head` | Mento e collo devono restare a y = 840 / 1010 (±10 px) |
+| `m_bust_face_angular.png` | `an angular face with high cheekbones, narrow chin, slightly aquiline nose, thinner lips, arched brows` | `head` | idem |
+| `f_bust_face_heart.png` | `a heart-shaped face, soft cheekbones, small straight nose, full lips, soft arched brows` | `head` | idem |
+| `f_bust_face_round.png` | `a round soft face, button nose, full lips, rounded brows, slightly larger eyes` | `head` | idem |
+
+Il volto della master vale come terza opzione ("ovale"). **Il colore degli occhi** non si genera: il motore ricolora l'iride usando le ancore `eyeL/eyeR`.
+
+### 2.3 Capelli (uomo): dalla master, {ELEMENTO} = hair
+| File | {DESCRIZIONE} | Livelli estratti | Compatibilità |
+|---|---|---|---|
+| `m_bust_hair_textured.png` | `thick dark brown textured wavy hair, medium length on top swept up and back, shorter sides (like the reference)` | `hairFront` | Non deve coprire le sopracciglia; orecchie visibili |
+| `m_bust_hair_curly.png` | `dense dark brown tight curls, medium height on top, tapered sides` | `hairFront` | Volume entro y ≥ 150 |
+| `m_bust_hair_slick.png` | `dark brown hair slicked straight back with a clean natural shine` | `hairFront` | — |
+| `m_bust_hair_fade.png` | `short dark brown crop with a skin fade on the sides, short textured fringe` | `hairFront` | — |
+| `m_bust_hair_long.png` | `shoulder-length dark brown hair tucked behind the ears` | `hairFront` + `hairBack` | Le ciocche dietro il collo diventano `hairBack`; non coprire la t-shirt sotto y = 1150 |
+
+### 2.4 Capelli (donna): dalla master, {ELEMENTO} = hair
+| File | {DESCRIZIONE} | Livelli | Compatibilità |
+|---|---|---|---|
+| `f_bust_hair_long.png` | `long straight dark brown hair with a middle part falling over the front of both shoulders` | `hairFront` + `hairBack` | Copre le spalle: `hides: chain` se lunga davanti |
+| `f_bust_hair_ponytail.png` | `sleek high ponytail, dark brown, smooth hairline, ponytail visible behind the right side of the neck` | `hairFront` + `hairBack` | — |
+| `f_bust_hair_bob.png` | `chin-length dark brown bob with soft side part` | `hairFront` | Non oltre y = 900 |
+| `f_bust_hair_curly.png` | `voluminous dark brown natural curls, shoulder length` | `hairFront` + `hairBack` | Volume entro x 150–874 |
+| `f_bust_hair_bun.png` | `neat high top bun, dark brown, a few soft face-framing strands` | `hairFront` | Il chignon entro y ≥ 130 |
+
+**Colore capelli:** tutti in castano scuro. Il motore ricolora verso nero, espresso, castano, castano chiaro e rame. Per **biondo e grigio**, in fase 2 servono varianti dedicate dei 2–3 tagli più usati (stesso prompt, "honey blonde" / "silver grey").
+
+### 2.5 Barba (solo uomo): dalla master, {ELEMENTO} = facial hair
+| File | {DESCRIZIONE} | Livello | Compatibilità |
+|---|---|---|---|
+| `m_bust_beard_stubble.png` | `light 3-day stubble, dark brown, following the jawline` | `beard` | Linea della mascella invariata |
+| `m_bust_beard_short.png` | `short boxed beard, neatly trimmed, dark brown, with moustache` | `beard` | Labbra visibili |
+| `m_bust_beard_full.png` | `full beard 2 cm long, groomed, dark brown, with moustache` | `beard` | Non oltre y = 930 |
+
+La barba segue il colore dei capelli (stessa ricolorazione).
+
+### 2.6 Top (busto): dalla master, {ELEMENTO} = t-shirt
+Per uomo **e** donna (`m_bust_top_*`, `f_bust_top_*`):
+
+| Suffisso | {DESCRIZIONE} | Livello | Compatibilità |
+|---|---|---|---|
+| *(master)* `tee` | t-shirt nera girocollo | `top` | — |
+| `hoodie` | `black technical zip hoodie, zipper half open, hood resting behind the neck, no logos` | `top` | Nasconde `chain`. Il cappuccio dietro il collo resta in `top` |
+| `tank` | `black athletic tank top with wide straps, no logos` | `top` | Mostra spalle e braccia: la pelle esposta viene inclusa nel livello |
+| `longsleeve` | `black fitted long-sleeve base layer with crew neck, no logos` | `top` | — |
+
+### 2.7 Accessori viso e collo: dalla master, {ELEMENTO} = indicato
+| File | {ELEMENTO} → {DESCRIZIONE} | Livello | Ancora | Compatibilità |
+|---|---|---|---|---|
+| `m_bust_acc_glasses.png`, `f_…` | `eyewear` → `thin black rectangular optical glasses` | `headAcc` | `eyeL/eyeR` | Sopra `hairFront` solo se la frangia non copre la montatura |
+| `m_bust_acc_chain.png`, `f_…` | `neck` → `thin silver chain necklace visible at the collar` | `bodyAcc` | `neck` | Nascosta da `hoodie` e dai capelli lunghi davanti |
+| `m_bust_acc_headphones.png`, `f_…` | `head` → `matte black over-ear wireless headphones worn on the head` | `headAcc` | `earL/earR` | Incompatibili con `bun` e `ponytail` alto (il motore le nasconde) |
+| `f_bust_acc_earrings.png` | `ears` → `small gold stud earrings` | `headAcc` | `earL/earR` | Visibili solo con i capelli dietro le orecchie |
+
+---
+
+## 3. Tela CORPO (dal collo in giù)
+
+La testa si genera comunque (serve a dare proporzioni corrette), ma **viene scartata**. Il motore innesta la testa del busto scalata a circa **1/3** all'ancora `neck`.
+
+| Punto / ancora | Uomo | Donna |
+|---|---|---|
+| Asse centrale | x = 512 | x = 512 |
+| Sommità testa | y = 150 | y = 165 |
+| Mento | y = 330 | y = 340 |
+| **`neck`** (incisura giugulare) | (512, 385) | (512, 390) |
+| Linea spalle | y = 420, x 332–692 | y = 425, x 357–667 |
+| Vita | y ≈ 760 | y ≈ 750 |
+| Polsi (`wristL/wristR`) | (318, 900) / (706, 900) | (338, 890) / (686, 890) |
+| Pianta dei piedi (`ground`) | y = 1470, piedi centrati a x 455 / 569 | y = 1470, x 465 / 559 |
+
+**Posa obbligatoria:** in piedi, peso bilanciato, piedi alla larghezza delle anche, punte leggermente aperte. **Braccia rilassate lungo i fianchi, staccate dal busto di circa 15 px, mani aperte e rilassate accanto alle cosce** (niente mani in tasca come nel mockup: serve per maniche, orologio e cambio pantaloni).
+
+### 3.1 Master corpo
+| File | Prompt specifico |
+|---|---|
+| `m_body_master.png` | `Full body, standing, strict front view, arms relaxed at the sides with a small gap from the torso, open relaxed hands next to the thighs, feet hip-width apart. Athletic man, medium warm olive skin, very short dark hair, black fitted crew-neck performance t-shirt, black tapered joggers with cuffs, white minimalist running shoes. Head top at 10% of image height, soles at 96%. No logos.` |
+| `f_body_master.png` | `Full body, standing, strict front view, arms relaxed at the sides with a small gap from the torso, open relaxed hands next to the thighs, feet hip-width apart. Athletic woman, medium warm skin, hair tied back, black fitted athletic tank top, black high-waist leggings, white minimalist running shoes. Head top at 11% of image height, soles at 96%. No logos.` |
+
+### 3.2 Varianti corpo: dalla master, {ELEMENTO} = indicato
+| File | {ELEMENTO} → {DESCRIZIONE} | Livello | Compatibilità |
+|---|---|---|---|
+| `m_body_top_hoodie.png`, `f_…` | `top` → `black technical zip hoodie, no logos` | `top` (+ maniche in `arms`) | Copre il polso: `watch` nascosto |
+| `m_body_top_tank.png` | `top` → `black athletic tank top` | `top` | — |
+| `f_body_top_tee.png` | `top` → `black fitted crew-neck performance t-shirt` | `top` | — |
+| `m_body_top_longsleeve.png`, `f_…` | `top` → `black fitted long-sleeve base layer` | `top` | Nasconde `watch` |
+| `m_body_bottom_shorts.png`, `f_…` | `trousers` → `black training shorts, mid-thigh length` | `bottom` + `legs` (pelle) | — |
+| `f_body_bottom_joggers.png` | `leggings` → `black tapered joggers with cuffs` | `bottom` | — |
+| `m_body_shoes_black.png`, `f_…` | `shoes` → `black minimalist running shoes with white sole` | `shoes` | — |
+| `m_body_acc_watch.png`, `f_…` | `left wrist` → `black smart sport watch on the left wrist` | `bodyAcc` | Ancora `wristL`; nascosto da maniche lunghe |
+
+Le **corporature** (slim, muscular, solid) richiedono master corpo dedicate e tutte le varianti dei capi per ciascuna: le rimandiamo alla fase 2. Nella fase 1 il motore mostra le corporature illustrate solo per "athletic" e usa le altre in versione procedurale.
+
+---
+
+## 4. Riepilogo fase 1
+
+| Gruppo | Uomo | Donna | Totale |
+|---|---|---|---|
+| Master (busto + corpo) | 2 | 2 | 4 |
+| Volti aggiuntivi | 2 | 2 | 4 |
+| Capelli | 5 | 5 | 10 |
+| Barbe | 3 | — | 3 |
+| Top busto | 3 | 3 | 6 |
+| Accessori busto | 3 | 4 | 7 |
+| Varianti corpo | 6 | 6 | 12 |
+| **Totale immagini** | **24** | **22** | **46** |
+
+Ordine consigliato:
+1. Le 2 master busto: verifica qualità e coerenza prima di tutto il resto.
+2. Capelli e barbe.
+3. Volti.
+4. Top.
+5. Master corpo e varianti.
+6. Accessori.
+
+I piani gratuiti di ChatGPT hanno limiti giornalieri sulle immagini [ipotesi: il limite cambia nel tempo], quindi conviene procedere a blocchi.
+
+## 5. Consegna
+- Nomina i file esattamente come nelle tabelle e consegnali in blocchi, allegandoli nella chat, senza ritagli né modifiche.
+- Con ogni blocco basta indicare quali scarti hai già rifatto. Il resto lo controllo io: allineamento rispetto alla master, estrazione del livello per differenza, scontorno, verifica di ancore e giunture.
+
+## 6. Cosa farà il motore all'arrivo dei primi asset (lavoro mio, non tuo)
+1. Nuovo tipo di livello `image` nel modello di disegno (`<image>` SVG sul web, `Image` Skia in nativo) con trasformazione pixel → unità motore. La composizione, l'ordine dei livelli e il JSON restano invariati.
+2. Uno script locale di importazione:
+   - registrazione rispetto alla master;
+   - maschera di differenza sfumata;
+   - ritaglio della regione;
+   - export in WebP con alpha, a 1× e 2×;
+   - generazione di `meta.json` con le ancore.
+3. Ricolorazione di capelli, barba e iride tramite maschera di luminanza.
+4. Fallback automatico al livello procedurale per ogni opzione ancora senza asset, così il configuratore resta sempre completo.
+
+## 7. Rischi da conoscere
+- **Coerenza**: anche in modalità modifica, ChatGPT può cambiare leggermente il volto o la luce. Le varianti con volto diverso dalla master vanno rigenerate, altrimenti i livelli non combaciano.
+- **Giunture testa e corpo**: l'innesto al collo è invisibile in figura intera piccola [Probabile]; in una vista intermedia (mezzo busto) potrebbe notarsi e andrà verificato sul campo.
+- **Carnagione**: nella fase 1 c'è un solo tono illustrato. Gli altri toni restano procedurali o con una ricolorazione limitata, finché non generiamo master per 3 gruppi di carnagione (fase 2).
+- **Diritti**: secondo i termini OpenAI l'output generato è utilizzabile anche commercialmente [Probabile: da ricontrollare prima del lancio]. Non bisogna mai chiedere somiglianze con persone reali né marchi di terzi.
