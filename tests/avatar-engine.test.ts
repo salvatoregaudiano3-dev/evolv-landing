@@ -256,9 +256,14 @@ test("raster pipeline: masters.json anchors = engine anchors, parts.json outputs
   const manifest = JSON.parse(fs.readFileSync(new URL("../scripts/avatar/masters.json", import.meta.url), "utf8"));
   const parts = JSON.parse(fs.readFileSync(new URL("../scripts/avatar/parts.json", import.meta.url), "utf8")) as { out: string; baseOut?: string; variant: string }[];
   for (const g of ["m", "f"] as const) {
-    assert.deepEqual(manifest[g].anchors, RASTER_MASTERS[g].anchors, `${g} anchors drifted between pipeline and engine`);
-    assert.equal(`public${RASTER_MASTERS[g].src}`, manifest[g].base);
-    assert.ok(fs.existsSync(new URL(`../${manifest[g].master}`, import.meta.url)), manifest[g].master);
+    const bust = manifest[g].views.bust;
+    assert.deepEqual(bust.anchors, RASTER_MASTERS[g].anchors, `${g} anchors drifted between pipeline and engine`);
+    assert.equal(`public${RASTER_MASTERS[g].src}`, bust.base);
+    assert.deepEqual(manifest[g].depicts, RASTER_MASTERS[g].depicts);
+    for (const [view, v] of Object.entries(manifest[g].views) as [string, { master: string; base: string; anchors: unknown }][]) {
+      assert.ok(fs.existsSync(new URL(`../${v.master}`, import.meta.url)), v.master);
+      assert.deepEqual(RASTER_MASTERS[g].views[view as "bust" | "full"]?.anchors, v.anchors, `${g} ${view}`);
+    }
   }
   const built = new Set(parts.flatMap((p) => [p.out, ...(p.baseOut ? [p.baseOut] : [])]));
   for (const p of RASTER_PARTS) {

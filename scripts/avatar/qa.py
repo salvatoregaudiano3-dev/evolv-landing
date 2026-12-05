@@ -21,6 +21,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import views
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 THRESHOLDS = os.path.join(HERE, "qa_thresholds.json")
@@ -137,7 +138,16 @@ def metrics(kind, master, composed, anc, rep=None):
     fy0 = eye_y - int(0.25 * io)
     fy1 = mouth_y - int(0.25 * io) if kind == "beard" else mouth_y + int(0.15 * io)
     fx0, fx1 = cx - int(0.8 * io), cx + int(0.8 * io)
-    out["faceChange"] = round(float(diff[fy0:fy1, fx0:fx1].mean()), 2)
+    if kind == "eyes-closed":
+        # only the eyes may change: inside the eye regions they must (the lids close), outside never
+        from extract_layer import eye_regions
+        eye = eye_regions(anc, (h, w)) > 0
+        face = np.zeros((h, w), bool)
+        face[fy0:fy1, fx0:fx1] = True
+        out["eyeChange"] = round(float(diff[eye].mean()), 2)
+        out["outsideChange"] = round(float(diff[face & ~eye].mean()), 2)
+    else:
+        out["faceChange"] = round(float(diff[fy0:fy1, fx0:fx1].mean()), 2)
     if rep and "faceDiff" in rep:
         out["faceDiff"] = round(float(rep["faceDiff"]), 1)
     if kind in ("top", "top-reveal"):
@@ -192,12 +202,13 @@ def judge(kind, m, thresholds):
 
 
 def check_part(p, masters, rep=None, thresholds=None):
+    """QA of one parts.json row against the master of its view (masters.json, views.view_of)."""
     thresholds = thresholds or json.load(open(THRESHOLDS))
-    g = p["gender"]
-    master = rgba(masters[g]["base"])
+    v = views.view_of(masters, p["gender"], views.part_view(p))
+    master = rgba(v["base"])
     base = rgba(source_of(p["baseOut"])) if p.get("baseOut") else master
     composed = over(base, rgba(source_of(p["out"])))
-    m = metrics(p["part"], master, composed, masters[g]["anchors"], rep)
+    m = metrics(p["part"], master, composed, v["anchors"], rep)
     fails = judge(p["part"], m, thresholds)
     return {"status": "ok" if not fails else "needs-fix", "failures": fails, "metrics": m}
 
@@ -207,7 +218,7 @@ def main():
     ap.add_argument("--only")
     ap.add_argument("--reports", help="directory of build_parts.py JSON reports (registration scale, seam)")
     a = ap.parse_args()
-    masters = json.load(open(os.path.join(HERE, "masters.json")))
+    masters = views.load()
     parts = json.load(open(os.path.join(HERE, "parts.json")))
     bad = 0
     for p in parts:

@@ -344,19 +344,21 @@ Per i prossimi capi (canotta, maniche lunghe):
 |---|---|
 | `art/avatar/masters/{m,f}_bust_master.webp` | Master originali, WebP lossless (pixel visibili identici al PNG) |
 | `art/avatar/variants/*.webp` | Varianti ChatGPT originali, lossless |
-| `scripts/avatar/masters.json` | Ancore delle master. Un test verifica che coincidano con `RASTER_MASTERS` del motore |
-| `scripts/avatar/parts.json` | Una riga per parte: genere, tipo (`hair`, `beard`, `top`, `top-reveal`), variante, output. Opzionali `baseOut`, `hairLum` (soglia per i capelli chiari) e `opts` (vedi §14) |
-| `scripts/avatar/build_parts.py` | Ricostruisce basi, livelli, copie `md/` 768 × 1152, miniature 288 × 288, QA e il manifest del motore `src/avatar-engine/raster-manifest.ts` (circa 7 minuti per le 5 parti attuali; `--post` salta l'estrazione: circa 1 minuto) |
+| `art/avatar/inbox/` | Cartella di consegna per l'import in blocco (§17). Contenuto ignorato da git |
+| `art/avatar/layers/{m,f}/*.webp` | **Sorgenti a tela intera** dei livelli estratti (non ritagliati), versionati: l'estrazione scrive qui. QA e miniature leggono questi file |
+| `public/avatar/raster/{m,f}/…` | File pubblicati, tutti generati: master a tela intera, **parti e basi ridotte ritagliate** al loro riquadro (`box` nel manifest), copie `md/` (× 0,75), miniature `thumb/`. Non si modificano a mano |
+| `scripts/avatar/masters.json` | Per genere: `depicts` (il look delle master) e `views` (una master per inquadratura: `bust` obbligatoria, `full` facoltativa, §19) con file, tela e ancore. Finisce nel manifest (`RASTER_MASTERS`): le ancore non sono più scritte a mano nel TypeScript |
+| `scripts/avatar/views.py` | Schema di `masters.json` (viste, ancore obbligatorie, ordine verticale, tela multipla di 4) |
+| `scripts/avatar/parts.json` | Una riga per parte: genere, tipo (`hair`, `beard`, `top`, `top-reveal`, `eyes-closed`), variante, output. Opzionali `view` (predefinito `bust`), `baseOut`, `hairLum` (soglia per i capelli chiari), `opts` (vedi §14) e `when` (solo `eyes-closed`, §20) |
+| `scripts/avatar/import_batch.py` | Import in blocco dalla inbox (§17) |
+| `scripts/avatar/catalog_ids.ts` | Stampa gli id del catalogo accettati dal motore (via `sanitize`), per genere e slot: l'import li usa per validare i nomi |
+| `scripts/avatar/build_parts.py` | Ricostruisce basi, livelli, ritagli, copie `md/`, miniature 288 × 288, QA, il manifest `src/avatar-engine/raster-manifest.ts` e `reports/QA_REPORT.md` (circa 7 minuti per le 5 parti attuali; `--post` salta l'estrazione: 1–2 minuti su questo container; `--variants A,B` estrae solo quelle; `--strict` esce con 1 se una parte è `needs-fix`) |
 | `scripts/avatar/qa.py` + `qa_thresholds.json` | Controlli geometrici di accettazione (§15) |
-| `scripts/avatar/reports/{m,f}_*.json` | Report di estrazione e di QA per parte, versionati |
-| `scripts/avatar/extract_layer.py` | Estrazione per singola parte, `--gender m\|f` |
+| `scripts/avatar/reports/` | Report di estrazione e di QA per parte (`{m,f}_*.json`), versionati; `QA_REPORT.md` consolidato (§18); `last_import.json` dell'ultimo lotto |
+| `scripts/avatar/extract_layer.py` | Estrazione per singola parte, `--gender m\|f`, `--view bust\|full` |
+| `scripts/avatar/tests/test_pipeline.py` | Test Python con fixture sintetiche in cartelle temporanee: `python3 -I -m unittest discover -s scripts/avatar/tests -v` (circa 4 minuti) |
 
-Per aggiungere un asset femminile:
-1. salvare la variante in `art/avatar/variants/f_bust_….webp`;
-2. aggiungere una riga in `parts.json` (con `key` e `value`: lo slot e l'id dell'opzione nel catalogo). Il TypeScript non si tocca: il manifest viene rigenerato;
-3. eseguire `python3 -I scripts/avatar/build_parts.py --only f_bust_…`;
-4. leggere la riga `QA` stampata (§15): una parte `needs-fix` resta fuori dallo studio pubblico;
-5. eseguire i test.
+Per aggiungere un asset (uomo o donna): metterlo in `art/avatar/inbox/` con il nome giusto ed eseguire `python3 -I scripts/avatar/import_batch.py` (§17). Il TypeScript non si tocca: il manifest viene rigenerato. A mano resta possibile: variante in `art/avatar/variants/`, una riga in `parts.json`, `build_parts.py --only …`, poi lettura della riga `QA` (§15) e test.
 
 [Probabile] Le ancore femminili sono già nel manifest. Le soglie, però, sono tarate solo su asset maschili. Per capelli chiari, raccolti alti o lunghi sulle spalle servirà una verifica sulla prima variante reale:
 - `hairLum` va regolato per i capelli chiari;
@@ -429,12 +431,73 @@ Prompt (ChatGPT, una variante alla volta, partendo dalla master):
 4. sfondo scuro uniforme, niente gioielli o ciocche sulle spalle se non sono l'oggetto della variante.
 
 Flusso per ogni lotto:
-1. salvare le varianti in `art/avatar/variants/{m,f}_bust_{slot}_{valore}.webp` (lossless);
-2. una riga per variante in `parts.json`;
-3. `python3 -I scripts/avatar/build_parts.py --only {m,f}_bust_{slot}` per lotto, poi `--post` una volta;
+1. salvare le varianti in `art/avatar/inbox/{m,f}_bust_{slot}_{valore}.png` (§17);
+2. `python3 -I scripts/avatar/import_batch.py --dry-run`, correggere i file rifiutati;
+3. `python3 -I scripts/avatar/import_batch.py` (conversione, righe di `parts.json`, estrazione delle sole nuove parti, `--post`, `QA_REPORT.md`);
 4. leggere le righe `QA`. Le parti `needs-fix` si rigenerano, non si forzano con parametri di allineamento più larghi;
 5. guardare comunque le miniature in `public/avatar/raster/*/thumb/`: il QA misura la geometria, non lo stile;
 6. `npm test` (coerenza manifest ↔ file ↔ catalogo) e `npm run test:interaction`.
 
 Costi per asset (misurati sui file attuali): livello completo 36–100 KB, copia `md` 55–70 % del completo, miniatura 8–16 KB. Estrazione circa 80 s per parte su questo container.
+
+## 17. Import in blocco (`import_batch.py`)
+
+Un solo comando, dalla radice del repository:
+
+```
+python3 -I scripts/avatar/import_batch.py --dry-run   # controlla la inbox e stampa il piano: non scrive nulla
+python3 -I scripts/avatar/import_batch.py             # importa i file validi, segnala gli altri
+```
+
+Nomi dei file in `art/avatar/inbox/`:
+- `{g}_{vista}_{slot}_{valore}.png|webp`, es. `m_bust_hair_buzz.png`, `f_bust_top_hoodie.webp`;
+- `{g}_{vista}_eyesclosed_{etichetta}.png|webp` per l'overlay a occhi chiusi (§20), es. `m_bust_eyesclosed_base.png`.
+
+`g` = `m`/`f`; `vista` = `bust`/`full` (serve la master di quella vista in `masters.json`); `slot` = `hair`, `beard`, `top`, `eyesclosed`; `valore` = un id del catalogo per quello slot e quel genere. Gli id non sono copiati a mano: `catalog_ids.ts` interroga il `sanitize()` del motore. File accessorio facoltativo `{stesso nome}.json`: `{"part": "top" | "top-reveal", "opts": {...}, "hairLum": 80, "when": {...}}`.
+
+Controlli, prima di scrivere qualunque cosa:
+
+| Controllo | Esito se fallisce |
+|---|---|
+| nome, genere, vista con master, slot con un tipo di estrazione, valore nel catalogo | rifiutato |
+| PNG/WebP leggibile, con canale alpha, sfondo trasparente (≥ 5 % di pixel trasparenti) e soggetto opaco (≥ 5 %) | rifiutato |
+| tela della master della vista (1024 × 1536 per il busto) | stessa proporzione ma altra misura: ridimensionato (Lanczos) con avviso; proporzione diversa: rifiutato |
+| conflitto: per la stessa opzione esiste già un'altra variante, o lo stesso file di uscita | rifiutato (per sostituirla: togliere prima la sua riga da `parts.json`) |
+| stessa opzione con gli stessi pixel già importati | saltato ("already imported") |
+
+Tipo di parte dedotto dallo slot: `hair`, `beard`, `eyes-closed`; `top` diventa `top-reveal` se la stessa opzione è già `top-reveal` per l'altro genere (es. `tank`), altrimenti `top`. Il file accessorio lo sovrascrive.
+
+Poi, solo per i file accettati: WebP lossless in `art/avatar/variants/` (pixel decodificati verificati, RGB sotto l'alpha 0 compreso), righe aggiunte a `parts.json`, estrazione **solo delle nuove righe** (`build_parts.py --variants`) seguita da ritagli, `md/`, miniature, QA, manifest e `QA_REPORT.md` per tutto. Se la build fallisce, `parts.json` e ogni file nuovo vengono ripristinati e le uscite rigenerate con `--post`. Report del lotto: stampato e salvato in `scripts/avatar/reports/last_import.json`.
+
+Idempotente: rieseguire con la stessa inbox non cambia nulla (il test lo verifica con un hash di tutti i file). I file della inbox non vengono mai modificati né cancellati: svuotarla a lotto concluso. Codici di uscita: 0 ok, 2 alcuni file rifiutati (i validi sono comunque importati), 1 build fallita (ripristinata).
+
+## 18. Report QA consolidato
+
+`build_parts.py` riscrive a ogni build `scripts/avatar/reports/QA_REPORT.md`: una riga per asset con genere, vista, opzione, tipo, stato, motivi, metriche, peso dei file full / md / miniatura (KB), riquadro di ritaglio e memoria decodificata full / md. Il file non contiene date: due build identiche danno lo stesso file. I JSON per parte (`*.qa.json`) restano.
+
+Per la CI: `python3 -I scripts/avatar/build_parts.py --post --strict` esce con codice 1 se una parte è `needs-fix` (oggi il top sportivo femminile: fallisce finché non viene rigenerato).
+
+## 19. Master a figura intera (vista `full`): specifiche di produzione
+
+Nessuna immagine esiste ancora. Pipeline e motore la accettano appena viene aggiunta a `masters.json`:
+
+```json
+"views": { "bust": { ... }, "full": {
+  "master": "art/avatar/masters/m_full_master.webp", "base": "public/avatar/raster/m/full_base.webp",
+  "canvas": [1024, 2048], "anchors": { ... } } }
+```
+
+- **Inquadratura**: in piedi, vista frontale, stessa persona e stesso look della master busto (`depicts` è condiviso: stessi capelli, barba e t-shirt; pantaloni e scarpe vanno aggiunti a `depicts` se la master li mostra, altrimenti risultano "non illustrati"). Testa e piedi interi, sfondo trasparente, nulla tagliato dal bordo. Tela consigliata 1024 × 2048 (deve essere multipla di 4). Posa come §3 (braccia staccate dal busto, mani aperte). A differenza della tela corpo del §3, **la testa resta** (non si innesta quella del busto): capelli e barba si generano anche su questa master, come parti separate con `view: "full"`.
+- **Ancore obbligatorie** (px della tela, misurate sulla master consegnata come per il busto): del volto `eyeL`, `eyeR`, `top`, `mouth`, `chin`, `earL`, `earR`, `neck`; del corpo `shoulderL`, `shoulderR`, `waist` (ombelico, sull'asse del corpo), `wristL`, `wristR`, `kneeL`, `kneeR`, `ankleL`, `ankleR`, `ground` (pixel opaco più basso tra i piedi). `views.py` rifiuta una vista con ancore mancanti, fuori tela o fuori ordine verticale (`top < occhi < bocca < mento < collo < vita < ginocchio < caviglia < ground`).
+- **Nomi**: master `art/avatar/masters/{g}_full_master.webp`; varianti `{g}_full_{slot}_{valore}` (inbox); uscite `public/avatar/raster/{g}/full_{slot}_{valore}.webp`, base ridotta `full_base_{valore}.webp`.
+- **Motore**: `rasterHasView(g, "full")`, `rasterFrame("full", g)` (dalla sommità a `ground`, 4:5, centrato su `ground`), `composeRaster(config, reference, "full")` (mostra anche corporatura, pantaloni, scarpe e orologio; ciò che non è illustrato in questa vista finisce in `missing`). Senza master `full` queste chiamate lanciano un errore: lo studio controlla `rasterHasView` prima (la modifica a `Customizer.tsx` è descritta in AVATAR_ENGINE.md §8b).
+- [Probabile] I parametri di estrazione (finestre di ricerca, filtri) sono tarati sulla scala del busto: con un volto circa 3 volte più piccolo, capelli e barba vanno verificati sulla prima variante reale. Pantaloni e scarpe richiedono un nuovo tipo di estrazione, non ancora scritto: serve la prima variante per tararlo.
+
+## 20. Occhi chiusi (overlay di blink): specifiche di produzione
+
+Nessuna immagine esiste ancora. Motore e pipeline sono pronti:
+- **Variante**: dalla master della vista, `{ELEMENTO}` = gli occhi: "the same person with both eyes gently closed, relaxed eyelids, lashes visible; nothing else changes". Stessa inquadratura, sfondo trasparente. Nome nella inbox: `{g}_{vista}_eyesclosed_base.png` (con un'altra etichetta e `when` nel file accessorio per un look specifico, es. `{"when": {"hair": "slick"}}` se una frangia arriva alle palpebre).
+- **Estrazione** (`part: "eyes-closed"`, livello `eyesClosed`): registrazione sul volto come capelli e barba, con gli occhi esclusi dal confronto (guidano sopracciglia, naso e bocca; la riga di partenza è quella delle sopracciglia, perché a occhi chiusi non ci sono pupille scure); tono della pelle adattato sulle guance sotto gli occhi; si tiene solo la regione degli occhi: un'ellisse per occhio intorno all'ancora, ±0,42 io in larghezza, 0,20 io sopra e 0,18 io sotto, sfumata (`extract_layer.eye_regions`). Il file pubblicato è ritagliato a quella regione.
+- **QA** (`qa_thresholds.json`, `eyes-closed`): `faceDiff` ≤ 22, `outsideChange` ≤ 0,5 (nulla cambia fuori dagli occhi), `eyeChange` ≥ 2 (gli occhi sono davvero chiusi). [Ipotesi] tarate solo su fixture sintetiche: da rivedere sulla prima variante reale.
+- **Motore**: il manifest elenca gli overlay in `blinks`; `composeRaster()` restituisce `blink` (livello `eyesClosed`) solo se esiste un overlay con QA ok per genere, vista e look. `RasterAvatar` (prop `blink`) lo disegna sotto i capelli anteriori a opacità 0 e lo mostra solo nelle finestre in cui `blinkAt()` (animation.ts) è chiuso almeno a metà (`rasterBlinkWindows`): un timer per bordo di finestra, nessun lavoro per fotogramma. Oggi non esiste alcun overlay: a schermo non cambia nulla.
 
