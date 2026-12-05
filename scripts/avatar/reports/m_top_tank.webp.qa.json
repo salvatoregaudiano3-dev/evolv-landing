@@ -1,0 +1,15 @@
+{
+  "variant": "art/avatar/variants/m_bust_top_tank.webp",
+  "status": "ok",
+  "failures": [],
+  "metrics": {
+    "faceChange": 2.12,
+    "headChange": 2.32,
+    "scaleDev": 0.03,
+    "neckBump": 0.017,
+    "shoulderUp": 0.0,
+    "shoulderDown": 0.138,
+    "armShift": 0.161,
+    "straightEdge": 0.46
+  }
+}

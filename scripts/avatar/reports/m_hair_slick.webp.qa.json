@@ -1,0 +1,9 @@
+{
+  "variant": "art/avatar/variants/m_bust_hair_slick.webp",
+  "status": "ok",
+  "failures": [],
+  "metrics": {
+    "faceChange": 0.01,
+    "faceDiff": 11.6
+  }
+}

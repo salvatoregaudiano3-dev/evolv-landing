@@ -1,0 +1,9 @@
+{
+  "variant": "art/avatar/variants/m_bust_beard_short.webp",
+  "status": "ok",
+  "failures": [],
+  "metrics": {
+    "faceChange": 1.63,
+    "faceDiff": 13.3
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "variant": "art/avatar/variants/m_bust_hair_slick.webp",
+  "scale": 0.8913944954128441,
+  "from": [
+    518.0,
+    365.0
+  ],
+  "to": [
+    512.0,
+    416.0
+  ],
+  "faceDiff": 11.637932777404785,
+  "brow": 393,
+  "coverage": 0.038266499837239586
+}

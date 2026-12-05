@@ -1,0 +1,17 @@
+{
+  "variant": "art/avatar/variants/f_bust_top_tank.webp",
+  "status": "needs-fix",
+  "failures": [
+    "straightEdge 0.94 > 0.7"
+  ],
+  "metrics": {
+    "faceChange": 1.83,
+    "headChange": 2.06,
+    "scaleDev": 0.09,
+    "neckBump": 0.0,
+    "shoulderUp": 0.025,
+    "shoulderDown": 0.086,
+    "armShift": 0.221,
+    "straightEdge": 0.94
+  }
+}

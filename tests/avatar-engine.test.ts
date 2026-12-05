@@ -298,3 +298,91 @@ test("raster loading plan: on-screen layers first, browsed category prefetched, 
   assert.deepEqual(rasterOptionSources("f", "top", "hoodie"), []);
   assert.equal(RASTER_DECODED_BYTES, 1024 * 1536 * 4);
 });
+
+test("raster manifest: every part and thumbnail file exists, md tier has the declared size", async () => {
+  const fs = await import("node:fs");
+  const { RASTER_PARTS, RASTER_MASTERS, rasterTier } = await import("../src/avatar-engine/index.ts");
+  const { RASTER_MANIFEST } = await import("../src/avatar-engine/raster-manifest.ts");
+  const size = (p: string) => {
+    const b = fs.readFileSync(new URL(`../public${p}`, import.meta.url));
+    // WebP VP8X header: canvas width/height − 1, 24-bit little-endian at bytes 24 and 27
+    assert.equal(b.toString("ascii", 12, 16), "VP8X", p);
+    return [1 + b.readUIntLE(24, 3), 1 + b.readUIntLE(27, 3)];
+  };
+  const srcs = [...Object.values(RASTER_MASTERS).map((m) => m.src), ...RASTER_PARTS.flatMap((p) => (p.base ? [p.src, p.base] : [p.src]))];
+  for (const s of srcs) {
+    assert.deepEqual(size(s), RASTER_MANIFEST.tiers.full, s);
+    assert.deepEqual(size(rasterTier(s, "md")), RASTER_MANIFEST.tiers.md, rasterTier(s, "md"));
+  }
+  for (const g of ["m", "f"] as const)
+    for (const [k, t] of Object.entries(RASTER_MANIFEST.thumbs[g])) {
+      assert.ok(fs.existsSync(new URL(`../public${t.src}`, import.meta.url)), `${g} ${k}`);
+      assert.match(t.color, /^#[0-9a-f]{6}$/);
+    }
+  // every part has a thumbnail, and so does every slot the master depicts
+  for (const p of RASTER_PARTS) assert.ok(RASTER_MANIFEST.thumbs[p.gender][`${p.key}:${p.value}`], `${p.gender} ${p.key}:${p.value}`);
+});
+
+test("raster manifest: options named by masters and parts are real catalogue ids", async () => {
+  const { RASTER_PARTS, RASTER_MASTERS, DEFAULTS, sanitize } = await import("../src/avatar-engine/index.ts");
+  for (const g of ["m", "f"] as const) {
+    for (const [k, v] of Object.entries(RASTER_MASTERS[g].depicts)) {
+      if (v === "none" && k === "beard" && g === "f") continue;
+      const { config, warnings } = sanitize({ ...DEFAULTS[g], [k]: v });
+      assert.equal(config[k as keyof typeof config], v, `${g} master ${k}:${v}`);
+      assert.deepEqual(warnings, []);
+    }
+  }
+  for (const p of RASTER_PARTS) {
+    const { config } = sanitize({ ...DEFAULTS[p.gender], [p.key]: p.value });
+    assert.equal(config[p.key], p.value, `${p.gender} ${p.key}:${p.value}`);
+  }
+});
+
+test("raster QA: male parts accepted, female sports bra flagged for correction", async () => {
+  const { RASTER_PARTS } = await import("../src/avatar-engine/index.ts");
+  const st = Object.fromEntries(RASTER_PARTS.map((p) => [`${p.gender}:${p.key}:${p.value}`, p.qa]));
+  for (const k of ["m:hair:slick", "m:beard:short", "m:top:hoodie", "m:top:tank"]) assert.equal(st[k].status, "ok", k);
+  assert.equal(st["f:top:tank"].status, "needs-fix");
+  assert.match(st["f:top:tank"].failures.join(), /straightEdge/);
+});
+
+test("public studio: only the master look and QA-accepted parts are offered", async () => {
+  const { publicOptions, publicLook, randomPublic, masterLook, isPublicOption, DEFAULTS } = await import("../src/avatar-engine/index.ts");
+  assert.deepEqual(publicOptions("m", "top"), ["tee", "hoodie", "tank"]);
+  assert.deepEqual(publicOptions("m", "hair"), ["crop", "slick"]);
+  assert.deepEqual(publicOptions("m", "beard"), ["stubble", "short"]);
+  // female: the sports bra failed QA → only the master's own tee, nothing to choose
+  assert.deepEqual(publicOptions("f", "top"), ["tee"]);
+  assert.equal(isPublicOption("f", "top", "tank"), false);
+  assert.deepEqual(publicOptions("m", "eyes"), []);
+  // a vector-only choice never reaches the illustrated stage in public mode
+  const look = publicLook({ ...DEFAULTS.m, hair: "slick", top: "hoodie", eyes: DEFAULTS.m.eyes, skin: "#000000" }, DEFAULTS.m);
+  assert.equal(look.hair, "slick");
+  assert.equal(look.top, "hoodie");
+  assert.deepEqual(publicLook({ ...DEFAULTS.f, top: "tank" }, DEFAULTS.f), masterLook(DEFAULTS.f, DEFAULTS.f));
+  let s = 1;
+  const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 50; i++) {
+    const r = randomPublic(DEFAULTS.m, DEFAULTS.m, rand);
+    for (const k of ["hair", "beard", "top"] as const) assert.ok(isPublicOption("m", k, r[k] as string), `${k}:${r[k]}`);
+  }
+});
+
+test("resolution tiers: md for small or 1x stages, full for DPR-3 phones", async () => {
+  const { chooseTier, rasterTier } = await import("../src/avatar-engine/index.ts");
+  assert.equal(rasterTier("/avatar/raster/m/top_tank.webp", "md"), "/avatar/raster/m/md/top_tank.webp");
+  assert.equal(rasterTier("/avatar/raster/m/top_tank.webp", "full"), "/avatar/raster/m/top_tank.webp");
+  assert.equal(chooseTier(360 * 3, 1024), "full"); // iPhone, full canvas width framed
+  assert.equal(chooseTier(420, 1024), "md"); // 1x desktop column
+  assert.equal(chooseTier(390 * 2, 1024), "md"); // DPR 2 small phone: 780 ≤ 768 × 1.1
+  assert.equal(chooseTier(420, 500), "full"); // zoomed on the face: more image pixels per screen pixel
+});
+
+test("labels: the female tank is called Sports bra, the male one Training tank", async () => {
+  const { optLabel, TOPS } = await import("../src/avatar-engine/catalog.ts");
+  const tank = TOPS.find((o) => o.id === "tank");
+  assert.ok(tank);
+  assert.equal(optLabel(tank, "f"), "Sports bra");
+  assert.equal(optLabel(tank, "m"), "Training tank");
+});

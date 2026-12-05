@@ -1,24 +1,32 @@
 [
   {
     "gender": "m",
+    "key": "hair",
+    "value": "slick",
     "part": "hair",
     "variant": "art/avatar/variants/m_bust_hair_slick.webp",
     "out": "public/avatar/raster/m/hair_slick.webp"
   },
   {
     "gender": "m",
+    "key": "beard",
+    "value": "short",
     "part": "beard",
     "variant": "art/avatar/variants/m_bust_beard_short.webp",
     "out": "public/avatar/raster/m/beard_short.webp"
   },
   {
     "gender": "m",
+    "key": "top",
+    "value": "hoodie",
     "part": "top",
     "variant": "art/avatar/variants/m_bust_top_hoodie.webp",
     "out": "public/avatar/raster/m/top_hoodie.webp"
   },
   {
     "gender": "m",
+    "key": "top",
+    "value": "tank",
     "part": "top-reveal",
     "variant": "art/avatar/variants/m_bust_top_tank.webp",
     "out": "public/avatar/raster/m/top_tank.webp",
@@ -26,6 +34,8 @@
   },
   {
     "gender": "f",
+    "key": "top",
+    "value": "tank",
     "part": "top-reveal",
     "variant": "art/avatar/variants/f_bust_top_tank.webp",
     "out": "public/avatar/raster/f/top_tank.webp",

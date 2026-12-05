@@ -375,12 +375,12 @@ def anchors_for(gender, manifest=MANIFEST):
 
 
 def extract(part, master, variant, anc, base_out=None, hair_lum=80, opts=None):
-    """opts (per part, from parts.json "opts"): neckDy = neck search half-range in px (default 40),
+    """Extract one part. `anc` = master anchors {eyeL, eyeR, mouth, chin, neck}. Returns (layer, report).
+    opts (per part, from parts.json "opts"): neckDy = neck search half-range in px (default 40),
     neckScale = [min, max] scale searched on the neck (default [0.98, 1.02]),
     seam / band = top-reveal seam height above the neck anchor and feather width (default 60 / 36),
     neckEdge = top-reveal: px over which the master neck sides fade into a wider variant neck (default 0)."""
     opts = opts or {}
-    """Extract one part. `anc` = master anchors {eyeL, eyeR, mouth, chin, neck}. Returns (layer, report)."""
     eyes = [*anc["eyeL"], *anc["eyeR"]]
     mouth, chin, neck = anc["mouth"][1], anc["chin"][1], anc["neck"][1]
     if master.size != variant.size:

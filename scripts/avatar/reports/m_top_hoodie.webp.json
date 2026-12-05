@@ -1,0 +1,15 @@
+{
+  "variant": "art/avatar/variants/m_bust_top_hoodie.webp",
+  "scale": 0.99,
+  "from": [
+    512.0,
+    930.0
+  ],
+  "to": [
+    512.0,
+    950.0
+  ],
+  "neckIoU": 0.9679123876081306,
+  "brow": 393,
+  "coverage": 0.41297276814778644
+}

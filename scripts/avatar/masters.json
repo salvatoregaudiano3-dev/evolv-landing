@@ -39,6 +39,11 @@
         525,
         930
       ]
+    },
+    "depicts": {
+      "hair": "crop",
+      "beard": "stubble",
+      "top": "tee"
     }
   },
   "f": {
@@ -77,6 +82,11 @@
         525,
         985
       ]
+    },
+    "depicts": {
+      "hair": "ponytail",
+      "beard": "none",
+      "top": "tee"
     }
   }
 }

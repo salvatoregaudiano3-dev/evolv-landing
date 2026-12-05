@@ -346,14 +346,16 @@ Per i prossimi capi (canotta, maniche lunghe):
 | `art/avatar/variants/*.webp` | Varianti ChatGPT originali, lossless |
 | `scripts/avatar/masters.json` | Ancore delle master. Un test verifica che coincidano con `RASTER_MASTERS` del motore |
 | `scripts/avatar/parts.json` | Una riga per parte: genere, tipo (`hair`, `beard`, `top`, `top-reveal`), variante, output. Opzionali `baseOut`, `hairLum` (soglia per i capelli chiari) e `opts` (vedi §14) |
-| `scripts/avatar/build_parts.py` | Ricostruisce basi e livelli da zero, con un report JSON per parte (circa 6–7 minuti per le 5 parti attuali) |
+| `scripts/avatar/build_parts.py` | Ricostruisce basi, livelli, copie `md/` 768 × 1152, miniature 288 × 288, QA e il manifest del motore `src/avatar-engine/raster-manifest.ts` (circa 7 minuti per le 5 parti attuali; `--post` salta l'estrazione: circa 1 minuto) |
+| `scripts/avatar/qa.py` + `qa_thresholds.json` | Controlli geometrici di accettazione (§15) |
+| `scripts/avatar/reports/{m,f}_*.json` | Report di estrazione e di QA per parte, versionati |
 | `scripts/avatar/extract_layer.py` | Estrazione per singola parte, `--gender m\|f` |
 
 Per aggiungere un asset femminile:
 1. salvare la variante in `art/avatar/variants/f_bust_….webp`;
-2. aggiungere una riga in `parts.json` e una voce in `RASTER_PARTS`;
+2. aggiungere una riga in `parts.json` (con `key` e `value`: lo slot e l'id dell'opzione nel catalogo). Il TypeScript non si tocca: il manifest viene rigenerato;
 3. eseguire `python3 -I scripts/avatar/build_parts.py --only f_bust_…`;
-4. controllare il report: `faceDiff` < 22 per capelli e barba, `neckIoU` > 0,8 per i capi;
+4. leggere la riga `QA` stampata (§15): una parte `needs-fix` resta fuori dallo studio pubblico;
 5. eseguire i test.
 
 [Probabile] Le ancore femminili sono già nel manifest. Le soglie, però, sono tarate solo su asset maschili. Per capelli chiari, raccolti alti o lunghi sulle spalle servirà una verifica sulla prima variante reale:
@@ -366,7 +368,7 @@ Stessa pipeline `top-reveal` della canotta maschile. Acconciatura, volto e orecc
 
 | Verifica | Esito |
 |---|---|
-| Proporzioni | La variante non è inquadrata come la master: soggetto più grande, collo più corto, spalle più alte. Con i limiti di ricerca tarati sull'uomo (scala 0,98–1,02, spostamento ±40 px) l'allineamento si fermava al bordo (spostamento +44 px, sovrapposizione del collo 0,83) e restavano due rigonfiamenti ai lati del collo. Con `opts` per parte (`neckScale` 0,96–1,08, `neckDy` 80): scala 1,09, spostamento (−10, +72) px, sovrapposizione 0,91. Il busto risulta circa il 9 % più largo della master |
+| Proporzioni | La variante non è inquadrata come la master: soggetto più grande, collo più corto, spalle più alte. Con i limiti di ricerca tarati sull'uomo (scala 0,98–1,02, spostamento ±40 px) l'allineamento si fermava al bordo (spostamento +44 px, sovrapposizione del collo 0,83) e restavano due rigonfiamenti ai lati del collo. Con `opts` per parte (`neckScale` 0,96–1,08, `neckDy` 80): scala 1,09, spostamento (−10, +72) px, sovrapposizione 0,91. **Correzione (consolidamento):** il "busto circa il 9 % più largo" scritto qui era dedotto dalla scala di registrazione, non misurato. Misurato con `qa.py` sulle silhouette: linea delle spalle al massimo 14 px più bassa e 4 px più alta della master, braccia entro 36 px (0,22 della distanza interoculare) |
 | Ancore del collo | Le ancore femminili di `masters.json` funzionano senza modifiche; cambia solo il raggio di ricerca |
 | Carnagione | Correzione per lato sul collo della master: guadagno circa 0,91 a sinistra e 0,99 a destra |
 | Giunture | Giunzione a y = 925, sfumata su 36 px. La linea orizzontale che si vede alla base del collo è la clavicola **disegnata così nella variante** (verificato sull'immagine allineata, prima di ogni maschera): la pipeline non la crea e non la ritocca |
@@ -381,4 +383,58 @@ Opzioni per parte (`opts` in `parts.json`, `--opts` in `extract_layer.py`):
 - `neckEdge`: sfumatura dei lati del collo verso un collo più largo. Provata qui, peggiorava (doppio contorno): non usata.
 
 Indicazione per le prossime varianti femminili [Probabile]: chiedere a ChatGPT la **stessa inquadratura della master** (testa alla stessa altezza, spalle allo stesso livello). Con lo stesso scarto di oggi la pipeline si adatta, ma il busto cambia corporatura a ogni capo.
+
+## 15. Controlli geometrici di accettazione (QA)
+
+`scripts/avatar/qa.py` confronta la master con il risultato composto (base o base ridotta + livello) sulla stessa tela. Le misure geometriche sono in unità di **io**, la distanza interoculare della master (174 px uomo, 163 px donna): una soglia vale per entrambi i generi e per qualunque risoluzione. Soglie in `scripts/avatar/qa_thresholds.json`, ognuna con il suo perché (`_why`).
+
+| Misura | Tipi | Cosa controlla | Soglia |
+|---|---|---|---|
+| `faceChange` | tutti | variazione media RGB su occhi, naso e bocca (il volto resta quello della master) | ≤ 4 |
+| `faceDiff` | capelli, barba | residuo di registrazione del volto (dal report di estrazione) | ≤ 22 |
+| `headChange` | capi | variazione di testa e collo sopra il capo | ≤ 4 |
+| `scaleDev` | capi | \|scala di registrazione − 1\| (variante inquadrata diversamente dalla master) | ≤ 0,10 |
+| `neckBump` | capi | rientro del contorno collo → spalle (un collo più largo incollato accanto a quello della master) | ≤ 0,06 io |
+| `shoulderUp` / `shoulderDown` | capi | spostamento del contorno superiore nelle colonne a 2,0–2,6 io dal centro | `top` ≤ 0,35 / 0,10; `top-reveal` ≤ 0,15 / 0,15 |
+| `armShift` | capi | stesso spostamento oltre 2,6 io (braccia tagliate dal bordo) | ≤ 0,30 io |
+| `straightEdge` | `top-reveal` | segmento orizzontale dritto più lungo di luminanza dentro la pelle tra collo e petto (giunzione visibile o linea ridisegnata) | ≤ 0,70 io |
+
+Perché `shoulderUp` è più largo per `top`: un capo sopra la t-shirt lascia sotto il corpo della master e aggiunge solo volume di tessuto (cappuccio della felpa: 0,29). Un `top-reveal` sostituisce il corpo: lì ogni spostamento è corporatura diversa.
+
+Il controllo **non deforma** le parti per farle passare: misura e segnala. Una parte `needs-fix`:
+- resta nel manifest con lo stato e i motivi;
+- è nascosta nello studio pubblico;
+- nello studio dev (`?studio=dev`) compare con il badge rosso "QA" e i motivi nel tooltip.
+
+Esito attuale (`scripts/avatar/reports/*.qa.json`):
+
+| Parte | Stato | Valori principali |
+|---|---|---|
+| m capelli slick | ok | faceChange 0,01 |
+| m barba short | ok | faceChange 1,63 |
+| m felpa | ok | shoulderUp 0,287, neckBump 0,046 |
+| m canotta | ok | scaleDev 0,03, shoulderDown 0,138, armShift 0,161, straightEdge 0,46 |
+| f top sportivo | **needs-fix** | straightEdge **0,94** (limite 0,70); scaleDev 0,09, armShift 0,221 |
+
+Il top sportivo fallisce per la linea della clavicola disegnata nella variante (già 0,88 nella variante allineata, prima di ogni maschera). Correzione: rigenerare la variante (vedi §16), non ritoccare la linea.
+
+Taratura [Probabile]: le soglie sono tarate su 5 parti (4 accettate a occhio e 1 respinta a occhio, più un allineamento femminile scartato che falliva su neckBump 0,18 e armShift 0,45). Con 20–30 parti vanno ricontrollate: una soglia tarata su 5 esempi può essere troppo larga o troppo stretta.
+
+## 16. Produzione in blocco dei prossimi asset
+
+Prompt (ChatGPT, una variante alla volta, partendo dalla master):
+1. allegare la master del genere e chiedere **la stessa inquadratura**: testa alla stessa altezza, spalle allo stesso livello, stessa distanza dalla camera. È la causa del 90 % delle correzioni finora (scala 1,09 nella donna);
+2. chiedere di cambiare **una sola cosa** (un capo, un taglio, una barba). Volto, collo e carnagione devono restare quelli della master;
+3. per i capi scollati: "anatomia morbida, nessuna linea netta su collo e clavicole" (è ciò che ha fatto fallire il top sportivo);
+4. sfondo scuro uniforme, niente gioielli o ciocche sulle spalle se non sono l'oggetto della variante.
+
+Flusso per ogni lotto:
+1. salvare le varianti in `art/avatar/variants/{m,f}_bust_{slot}_{valore}.webp` (lossless);
+2. una riga per variante in `parts.json`;
+3. `python3 -I scripts/avatar/build_parts.py --only {m,f}_bust_{slot}` per lotto, poi `--post` una volta;
+4. leggere le righe `QA`. Le parti `needs-fix` si rigenerano, non si forzano con parametri di allineamento più larghi;
+5. guardare comunque le miniature in `public/avatar/raster/*/thumb/`: il QA misura la geometria, non lo stile;
+6. `npm test` (coerenza manifest ↔ file ↔ catalogo) e `npm run test:interaction`.
+
+Costi per asset (misurati sui file attuali): livello completo 36–100 KB, copia `md` 55–70 % del completo, miniatura 8–16 KB. Estrazione circa 80 s per parte su questo container.
 

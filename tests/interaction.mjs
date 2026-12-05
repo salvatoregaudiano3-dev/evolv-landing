@@ -7,15 +7,70 @@ const results = [];
 const check = (name, ok) => (results.push([name, ok]), console.log(`${ok ? "PASS" : "FAIL"}  ${name}`));
 const b = await chromium.launch();
 
-// 1. customiser + waitlist on iPhone
+// 0. public studio (default): illustrated only, static thumbnails, only options that passed QA
 {
   const ctx = await b.newContext({ ...devices["iPhone 15"] });
   const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base, { waitUntil: "networkidle" });
   await p.waitForSelector('[data-testid="intro"]', { state: "detached", timeout: 8000 });
   await p.locator("#avatar").scrollIntoViewIfNeeded();
   const studio = p.locator('[data-testid="avatar-studio"]');
   const stage = studio.locator(".card svg").first();
+  await p.waitForFunction(() => document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="base"]'), null, { timeout: 5000 });
+  check("public: illustrated stage, no Vector renderer offered", (await stage.getAttribute("data-render")) === "raster" && (await p.getByRole("radio", { name: "Vector", exact: true }).count()) === 0);
+  check("public: no full-body framing offered", (await p.getByRole("radio", { name: "Full", exact: true }).count()) === 0);
+  const tabs = await studio.getByRole("tab").allTextContents();
+  check(`public: only illustrated categories (${tabs.join("/")})`, tabs.join() === "Hair,Beard,Top");
+  check("public: engine status panel is dev-only", (await studio.locator("details").count()) === 0);
+  const expected = { Hair: ["Textured crop", "Slick back"], Beard: ["Stubble", "Short boxed"], Top: ["Performance tee", "Tech zip hoodie", "Training tank"] };
+  let gridOk = true;
+  let imgOk = true;
+  for (const [tab, names] of Object.entries(expected)) {
+    await p.getByRole("tab", { name: tab }).click();
+    await p.waitForTimeout(250);
+    const panel = studio.getByRole("tabpanel");
+    const labels = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label") || b.textContent.trim()));
+    if (labels.join() !== names.join()) {
+      gridOk = false;
+      console.log("   ", tab, labels);
+    }
+    const thumbs = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => [b.querySelectorAll("svg").length, b.querySelector("img")?.getAttribute("src") ?? ""]));
+    if (!thumbs.every(([svgs, src]) => svgs === 0 && /\/thumb\/.+\.webp$/.test(src))) {
+      imgOk = false;
+      console.log("   ", tab, thumbs);
+    }
+  }
+  check("public: each category offers exactly the illustrated options", gridOk);
+  check("public: thumbnails are static WebP images (no SVG trees)", imgOk);
+  check("public: thumbnails are lazy", (await studio.getByRole("tabpanel").locator("img").first().getAttribute("loading")) === "lazy");
+  check("public: thumbnail served", await studio.getByRole("tabpanel").locator("img").first().evaluate((im) => fetch(im.src).then((r) => r.ok && r.headers.get("content-type") === "image/webp")));
+  const nodes = await studio.evaluate((e) => e.querySelectorAll("*").length);
+  check(`public: studio DOM stays small (${nodes} nodes)`, nodes < 600);
+  await p.getByRole("button", { name: "Tech zip hoodie", exact: true }).click();
+  await p.waitForFunction(() => (document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="top"]')?.getAttribute("href") ?? "").endsWith("top_hoodie.webp"), null, { timeout: 5000 }).catch(() => {});
+  check("public: picking an option swaps the illustrated layer", ((await stage.locator('image[data-layer="top"]').getAttribute("href").catch(() => "")) ?? "").endsWith("top_hoodie.webp"));
+  for (let i = 0; i < 6; i++) await studio.getByRole("button", { name: "Randomize" }).click();
+  check("public: Randomize stays inside the illustrated options", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated"));
+  await p.getByRole("radio", { name: "Female", exact: true }).click();
+  await p.waitForTimeout(400);
+  check("public: female studio has no QA-failed option (Sports bra hidden)", (await studio.getByRole("tab").count()) === 0 && (await p.getByRole("button", { name: "Sports bra" }).count()) === 0 && (await studio.getByTestId("no-options").count()) === 1);
+  check("public: female master shown", ((await stage.locator('image[data-layer="base"]').getAttribute("href")) ?? "").includes("/raster/f/"));
+  check("public: no runtime errors", errors.length === 0);
+  await ctx.close();
+}
+
+// 1. customiser (dev studio: ?studio=dev) + waitlist on iPhone
+{
+  const ctx = await b.newContext({ ...devices["iPhone 15"] });
+  const p = await ctx.newPage();
+  await p.goto(`${base}/?studio=dev`, { waitUntil: "networkidle" });
+  await p.waitForSelector('[data-testid="intro"]', { state: "detached", timeout: 8000 });
+  await p.locator("#avatar").scrollIntoViewIfNeeded();
+  const studio = p.locator('[data-testid="avatar-studio"]');
+  const stage = studio.locator(".card svg").first();
+  await p.waitForFunction(() => document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="base"]'), null, { timeout: 5000 });
   const vb = () => stage.getAttribute("viewBox");
   const drawing = () => stage.evaluate((s) => [...s.querySelectorAll("path")].map((x) => x.getAttribute("d")).join("").length + ":" + s.querySelectorAll("path").length);
   const errors = [];
@@ -100,7 +155,8 @@ const b = await chromium.launch();
   check("'Use master look' aligns the config with the master", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated yet"));
   await p.getByRole("radio", { name: "Female", exact: true }).click();
   check("female master swaps in", (await stage.locator('image[data-layer="base"]').getAttribute("href")).includes("/raster/f/"));
-  await pick("Top", "Training tank");
+  await pick("Top", "Sports bra");
+  check("dev: Sports bra carries the QA badge", await studio.getByRole("button", { name: "Sports bra", exact: true }).evaluate((b) => !!b.querySelector('[title^="Needs correction"]')));
   check("female tank: top layer + reduced female base", (await settled("base,top", "/f/bust_base_tank.webp")) === "base,top" && (await stage.locator('image[data-layer="top"]').getAttribute("href")).endsWith("/f/top_tank.webp"));
   await pick("Top", "Performance tee");
   check("female tee: back to the full master", (await settled("base", "/f/bust_base.webp")) === "base");
@@ -186,7 +242,7 @@ const b = await chromium.launch();
 {
   const ctx = await b.newContext({ ...devices["iPhone 15"], reducedMotion: "reduce" });
   const p = await ctx.newPage();
-  await p.goto(base, { waitUntil: "networkidle" });
+  await p.goto(`${base}/?studio=dev`, { waitUntil: "networkidle" });
   check("reduced motion skips intro", (await p.locator('[data-testid="intro"]').count()) === 0);
   check("hero headline visible", await p.getByRole("heading", { level: 1 }).isVisible());
   await p.getByRole("radio", { name: "Vector", exact: true }).click();

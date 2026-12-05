@@ -75,17 +75,27 @@ async function run() {
   r.swapToPaintMs = lat;
   // the rest of the session: tab switches with camera moves, gender swap, female tank
   for (const tab of ["Face", "Body", "Hair", "Top", "Face"]) {
+    if (!(await p.getByRole("tab", { name: tab }).count())) continue; // the public studio has no vector-only tabs
     await p.getByRole("tab", { name: tab }).click();
     await p.waitForTimeout(500);
   }
   await p.getByRole("radio", { name: "Female", exact: true }).click();
   await p.waitForTimeout(600);
-  r.swapToPaintMs.femaleTank = await swap("Top", "Training tank", `${href("base")}.endsWith("f/bust_base_tank.webp")`);
-  await pick("Top", "Performance tee");
-  await p.waitForTimeout(400);
+  // the female tank (Sports bra) is only offered where it is available: the public studio hides QA-flagged parts
+  if (await p.getByRole("tab", { name: "Top" }).count()) {
+    await p.getByRole("tab", { name: "Top" }).click();
+    for (const n of ["Sports bra", "Training tank"])
+      if (await p.getByRole("button", { name: n, exact: true }).count()) {
+        r.swapToPaintMs.femaleTank = await swap("Top", n, `${href("base")}.endsWith("f/bust_base_tank.webp")`);
+        await pick("Top", "Performance tee");
+        await p.waitForTimeout(400);
+        break;
+      }
+  }
   await p.getByRole("radio", { name: "Male", exact: true }).click();
   await p.waitForTimeout(600);
   for (const tab of ["Face", "Body", "Face"]) {
+    if (!(await p.getByRole("tab", { name: tab }).count())) continue;
     await p.getByRole("tab", { name: tab }).click();
     await p.waitForTimeout(500);
   }

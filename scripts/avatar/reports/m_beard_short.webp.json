@@ -1,0 +1,31 @@
+{
+  "variant": "art/avatar/variants/m_bust_beard_short.webp",
+  "scale": 0.8996481481481482,
+  "from": [
+    516.0,
+    369.0
+  ],
+  "to": [
+    514.0,
+    414.0
+  ],
+  "faceDiff": 13.315964698791504,
+  "brow": 393,
+  "toneGain": [
+    [
+      0.901,
+      0.929,
+      0.911
+    ],
+    [
+      0.989,
+      0.966,
+      0.941
+    ]
+  ],
+  "lowerFaceStretch": [
+    1.06,
+    1.14
+  ],
+  "coverage": 0.0507354736328125
+}

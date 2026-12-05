@@ -59,6 +59,32 @@ Lettura onesta:
 - la prima apertura di un'opzione mai vista costa circa 100 ms in più a CPU 4× (decodifica su richiesta invece che anticipata), ma lo stage non mostra mai un livello vuoto;
 - i fotogrammi lenti venivano dalle miniature vettoriali (trace: ricalcolo stili fino a 150 ms, paint fino a 123 ms, composizione fino a 46 ms), non dalla decodifica delle immagini (thread secondari, massimo 90 ms). `content-visibility: auto` sui riquadri li riduce; il fotogramma peggiore resta sopra i 150 ms in tutte le esecuzioni.
 
+**Consolidamento del motore (miniature statiche, studio pubblico, QA, risoluzioni):**
+- lint e typecheck 0 errori; unit 33/33 (6 nuovi: file e dimensioni del manifest e del tier `md`, id del catalogo, stati QA, opzioni pubbliche, scelta del tier, etichetta "Sports bra"); interazione 59/59 (15 nuovi sullo studio pubblico; i controlli precedenti girano su `?studio=dev`); visual OK su 4 viewport, 0 overflow, 0 errori console.
+- Regressioni grafiche: screenshot di tutte le sezioni confrontati con la build del commit `5956838` (stesso script). Fuori dallo studio le differenze sono di tempistica delle animazioni (HUD "Level 12" dell'hero in dissolvenza) e spostamenti di 2–3 px, contenuto identico all'ispezione. Il diff git tocca solo file dell'avatar.
+
+Prestazioni, stessi script (`tests/avatar-raster-perf.mjs`, `tests/avatar-memory.mjs`), Chromium headless, emulazione iPhone 15, CPU 4× per i fotogrammi. **Non** sono misure su iPhone reale:
+
+| Misura | Prima (`5956838`) | Dopo, studio pubblico | Dopo, studio dev |
+|---|---|---|---|
+| Nodi DOM dello studio | 2.345–13.594 | 32–83 | 89–323 |
+| Immagini all'apertura (iPhone) | 1 (75 KB) | 2 (110 KB: base + prefetch in idle dei capelli, categoria aperta) | 1 (75 KB) |
+| Immagini all'apertura (desktop 1×) | 1 (75 KB) | tier `md`: base 45 KB + 1 prefetch + 2 miniature (91 KB) | – |
+| RSS renderer dopo l'apertura | 201–203 MB | 189 MB | 191 MB |
+| RSS renderer a fine sessione | 399–416 MB | 277–280 MB | 398–428 MB |
+| Fotogrammi > 50 ms nella sessione | 23–32 | 3–5 | 56–62 |
+| Fotogrammi > 100 ms | 9–14 | 0–1 | 8–18 |
+| Fotogramma peggiore | 217–317 ms | 100–133 ms | 150–233 ms |
+| Tocco → nuovo livello dipinto | 106–311 ms | 110–237 ms | 94–335 ms |
+| 400 cambi consecutivi: heap JS / nodi / RSS (dopo i primi 10) | +1,0 MB / −5 / +3,5 MB (plateau ~245 MB) | +1,0 MB / +1 / **+2,6 MB** (plateau ~223 MB) | −0,4 MB / +127 / **+113 MB** |
+
+Lettura onesta:
+- la sessione pubblica è più corta (niente schede Face/Body e niente top femminile, che non esistono nello studio pubblico): i conteggi dei fotogrammi non sono confrontabili 1:1. Per azione, a parità di gesto: scheda Hair 167 → 33 ms, Beard 150 → 50 ms, cambio genere 167 → 100 ms, canotta 117 → 67 ms; un picco isolato da 133 ms sulla felpa (una sola esecuzione);
+- lo studio **dev** ha più fotogrammi lenti di prima: le miniature vettoriali sono ora immagini SVG serializzate in coda (picchi da 767–833 ms ridotti a 150–233 ms) ma la rasterizzazione delle immagini SVG resta sul thread principale. È la modalità interna, non quella pubblica;
+- memoria: un primo collaudo della versione nuova cresceva di circa 0,16 MB a cambio senza fermarsi (170 → 384 MB in 1.000 cambi). Causa isolata con i dump `memory-infra` di Chromium: a ogni cambio di scheda le miniature `<img>` venivano ricreate e Chromium le decodificava di nuovo (88 decodifiche per 10 miniature in 140 cambi). Correzione: i pannelli già aperti restano montati e nascosti. Dopo: piatto su 400 cambi;
+- lo studio dev cresce ancora (+113 MB in 400 cambi): le miniature vettoriali dipendono dalla configurazione corrente, quindi ogni cambio genera nuove immagini SVG. Non corretto [limite residuo, solo dev];
+- la latenza tocco → livello non migliora in modo misurabile: è dominata dalla decodifica dell'immagine a piena risoluzione su iPhone (DPR 3 → tier `full`).
+
 Problemi trovati e corretti in v0.3:
 - "Use master look" non riallineava la morfologia del volto (preset del genere precedente): ora usa i default del genere;
 - id SVG duplicati tra più avatar nella stessa pagina (serializzatore): aggiunto `idPrefix`;

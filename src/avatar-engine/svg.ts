@@ -6,8 +6,8 @@ import type { Paint } from "./types.ts";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
-export function toSvgString(c: AvatarConfig, viewBox: string, opts: { width?: number; height?: number; background?: string; idPrefix?: string } = {}): string {
-  const m = compose(c);
+export function toSvgString(c: AvatarConfig, viewBox: string, opts: { width?: number; height?: number; background?: string; idPrefix?: string; lod?: "high" | "low" } = {}): string {
+  const m = compose(c, { lod: opts.lod });
   const P = opts.idPrefix ?? "";
   const tr = rigTransforms(m, REST);
   const grads = new Map<string, string>();

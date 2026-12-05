@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef } from "react";
-import { breathing, samplePose, type RasterLayer } from "@/avatar-engine";
+import { type RasterLayer } from "@/avatar-engine";
 
 type Props = {
   layers: RasterLayer[];
@@ -13,43 +13,43 @@ type Props = {
   overflowVisible?: boolean;
 };
 
+/** Breathing as in the vector rig (animation.ts `breathing`): 4.3 s cycle, chest +0.6 % × 0.7. */
+const BREATH_PERIOD_MS = 4300;
+const BREATH_SCALE = 1 + 0.006 * 0.7;
+
 /**
  * Renders illustrated (raster) layers on their measured canvas. Only breathing is animated: the masters
  * are single flattened images, so head drift and blink need separate head / eyes-closed layers first.
+ *
+ * Breathing runs as a CSS transform animation on the <svg> box (Web Animations API), so the compositor
+ * scales the already-painted layers: no main-thread work and no repaint of 1024 × 1536 images per tick
+ * (the previous version set an SVG transform attribute 30 times a second, repainting every layer).
  */
 function RasterAvatarInner({ layers, canvas, viewBox, animate = false, className, title, overflowVisible = false }: Props) {
-  const upper = useRef<SVGGElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const g = upper.current;
-    if (!animate || !g) return;
+    const el = svg.current;
+    if (!animate || !el || typeof el.animate !== "function") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    let visible = true;
-    let last = 0;
-    const t0 = performance.now();
-    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
-    io.observe(g);
-    // Pivot at the bottom centre of the canvas: the chest rises, the cut edge stays put.
-    const px = canvas.w / 2;
-    const py = canvas.h;
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      if (!visible || document.hidden || now - last < 32) return;
-      last = now;
-      const p = samplePose((now - t0) / 1000, [breathing]);
-      g.setAttribute("transform", `translate(${px} ${py}) scale(1 ${(1 + (p.breathScale - 1) * 0.7).toFixed(4)}) translate(${-px} ${-py})`);
-    };
-    raf = requestAnimationFrame(tick);
+    el.style.transformOrigin = "50% 100%";
+    const anim = el.animate([{ transform: "scaleY(1)" }, { transform: `scaleY(${BREATH_SCALE})` }, { transform: "scaleY(1)" }], {
+      duration: BREATH_PERIOD_MS,
+      iterations: Infinity,
+      easing: "ease-in-out",
+    });
+    // pause while scrolled away (no compositor work for an invisible avatar)
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? anim.play() : anim.pause()));
+    io.observe(el);
     return () => {
-      cancelAnimationFrame(raf);
       io.disconnect();
-      g.removeAttribute("transform");
+      anim.cancel();
     };
-  }, [animate, canvas.w, canvas.h]);
+  }, [animate]);
 
   return (
     <svg
+      ref={svg}
       viewBox={viewBox}
       className={className}
       role={title ? "img" : undefined}
@@ -58,12 +58,11 @@ function RasterAvatarInner({ layers, canvas, viewBox, animate = false, className
       preserveAspectRatio="xMidYMid meet"
       style={overflowVisible ? { overflow: "visible" } : undefined}
       data-render="raster"
+      data-canvas={`${canvas.w}x${canvas.h}`}
     >
-      <g ref={upper}>
-        {layers.map((l) => (
-          <image key={`${l.id}:${l.src}`} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} data-layer={l.id} preserveAspectRatio="none" />
-        ))}
-      </g>
+      {layers.map((l) => (
+        <image key={`${l.id}:${l.src}`} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} data-layer={l.id} preserveAspectRatio="none" />
+      ))}
     </svg>
   );
 }

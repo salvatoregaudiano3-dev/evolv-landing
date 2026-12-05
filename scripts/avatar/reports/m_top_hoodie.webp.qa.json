@@ -1,0 +1,14 @@
+{
+  "variant": "art/avatar/variants/m_bust_top_hoodie.webp",
+  "status": "ok",
+  "failures": [],
+  "metrics": {
+    "faceChange": 0.0,
+    "headChange": 0.0,
+    "scaleDev": 0.01,
+    "neckBump": 0.046,
+    "shoulderUp": 0.287,
+    "shoulderDown": 0.0,
+    "armShift": 0.052
+  }
+}

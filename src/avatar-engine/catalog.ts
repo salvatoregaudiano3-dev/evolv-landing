@@ -9,7 +9,14 @@
 
 export type Gender = "m" | "f";
 
-export type Opt<P = Record<string, number>> = { id: string; label: string; p: P; genders?: Gender[] };
+export type Opt<P = Record<string, number>> = {
+  id: string;
+  label: string;
+  p: P;
+  genders?: Gender[];
+  /** gender-specific display name (same option id, different garment name), e.g. tank → "Sports bra" for f */
+  labels?: Partial<Record<Gender, string>>;
+};
 export type Swatch = { id: string; label: string; hex: string };
 
 /* ───────────── colours (tints) ───────────── */
@@ -164,7 +171,7 @@ export const BEARDS: Opt[] = [
 export const TOPS: Opt[] = [
   { id: "tee", label: "Performance tee", p: {} },
   { id: "hoodie", label: "Tech zip hoodie", p: {} },
-  { id: "tank", label: "Training tank", p: {} },
+  { id: "tank", label: "Training tank", labels: { f: "Sports bra" }, p: {} },
   { id: "longsleeve", label: "Long-sleeve base", p: {} },
 ];
 
@@ -194,6 +201,8 @@ export const EXPRESSIONS: Opt[] = [
   { id: "focused", label: "Focused", p: { smile: -0.25, brow: -1 } },
 ];
 
+/** Display name of an option for a gender. */
+export const optLabel = (o: Opt, g: Gender) => o.labels?.[g] ?? o.label;
 export const forGender = (list: Opt[], g: Gender) => list.filter((o) => !o.genders || o.genders.includes(g));
 export const find = <T extends { id: string }>(list: T[], id: string): T => list.find((o) => o.id === id) ?? list[0];
 

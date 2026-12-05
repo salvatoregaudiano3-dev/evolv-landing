@@ -3,6 +3,7 @@ export * from "./config.ts";
 export * from "./compose.ts";
 export * from "./animation.ts";
 export * from "./raster.ts";
+export { toSvgString } from "./svg.ts";
 export type * from "./types.ts";
 
 import { HEAD_DROP, bodyScaleFor, headScaleFor } from "./compose.ts";

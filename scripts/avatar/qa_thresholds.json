@@ -1,0 +1,78 @@
+{
+  "_doc": "Acceptance thresholds per part kind. Geometric values are in io = the master's interocular distance (~163-174 px on the 1024x1536 canvas). Calibrated in Dec 2026 on 5 parts + rejected alignments; see AVATAR_AI_ASSET_LIST.md section 15.",
+  "hair": {
+    "faceChange": {
+      "max": 4,
+      "_why": "mean RGB change brows-to-mouth: hair must not cover or redraw the face"
+    },
+    "faceDiff": {
+      "max": 22,
+      "_why": "registration residual: above it the variant face is too different to align"
+    }
+  },
+  "beard": {
+    "faceChange": {
+      "max": 4,
+      "_why": "eyes and nose untouched (the beard starts under them)"
+    },
+    "faceDiff": {
+      "max": 22
+    }
+  },
+  "top": {
+    "faceChange": {
+      "max": 4
+    },
+    "headChange": {
+      "max": 4,
+      "_why": "head and neck above the garment stay the master's"
+    },
+    "scaleDev": {
+      "max": 0.1,
+      "_why": "uniform rescale of the variant needed to fit the neck: beyond 10% the variant was framed too differently"
+    },
+    "neckBump": {
+      "max": 0.06,
+      "_why": "neck-to-shoulder contour bulging then retreating (a second neck)"
+    },
+    "shoulderUp": {
+      "max": 0.35,
+      "_why": "over-the-tee garments keep the master's own body underneath: what rises above the shoulder line is fabric (hood, collar), not anatomy"
+    },
+    "shoulderDown": {
+      "max": 0.1
+    },
+    "armShift": {
+      "max": 0.3,
+      "_why": "arms are cut by the frame: looser"
+    }
+  },
+  "top-reveal": {
+    "faceChange": {
+      "max": 4
+    },
+    "headChange": {
+      "max": 4
+    },
+    "scaleDev": {
+      "max": 0.1
+    },
+    "neckBump": {
+      "max": 0.06
+    },
+    "shoulderUp": {
+      "max": 0.15,
+      "_why": "bare shoulders: same body as under the tee, within the tee's fabric thickness"
+    },
+    "shoulderDown": {
+      "max": 0.15
+    },
+    "armShift": {
+      "max": 0.3
+    },
+    "straightEdge": {
+      "max": 0.7,
+      "_why": "a straight horizontal edge across bare skin reads as a seam (natural anatomy is curved)"
+    }
+  }
+}
