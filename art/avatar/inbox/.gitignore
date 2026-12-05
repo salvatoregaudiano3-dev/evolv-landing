@@ -1,0 +1,5 @@
+# Inbox for scripts/avatar/import_batch.py: dropped variants are never committed from here
+# (the import copies them, lossless, into art/avatar/variants/).
+*
+!.gitignore
+!README.md

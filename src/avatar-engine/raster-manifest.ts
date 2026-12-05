@@ -2,7 +2,7 @@
 import type { RasterManifest } from "./raster.ts";
 
 export const RASTER_MANIFEST: RasterManifest = {
-  "version": 2,
+  "version": 3,
   "tiers": {
     "full": [
       1024,
@@ -14,11 +14,122 @@ export const RASTER_MANIFEST: RasterManifest = {
     ]
   },
   "thumbSize": 288,
+  "masters": {
+    "m": {
+      "depicts": {
+        "hair": "crop",
+        "hairColor": "#2E2019",
+        "beard": "stubble",
+        "top": "tee",
+        "topColor": "#141416",
+        "skin": "#C99270",
+        "eyeColor": "#5A3820"
+      },
+      "views": {
+        "bust": {
+          "src": "/avatar/raster/m/bust_base.webp",
+          "canvas": [
+            1024,
+            1536
+          ],
+          "anchors": {
+            "eyeL": [
+              434,
+              439
+            ],
+            "eyeR": [
+              608,
+              437
+            ],
+            "top": [
+              512,
+              203
+            ],
+            "mouth": [
+              522,
+              588
+            ],
+            "chin": [
+              522,
+              700
+            ],
+            "earL": [
+              333,
+              535
+            ],
+            "earR": [
+              710,
+              530
+            ],
+            "neck": [
+              525,
+              930
+            ]
+          }
+        }
+      }
+    },
+    "f": {
+      "depicts": {
+        "hair": "ponytail",
+        "hairColor": "#3D2A1E",
+        "beard": "none",
+        "top": "tee",
+        "topColor": "#141416",
+        "skin": "#D3A07C",
+        "eyeColor": "#5A3820"
+      },
+      "views": {
+        "bust": {
+          "src": "/avatar/raster/f/bust_base.webp",
+          "canvas": [
+            1024,
+            1536
+          ],
+          "anchors": {
+            "eyeL": [
+              442,
+              502
+            ],
+            "eyeR": [
+              605,
+              494
+            ],
+            "top": [
+              512,
+              158
+            ],
+            "mouth": [
+              524,
+              678
+            ],
+            "chin": [
+              524,
+              788
+            ],
+            "earL": [
+              328,
+              565
+            ],
+            "earR": [
+              722,
+              560
+            ],
+            "neck": [
+              525,
+              985
+            ]
+          }
+        }
+      }
+    }
+  },
   "parts": [
     {
       "gender": "m",
       "key": "hair",
       "value": "slick",
+      "view": "bust",
       "layer": "hairFront",
       "src": "/avatar/raster/m/hair_slick.webp",
       "box": [
@@ -36,6 +147,7 @@ export const RASTER_MANIFEST: RasterManifest = {
       "gender": "m",
       "key": "beard",
       "value": "short",
+      "view": "bust",
       "layer": "beard",
       "src": "/avatar/raster/m/beard_short.webp",
       "box": [
@@ -53,6 +165,7 @@ export const RASTER_MANIFEST: RasterManifest = {
       "gender": "m",
       "key": "top",
       "value": "hoodie",
+      "view": "bust",
       "layer": "top",
       "src": "/avatar/raster/m/top_hoodie.webp",
       "box": [
@@ -70,6 +183,7 @@ export const RASTER_MANIFEST: RasterManifest = {
       "gender": "m",
       "key": "top",
       "value": "tank",
+      "view": "bust",
       "layer": "top",
       "src": "/avatar/raster/m/top_tank.webp",
       "box": [
@@ -94,6 +208,7 @@ export const RASTER_MANIFEST: RasterManifest = {
       "gender": "f",
       "key": "top",
       "value": "tank",
+      "view": "bust",
       "layer": "top",
       "src": "/avatar/raster/f/top_tank.webp",
       "box": [
@@ -117,6 +232,7 @@ export const RASTER_MANIFEST: RasterManifest = {
       }
     }
   ],
+  "blinks": [],
   "thumbs": {
     "m": {
       "hair:crop": {

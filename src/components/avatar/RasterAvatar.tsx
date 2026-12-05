@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef } from "react";
-import { type RasterLayer } from "@/avatar-engine";
+import { rasterBlinkWindows, rasterLayerZ, type RasterLayer } from "@/avatar-engine";
 
 type Props = {
   layers: RasterLayer[];
@@ -11,22 +11,30 @@ type Props = {
   className?: string;
   title?: string;
   overflowVisible?: boolean;
+  /**
+   * Eyes-closed overlay for the current look (composeRaster(...).blink, already tiered). Drawn in z-order (under
+   * the front hair) and shown only while the blink (animation.ts blinkAt) is at least half closed. Absent: no blink.
+   */
+  blink?: RasterLayer;
 };
 
 /** Breathing as in the vector rig (animation.ts `breathing`): 4.3 s cycle, chest +0.6 % × 0.7. */
 const BREATH_PERIOD_MS = 4300;
 const BREATH_SCALE = 1 + 0.006 * 0.7;
+/** How far ahead blink windows are scheduled (one timer per window edge, nothing runs between blinks). */
+const BLINK_HORIZON_S = 6;
 
 /**
- * Renders illustrated (raster) layers on their measured canvas. Only breathing is animated: the masters
- * are single flattened images, so head drift and blink need separate head / eyes-closed layers first.
+ * Renders illustrated (raster) layers on their measured canvas. Breathing is animated; blinking too when the
+ * look has an eyes-closed overlay (`blink`, none delivered yet). Head drift needs a separate head layer first.
  *
  * Breathing runs as a CSS transform animation on the <svg> box (Web Animations API), so the compositor
  * scales the already-painted layers: no main-thread work and no repaint of 1024 × 1536 images per tick
  * (the previous version set an SVG transform attribute 30 times a second, repainting every layer).
  */
-function RasterAvatarInner({ layers, canvas, viewBox, animate = false, className, title, overflowVisible = false }: Props) {
+function RasterAvatarInner({ layers, canvas, viewBox, animate = false, className, title, overflowVisible = false, blink }: Props) {
   const svg = useRef<SVGSVGElement>(null);
+  const lids = useRef<SVGImageElement>(null);
 
   useEffect(() => {
     const el = svg.current;
@@ -47,6 +55,35 @@ function RasterAvatarInner({ layers, canvas, viewBox, animate = false, className
     };
   }, [animate]);
 
+  // Blink: timers on the closed windows of the shared blink timing (rasterBlinkWindows), toggling the overlay's
+  // opacity attribute. No per-frame work; the overlay stays in the DOM (opacity 0) so it is fetched up front.
+  const blinkSrc = blink?.src;
+  useEffect(() => {
+    const el = lids.current;
+    if (!blinkSrc || !animate || !el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const timers: number[] = [];
+    let alive = true;
+    const plan = () => {
+      if (!alive) return;
+      const t0 = performance.now() / 1000;
+      for (const [a, b] of rasterBlinkWindows(t0, BLINK_HORIZON_S)) {
+        timers.push(window.setTimeout(() => el.setAttribute("opacity", "1"), (a - t0) * 1000));
+        timers.push(window.setTimeout(() => el.setAttribute("opacity", "0"), (b - t0) * 1000));
+      }
+      timers.push(window.setTimeout(plan, BLINK_HORIZON_S * 1000));
+    };
+    plan();
+    return () => {
+      alive = false;
+      timers.forEach((t) => window.clearTimeout(t));
+      el.setAttribute("opacity", "0");
+    };
+  }, [blinkSrc, animate]);
+
+  // the overlay goes above every layer under the eyelids, below front hair and head accessories
+  const drawn = blink ? [...layers.filter((l) => rasterLayerZ(l.id) < rasterLayerZ("eyesClosed")), blink, ...layers.filter((l) => rasterLayerZ(l.id) >= rasterLayerZ("eyesClosed"))] : layers;
+
   return (
     <svg
       ref={svg}
@@ -60,9 +97,13 @@ function RasterAvatarInner({ layers, canvas, viewBox, animate = false, className
       data-render="raster"
       data-canvas={`${canvas.w}x${canvas.h}`}
     >
-      {layers.map((l) => (
-        <image key={`${l.id}:${l.src}`} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} data-layer={l.id} preserveAspectRatio="none" />
-      ))}
+      {drawn.map((l) =>
+        l === blink ? (
+          <image key={`blink:${l.src}`} ref={lids} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} data-layer={l.id} opacity={0} preserveAspectRatio="none" />
+        ) : (
+          <image key={`${l.id}:${l.src}`} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} data-layer={l.id} preserveAspectRatio="none" />
+        ),
+      )}
     </svg>
   );
 }

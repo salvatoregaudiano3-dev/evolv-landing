@@ -12,7 +12,8 @@ Usage (dev only, needs Pillow + numpy). Normally run through build_parts.py (all
   python3 -I scripts/avatar/build_parts.py            # rebuild every layer listed in parts.json
   python3 -I scripts/avatar/extract_layer.py PART MASTER VARIANT OUT.webp --gender m|f [--base-out B.webp]
 PART: hair | beard | top (garment over the tee) | top-reveal (garment showing skin the tee hid: also
-writes a reduced base). Anchors come from scripts/avatar/masters.json (= RASTER_MASTERS, checked by tests).
+writes a reduced base) | eyes-closed (blink overlay: registered on the face like hair/beard, only the two eye
+regions kept, see eye_regions()). Anchors come from scripts/avatar/masters.json (= RASTER_MASTERS, checked by tests).
 Only the requested part is kept: other changes in the variant (face, hair, beard) are ignored.
 The report gives the transform and residual: faceDiff above ~22 or neckIoU below ~0.8 means the
 variant is too different and should be regenerated.
@@ -41,7 +42,9 @@ def width_at(a, y):
     return xs.min(), xs.max()
 
 
-def register(master, variant, eyes):
+def register(master, variant, eyes, exclude=None):
+    """Face registration. `exclude` (optional, H x W bool): pixels left out of the face difference (eyes-closed:
+    the eyes differ by design, so only brows, nose and mouth drive the match)."""
     m = np.asarray(master)
     v = np.asarray(variant)
     ex, ey = (eyes[0] + eyes[2]) / 2, (eyes[1] + eyes[3]) / 2
@@ -50,6 +53,12 @@ def register(master, variant, eyes):
     col = g[:, int(ex) - 120 : int(ex) + 120].mean(1)
     lo, hi = int(ey) - 120, int(ey) + 60
     vy = lo + int(np.argmin(col[lo:hi]))
+    if exclude is not None:
+        # eyes closed: no dark pupils in the variant, so lock on the brows in both images (darkest band above
+        # the eyes) and carry the master's brow-to-eye offset over
+        mcol = gray(master)[:, int(ex) - 120 : int(ex) + 120].mean(1)
+        blo, bhi = int(ey) - 110, int(ey) - 15
+        vy = blo + int(np.argmin(col[blo:bhi])) + (int(ey) - (blo + int(np.argmin(mcol[blo:bhi]))))
     mw = np.subtract(*width_at(m, int(ey))[::-1])
     vw = np.subtract(*width_at(v, vy)[::-1])
     s0 = mw / vw
@@ -59,12 +68,17 @@ def register(master, variant, eyes):
     gm = gray(master)
     box = (int(eyes[0]) - 40, int(ey) - 30, int(eyes[2]) + 40, int(ey) + 170)
     ref = gm[box[1] : box[3], box[0] : box[2]]
+    keep = None if exclude is None else ~exclude[box[1] : box[3], box[0] : box[2]]
+
+    def score(w):
+        d = np.abs(gray(w)[box[1] : box[3], box[0] : box[2]] - ref)
+        return d.mean() if keep is None else d[keep].mean()
+
     best = None
     for s in np.linspace(s0 * 0.96, s0 * 1.04, 9):
         for dy in range(-24, 25, 3):
             for dx in range(-12, 13, 3):
-                w = warp(variant, s, vx, vy, mxc + dx, ey + dy)
-                d = np.abs(gray(w)[box[1] : box[3], box[0] : box[2]] - ref).mean()
+                d = score(warp(variant, s, vx, vy, mxc + dx, ey + dy))
                 if best is None or d < best[0]:
                     best = (d, s, dx, dy)
     d, s, dx, dy = best
@@ -72,8 +86,7 @@ def register(master, variant, eyes):
     for s2 in np.linspace(s * 0.99, s * 1.01, 5):
         for dy2 in range(dy - 2, dy + 3):
             for dx2 in range(dx - 2, dx + 3):
-                w = warp(variant, s2, vx, vy, mxc + dx2, ey + dy2)
-                d2 = np.abs(gray(w)[box[1] : box[3], box[0] : box[2]] - ref).mean()
+                d2 = score(warp(variant, s2, vx, vy, mxc + dx2, ey + dy2))
                 if d2 < best[0]:
                     best = (d2, s2, dx2, dy2)
     d, s, dx, dy = best
@@ -366,12 +379,30 @@ def skin_tone_match(aligned, master, rows, sides=2):
     return Image.fromarray(a.astype(np.uint8), "RGBA"), gains
 
 
+def eye_regions(anc, shape, feather=True):
+    """Soft mask (0..255, H x W) of the two eye regions an eyes-closed overlay may change: an ellipse per eye
+    around its anchor, 0.42 io wide each side, 0.20 io up (lid + lashes, below the brow) and 0.18 io down,
+    feathered over 0.06 io. io = interocular distance, so the region follows the face at any view scale."""
+    h, w = shape
+    io = abs(anc["eyeR"][0] - anc["eyeL"][0])
+    ys = np.arange(h, dtype=np.float32)[:, None]
+    xs = np.arange(w, dtype=np.float32)[None, :]
+    out = np.zeros((h, w), np.float32)
+    f = 0.06 * io
+    for ex, ey in (anc["eyeL"], anc["eyeR"]):
+        ry = np.where(ys < ey, 0.20 * io, 0.18 * io)
+        d = np.sqrt(((xs - ex) / (0.42 * io)) ** 2 + ((ys - ey) / ry) ** 2)  # 1 on the ellipse
+        r = np.clip((1 - d) * (0.3 * io) / f, 0, 1) if feather else (d <= 1).astype(np.float32)
+        out = np.maximum(out, r)
+    return (out * 255).astype(np.uint8)
+
+
 MANIFEST = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "masters.json")
 
 
-def anchors_for(gender, manifest=MANIFEST):
-    """Master anchors (one source for the pipeline; tests check it against RASTER_MASTERS in raster.ts)."""
-    return json.load(open(manifest))[gender]["anchors"]
+def anchors_for(gender, manifest=MANIFEST, view="bust"):
+    """Master anchors of a view (one source: masters.json, generated into RASTER_MASTERS by build_parts.py)."""
+    return json.load(open(manifest))[gender]["views"][view]["anchors"]
 
 
 def extract(part, master, variant, anc, base_out=None, hair_lum=80, opts=None):
@@ -385,7 +416,8 @@ def extract(part, master, variant, anc, base_out=None, hair_lum=80, opts=None):
     mouth, chin, neck = anc["mouth"][1], anc["chin"][1], anc["neck"][1]
     if master.size != variant.size:
         raise SystemExit(f"canvas mismatch {variant.size} vs {master.size}")
-    t = register_neck(master, variant, neck, dy_max=int(opts.get("neckDy", 40)), scales=tuple(opts.get("neckScale", (0.98, 1.02)))) if part.startswith("top") else register(master, variant, eyes)
+    eye_zone = eye_regions(anc, (master.height, master.width), feather=False) > 0 if part == "eyes-closed" else None
+    t = register_neck(master, variant, neck, dy_max=int(opts.get("neckDy", 40)), scales=tuple(opts.get("neckScale", (0.98, 1.02)))) if part.startswith("top") else register(master, variant, eyes, eye_zone)
     aligned = (warp_padded if part.startswith("top") else warp)(variant, t["scale"], *t["from"], *t["to"])
     brow = int(min(eyes[1], eyes[3]) - 44)
     t["brow"] = brow
@@ -411,6 +443,14 @@ def extract(part, master, variant, anc, base_out=None, hair_lum=80, opts=None):
         aligned, sy = fit_lower_face(aligned, master, cx, mouth, chin)
         t.update({"toneGain": [[round(float(v), 3) for v in g] for g in gain], "lowerFaceStretch": [round(v, 3) for v in sy]})
         alpha = beard_mask(aligned, master, eyes, mouth, chin)
+    elif part == "eyes-closed":
+        # lids are skin: match the variant's tone to the master's on the upper cheeks under each eye, then keep
+        # only the eye regions (feathered), so nothing else of the variant's face reaches the overlay
+        io = abs(eyes[2] - eyes[0])
+        boxes = [(int(ex - 0.25 * io), int(ey + 0.28 * io), int(ex + 0.25 * io), int(ey + 0.45 * io)) for ex, ey in (anc["eyeL"], anc["eyeR"])]
+        aligned, gain = match_tone(aligned, master, boxes)
+        t["toneGain"] = [[round(float(v), 3) for v in g] for g in gain]
+        alpha = np.minimum(eye_regions(anc, (master.height, master.width)), np.asarray(aligned)[..., 3]).astype(np.uint8)
     else:
         raise SystemExit(f"unknown part {part}")
     layer = np.asarray(aligned).copy()
@@ -422,17 +462,18 @@ def extract(part, master, variant, anc, base_out=None, hair_lum=80, opts=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("part", choices=["hair", "beard", "top", "top-reveal"])
+    ap.add_argument("part", choices=["hair", "beard", "top", "top-reveal", "eyes-closed"])
     ap.add_argument("master")
     ap.add_argument("variant")
     ap.add_argument("out")
     ap.add_argument("--gender", choices=["m", "f"], required=True, help="anchors from scripts/avatar/masters.json")
+    ap.add_argument("--view", choices=["bust", "full"], default="bust", help="master view whose anchors are used")
     ap.add_argument("--hair-lum", type=int, default=80, help="hair: max luminance of hair pixels (raise for light hair)")
     ap.add_argument("--report")
     ap.add_argument("--base-out", help="top-reveal: where to write the reduced base (master without its tee)")
     ap.add_argument("--opts", default="{}", help='per-part options as JSON, e.g. {"neckDy": 80, "seam": 100}')
     a = ap.parse_args()
-    layer, t = extract(a.part, load(a.master), load(a.variant), anchors_for(a.gender), a.base_out, a.hair_lum, json.loads(a.opts))
+    layer, t = extract(a.part, load(a.master), load(a.variant), anchors_for(a.gender, view=a.view), a.base_out, a.hair_lum, json.loads(a.opts))
     layer.save(a.out, "WEBP", quality=88, method=6)
     print(json.dumps(t, indent=2))
     if a.report:

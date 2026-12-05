@@ -1,92 +1,59 @@
 {
-  "canvas": [
-    1024,
-    1536
-  ],
+  "_doc": "One entry per gender. `depicts`: what the masters show (the character's own look, shared by every view). `views`: one master per camera view (bust = 1024x1536, measured Dec 2026; full = optional full-body master, see AVATAR_AI_ASSET_LIST.md section 19). Anchors in px of the view's canvas. Generated into src/avatar-engine/raster-manifest.ts (RASTER_MASTERS) by build_parts.py.",
   "m": {
-    "master": "art/avatar/masters/m_bust_master.webp",
-    "base": "public/avatar/raster/m/bust_base.webp",
-    "anchors": {
-      "eyeL": [
-        434,
-        439
-      ],
-      "eyeR": [
-        608,
-        437
-      ],
-      "top": [
-        512,
-        203
-      ],
-      "mouth": [
-        522,
-        588
-      ],
-      "chin": [
-        522,
-        700
-      ],
-      "earL": [
-        333,
-        535
-      ],
-      "earR": [
-        710,
-        530
-      ],
-      "neck": [
-        525,
-        930
-      ]
-    },
     "depicts": {
       "hair": "crop",
+      "hairColor": "#2E2019",
       "beard": "stubble",
-      "top": "tee"
+      "top": "tee",
+      "topColor": "#141416",
+      "skin": "#C99270",
+      "eyeColor": "#5A3820"
+    },
+    "views": {
+      "bust": {
+        "master": "art/avatar/masters/m_bust_master.webp",
+        "base": "public/avatar/raster/m/bust_base.webp",
+        "canvas": [1024, 1536],
+        "anchors": {
+          "eyeL": [434, 439],
+          "eyeR": [608, 437],
+          "top": [512, 203],
+          "mouth": [522, 588],
+          "chin": [522, 700],
+          "earL": [333, 535],
+          "earR": [710, 530],
+          "neck": [525, 930]
+        }
+      }
     }
   },
   "f": {
-    "master": "art/avatar/masters/f_bust_master.webp",
-    "base": "public/avatar/raster/f/bust_base.webp",
-    "anchors": {
-      "eyeL": [
-        442,
-        502
-      ],
-      "eyeR": [
-        605,
-        494
-      ],
-      "top": [
-        512,
-        158
-      ],
-      "mouth": [
-        524,
-        678
-      ],
-      "chin": [
-        524,
-        788
-      ],
-      "earL": [
-        328,
-        565
-      ],
-      "earR": [
-        722,
-        560
-      ],
-      "neck": [
-        525,
-        985
-      ]
-    },
     "depicts": {
       "hair": "ponytail",
+      "hairColor": "#3D2A1E",
       "beard": "none",
-      "top": "tee"
+      "top": "tee",
+      "topColor": "#141416",
+      "skin": "#D3A07C",
+      "eyeColor": "#5A3820"
+    },
+    "views": {
+      "bust": {
+        "master": "art/avatar/masters/f_bust_master.webp",
+        "base": "public/avatar/raster/f/bust_base.webp",
+        "canvas": [1024, 1536],
+        "anchors": {
+          "eyeL": [442, 502],
+          "eyeR": [605, 494],
+          "top": [512, 158],
+          "mouth": [524, 678],
+          "chin": [524, 788],
+          "earL": [328, 565],
+          "earR": [722, 560],
+          "neck": [525, 985]
+        }
+      }
     }
   }
 }

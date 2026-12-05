@@ -3,10 +3,13 @@
 
   python3 -I scripts/avatar/build_parts.py                    # everything (~7 min, extraction dominates)
   python3 -I scripts/avatar/build_parts.py --only f_bust_top  # re-extract matching parts, then post-process all
+  python3 -I scripts/avatar/build_parts.py --variants A,B     # extract exactly these variant paths, then post (import_batch.py)
   python3 -I scripts/avatar/build_parts.py --post             # no extraction: tiers, thumbnails, QA, manifest
+  python3 -I scripts/avatar/build_parts.py --post --strict    # CI: same, exit 1 when any part is needs-fix
 
 Steps:
-1. masters (masters.json) → public base WebP: alpha ≥ 250 normalised to 255, RGB zeroed under transparent pixels;
+1. masters (masters.json, one per gender and view) → public base WebP: alpha ≥ 250 normalised to 255, RGB
+   zeroed under transparent pixels;
 2. extraction: every entry of parts.json → extract_layer.extract() → full-canvas layer (+ reduced base for
    top-reveal) written to art/avatar/layers/{m,f}/ (qa.source_of(): the UNCROPPED source, versioned, what
    QA and thumbnails read) and a JSON report in scripts/avatar/reports/ (registration, seam…), kept in git
@@ -14,20 +17,28 @@ Steps:
 3. crop + resolution tiers: each source layer is exported to its public path (parts.json "out"/"baseOut")
    cropped to its alpha bounding box (+ PAD, aligned to ALIGN canvas px), and to `md/` at scale 0.75 with
    the same box × 0.75 (exact: ALIGN × 0.75 is an integer). The box goes into the manifest (canvas px).
-   The md pixels are those of the former full-canvas md tier (premultiplied Lanczos to 768 × 1152, WebP
-   q84), cropped. Default codec: lossless WebP of the decoded pixels, so every crop re-expanded at its box
+   The md pixels are those of the former full-canvas md tier (premultiplied Lanczos to 0.75 × the canvas,
+   WebP q84), cropped. Default codec: lossless WebP of the decoded pixels, so every crop re-expanded at its box
    is pixel-identical to the full-canvas tier image (checked on every run); `--crop-codec lossy` re-encodes
    the crops instead (q88 / q84: smaller files, a second lossy generation on the full tier). The master
    bases stay full canvas (their content spans the canvas: cropping saves nothing) with a full-canvas md copy;
 4. thumbnails: one 288 × 288 WebP per illustrated option (the master's own look and every part), cropped on
    the slot (hair: head, beard: lower face, top: neckline and shoulders), with an average colour for the
-   placeholder shown while it loads;
+   placeholder shown while it loads. Overlays (eyes-closed) have none;
 5. QA: qa.py geometric checks against qa_thresholds.json (on the uncropped sources);
-6. manifest: src/avatar-engine/raster-manifest.ts (parts with their boxes, QA status, thumbnails) — the
-   only list the engine reads, so adding an asset never means editing TypeScript by hand.
-Adding a part = put the variant in art/avatar/variants/, add one line to parts.json, run this script.
+6. manifest: src/avatar-engine/raster-manifest.ts (masters and their views, parts with their boxes, QA status,
+   eyes-closed overlays, thumbnails) — the only list the engine reads, so adding an asset never means editing
+   TypeScript by hand. Above SPLIT_PARTS parts (or with --split-manifest) the per-gender data moves to
+   public/avatar/raster/{g}/manifest.json, loaded on demand by the engine (loadRasterGender);
+7. consolidated QA report: scripts/avatar/reports/QA_REPORT.md (one row per asset: status, failures, metrics,
+   file sizes full/md/thumb, crop box, decoded bytes), rewritten on every build (deterministic).
+Views: every row of parts.json has a view (default "bust"); canvas and anchors come from that view's master in
+masters.json (views.py). A full-body master is picked up as soon as masters.json lists it.
+Adding parts: drop the variants in art/avatar/inbox/ and run import_batch.py (validates, converts, appends the
+parts.json rows, extracts only the new rows, then --post). By hand: variant in art/avatar/variants/, one line
+in parts.json, this script.
 `--post` only reads art/avatar/layers/ and the masters: same sources → byte-identical outputs.
-Run from the repository root.
+Run from the repository root (`--config DIR` reads masters.json / parts.json / thresholds / reports from DIR).
 """
 import argparse, io, json, math, os, sys
 
@@ -36,11 +47,13 @@ import numpy as np
 from PIL import Image
 import extract_layer as X
 import qa
+import views
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPORTS = os.path.join(HERE, "reports")
 MANIFEST_TS = "src/avatar-engine/raster-manifest.ts"
-CANVAS = (1024, 1536)
+MANIFEST_VERSION = 3
+CANVAS = (1024, 1536)  # bust canvas (the manifest's `tiers`); each view carries its own canvas in masters.json
 MD = (768, 1152)
 MD_SCALE = MD[0] / CANVAS[0]  # 0.75
 ALIGN = 4  # crop boxes on multiples of 4 canvas px = 3 md px: the md crop is the same box, exactly
@@ -48,8 +61,12 @@ ALIGN = 4  # crop boxes on multiples of 4 canvas px = 3 md px: the md crop is th
 # 4/3 = 4 canvas px reach), so the crop must hold every md pixel that sees content plus that pixel's own taps.
 PAD = 12
 THUMB = 288
-LAYER_OF = {"hair": "hairFront", "beard": "beard", "top": "top", "top-reveal": "top"}
+LAYER_OF = {"hair": "hairFront", "beard": "beard", "top": "top", "top-reveal": "top", "eyes-closed": "eyesClosed"}
+OVERLAY_KINDS = ("eyes-closed",)  # animation overlays (manifest "blinks"), not catalogue options
 THUMB_KEYS = ("hair", "beard", "top")
+# Above this many parts the per-gender manifest data leaves the JS bundle (public/avatar/raster/{g}/manifest.json,
+# loaded on demand). Chosen from the 500-part measurement in tests/avatar-pipeline.test.ts (AVATAR_ENGINE.md §8b).
+SPLIT_PARTS = 300
 
 
 def save_webp(im, out, q=86, lossless=False):
@@ -72,9 +89,14 @@ def md_path(p):
     return os.path.join(d, "md", f)
 
 
+def md_size(size):
+    return (round(size[0] * MD_SCALE), round(size[1] * MD_SCALE))
+
+
 def md_image(full):
-    """Downscaled tier. Premultiplied resize so transparent edges do not pick up black fringes."""
-    return full.convert("RGBa").resize(MD, Image.LANCZOS).convert("RGBA")
+    """Downscaled tier (× 0.75 of the view's canvas: 768 × 1152 for the bust). Premultiplied resize so
+    transparent edges do not pick up black fringes."""
+    return full.convert("RGBa").resize(md_size(full.size), Image.LANCZOS).convert("RGBA")
 
 
 def write_md(p):
@@ -95,12 +117,12 @@ def alpha_bbox(im, scale=1.0):
     return (math.floor(xs.min() / scale), math.floor(ys.min() / scale), math.ceil((xs.max() + 1) / scale), math.ceil((ys.max() + 1) / scale))
 
 
-def crop_box(*bboxes):
+def crop_box(*bboxes, canvas=CANVAS):
     """Union of the bounding boxes, padded, aligned to ALIGN and clamped to the canvas → [x, y, w, h]."""
     x0 = max(0, (min(b[0] for b in bboxes) - PAD) // ALIGN * ALIGN)
     y0 = max(0, (min(b[1] for b in bboxes) - PAD) // ALIGN * ALIGN)
-    x1 = min(CANVAS[0], -(-(max(b[2] for b in bboxes) + PAD) // ALIGN) * ALIGN)
-    y1 = min(CANVAS[1], -(-(max(b[3] for b in bboxes) + PAD) // ALIGN) * ALIGN)
+    x1 = min(canvas[0], -(-(max(b[2] for b in bboxes) + PAD) // ALIGN) * ALIGN)
+    y1 = min(canvas[1], -(-(max(b[3] for b in bboxes) + PAD) // ALIGN) * ALIGN)
     return [int(x0), int(y0), int(x1 - x0), int(y1 - y0)]
 
 
@@ -136,13 +158,13 @@ def export_cropped(src, out, codec):
     lossless = codec == "lossless"
     if lossless:
         md = webp_roundtrip(md, 84)  # the full-canvas md tier as published before cropping (WebP q84), decoded
-    box = crop_box(alpha_bbox(full), alpha_bbox(md, MD_SCALE))
+    box = crop_box(alpha_bbox(full), alpha_bbox(md, MD_SCALE), canvas=full.size)
     mbox = scaled(box, MD_SCALE)
     assert all(v * MD_SCALE == m for v, m in zip(box, mbox)), (box, mbox)
     save_webp(full.crop(rect(box)), out, q=88, lossless=lossless)
     save_webp(md.crop(rect(mbox)), md_path(out), q=84, lossless=lossless)
     # nothing outside the box may be lost and, lossless, the crop must re-expand to the very same pixels
-    diffs = {"full": crop_diff(full, out, box, CANVAS), "md": crop_diff(md, md_path(out), mbox, MD)}
+    diffs = {"full": crop_diff(full, out, box, full.size), "md": crop_diff(md, md_path(out), mbox, md.size)}
     if lossless and any(diffs.values()):
         raise SystemExit(f"crop of {src} is not pixel-identical: {diffs}")
     return box, diffs
@@ -172,45 +194,122 @@ def make_thumb(composed, key, anc, out):
     return "#%02x%02x%02x" % tuple(int(v) for v in rgb)
 
 
-def report_path(p, suffix=".json"):
+def report_path(p, suffix=".json", reports=None):
     """Per-part report file. Gender-prefixed: m and f layers share file names (top_tank.webp)."""
-    return os.path.join(REPORTS, f"{p['gender']}_{os.path.basename(p['out'])}{suffix}")
+    return os.path.join(reports or REPORTS, f"{p['gender']}_{os.path.basename(p['out'])}{suffix}")
 
 
 def web(p):
     return "/" + p.split("public/", 1)[1]
 
 
-def main():
+def thumb_path(g, key, value):
+    return f"public/avatar/raster/{g}/thumb/{key}-{value}.webp"
+
+
+def kb(path):
+    return round(os.path.getsize(path) / 1024, 1) if os.path.exists(path) else None
+
+
+def qa_report_md(rows):
+    """Consolidated, human-readable QA report (deterministic: no dates, so --post stays byte-identical)."""
+    ok = sum(r["status"] == "ok" for r in rows)
+    out = [
+        "# Avatar raster QA report",
+        "",
+        "Generated by `scripts/avatar/build_parts.py` on every build — do not edit. Thresholds: `scripts/avatar/qa_thresholds.json`;",
+        "per-part details: `scripts/avatar/reports/{g}_{file}.qa.json`. Sizes in KB; box = crop on the canvas [x, y, w, h];",
+        "decoded = RGBA bytes once drawn (full / md tier, MB).",
+        "",
+        f"**{len(rows)} assets: {ok} ok, {len(rows) - ok} needs-fix.**",
+        "",
+        "| gender | view | option | kind | status | failures | metrics | full KB | md KB | thumb KB | box | decoded full / md MB |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        metrics = ", ".join(f"{k} {v}" for k, v in r["metrics"].items())
+        fails = "; ".join(r["failures"]) or "—"
+        status = "ok" if r["status"] == "ok" else "**needs-fix**"
+        out.append(
+            f"| {r['gender']} | {r['view']} | {r['option']} | {r['kind']} | {status} | {fails} | {metrics} | {r['full']} | {r['md']} | {r['thumb'] if r['thumb'] is not None else '—'} | {r['box']} | {r['decoded']} |"
+        )
+    return "\n".join(out) + "\n"
+
+
+def write_manifest(manifest, split, path=MANIFEST_TS):
+    """The TS manifest. With `split`, the per-gender data goes to public/avatar/raster/{g}/manifest.json and the
+    TS file keeps the core (tiers, masters) plus the URL of each gender file."""
+    if split:
+        core = {k: v for k, v in manifest.items() if k not in ("parts", "blinks", "thumbs")}
+        core.update({"parts": [], "blinks": [], "thumbs": {}, "split": {}})
+        for g in views.GENDERS:
+            data = {
+                "version": manifest["version"],
+                "gender": g,
+                "parts": [p for p in manifest["parts"] if p["gender"] == g],
+                "blinks": [b for b in manifest["blinks"] if b["gender"] == g],
+                "thumbs": manifest["thumbs"].get(g, {}),
+            }
+            out = f"public/avatar/raster/{g}/manifest.json"
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            with open(out, "w") as f:
+                json.dump(data, f, separators=(",", ":"))
+            core["split"][g] = web(out)
+        manifest = core
+    else:
+        for g in views.GENDERS:  # back below the threshold: no stale per-gender data
+            stale = f"public/avatar/raster/{g}/manifest.json"
+            if os.path.exists(stale):
+                os.remove(stale)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w") as f:
+        f.write("// Generated by scripts/avatar/build_parts.py from scripts/avatar/parts.json — do not edit by hand.\n")
+        f.write('import type { RasterManifest } from "./raster.ts";\n\n')
+        f.write("export const RASTER_MANIFEST: RasterManifest = " + json.dumps(manifest, indent=2) + ";\n")
+
+
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="substring of the variant file name: re-extract only those parts")
+    ap.add_argument("--variants", help="comma-separated variant paths (exact): extract only those rows, then post-process")
     ap.add_argument("--post", action="store_true", help="skip extraction (crops, tiers, thumbnails, QA, manifest only)")
     ap.add_argument("--crop-codec", choices=["lossless", "lossy"], default="lossless", help="codec of the cropped public layers (lossless: pixel-identical to the sources)")
-    a = ap.parse_args()
-    masters = json.load(open(os.path.join(HERE, "masters.json")))
-    parts = json.load(open(os.path.join(HERE, "parts.json")))
-    os.makedirs(REPORTS, exist_ok=True)
+    ap.add_argument("--config", default=HERE, help="directory of masters.json, parts.json, qa_thresholds.json and reports/ (default: this script's)")
+    ap.add_argument("--strict", action="store_true", help="exit 1 when any part is needs-fix (CI)")
+    ap.add_argument("--split-manifest", action="store_true", help=f"per-gender manifest JSON even below {SPLIT_PARTS} parts")
+    a = ap.parse_args(argv)
+    reports = os.path.join(a.config, "reports")
+    masters = views.load(a.config)
+    parts = json.load(open(os.path.join(a.config, "parts.json")))
+    thresholds_file = os.path.join(a.config, "qa_thresholds.json")
+    wanted = set(a.variants.split(",")) if a.variants else None
+    os.makedirs(reports, exist_ok=True)
+    for p in parts:  # a part's view must exist before anything is written
+        views.view_of(masters, p["gender"], views.part_view(p))
 
     # 1-2. bases and extraction
-    if not a.only and not a.post:
-        for g in ("m", "f"):
-            export_base(masters[g]["master"], masters[g]["base"])
-            print(f"base {g} → {masters[g]['base']}")
+    if not a.only and not a.post and wanted is None:
+        for g in views.GENDERS:
+            for vn, v in masters[g]["views"].items():
+                export_base(v["master"], v["base"])
+                print(f"base {g} {vn} → {v['base']}")
     for p in parts:
-        if a.post or (a.only and a.only not in p["variant"]):
+        if a.post or (a.only and a.only not in p["variant"]) or (wanted is not None and p["variant"] not in wanted):
             continue
         g = p["gender"]
+        v = views.view_of(masters, g, views.part_view(p))
         base_src = qa.source_of(p["baseOut"]) if p.get("baseOut") else None
         os.makedirs(os.path.dirname(qa.source_of(p["out"])), exist_ok=True)
-        layer, rep = X.extract(p["part"], X.load(masters[g]["master"]), X.load(p["variant"]), masters[g]["anchors"], base_src, p.get("hairLum", 80), p.get("opts"))
+        layer, rep = X.extract(p["part"], X.load(v["master"]), X.load(p["variant"]), v["anchors"], base_src, p.get("hairLum", 80), p.get("opts"))
         save_webp(layer, qa.source_of(p["out"]), q=88)
         rep = {"variant": p["variant"], **rep}
-        json.dump(rep, open(report_path(p), "w"), indent=2)
+        json.dump(rep, open(report_path(p, reports=reports), "w"), indent=2)
         print("extracted", json.dumps(rep))
 
     # 3. crops + tiers
-    for g in ("m", "f"):
-        write_md(masters[g]["base"])
+    for g in views.GENDERS:
+        for v in masters[g]["views"].values():
+            write_md(v["base"])
     boxes = {}
     for p in parts:
         for out in [p["out"]] + ([p["baseOut"]] if p.get("baseOut") else []):
@@ -218,44 +317,82 @@ def main():
             print(f"crop {out} box {boxes[out]} md {scaled(boxes[out], MD_SCALE)} max diff vs full canvas {diffs}")
 
     # 4-5. thumbnails + QA
-    thresholds = json.load(open(qa.THRESHOLDS))
+    thresholds = json.load(open(thresholds_file))
     thumbs = {"m": {}, "f": {}}
-    entries = []
-    for g in ("m", "f"):
-        anc = masters[g]["anchors"]
-        base = Image.open(masters[g]["base"]).convert("RGBA")
+    entries, blinks, rows = [], [], []
+    for g in views.GENDERS:
+        v = views.view_of(masters, g)
+        anc = v["anchors"]
+        base = Image.open(v["base"]).convert("RGBA")
         depicts = masters[g]["depicts"]
         for key in THUMB_KEYS:  # the master's own look for each slot
             if depicts[key] == "none":
                 continue
-            out = f"public/avatar/raster/{g}/thumb/{key}-{depicts[key]}.webp"
+            out = thumb_path(g, key, depicts[key])
             thumbs[g][f"{key}:{depicts[key]}"] = {"src": web(out), "color": make_thumb(base, key, anc, out)}
+    # an option illustrated in several views gets its thumbnail from the bust
+    bust_options = {(p["gender"], p.get("key"), p.get("value")) for p in parts if views.part_view(p) == "bust"}
     for p in parts:
-        g = p["gender"]
-        anc = masters[g]["anchors"]
-        b = Image.open(qa.source_of(p["baseOut"]) if p.get("baseOut") else masters[g]["base"]).convert("RGBA")
-        composed = Image.alpha_composite(b, Image.open(qa.source_of(p["out"])).convert("RGBA"))
-        out = f"public/avatar/raster/{g}/thumb/{p['key']}-{p['value']}.webp"
-        thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, p["key"], anc, out)}
-        rf = report_path(p)
+        g, vn = p["gender"], views.part_view(p)
+        v = views.view_of(masters, g, vn)
+        anc = v["anchors"]
+        overlay = p["part"] in OVERLAY_KINDS
+        out = None
+        if not overlay and (vn == "bust" or (g, p["key"], p["value"]) not in bust_options):
+            b = Image.open(qa.source_of(p["baseOut"]) if p.get("baseOut") else v["base"]).convert("RGBA")
+            composed = Image.alpha_composite(b, Image.open(qa.source_of(p["out"])).convert("RGBA"))
+            out = thumb_path(g, p["key"], p["value"])
+            thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, p["key"], anc, out)}
+        rf = report_path(p, reports=reports)
         rep = json.load(open(rf)) if os.path.exists(rf) else None
         r = qa.check_part(p, masters, rep, thresholds)
-        entry = {"gender": g, "key": p["key"], "value": p["value"], "layer": LAYER_OF[p["part"]], "src": web(p["out"]), "box": boxes[p["out"]]}
-        if p.get("baseOut"):
-            entry["base"] = web(p["baseOut"])
-            entry["baseBox"] = boxes[p["baseOut"]]
-        entry["qa"] = {"status": r["status"], "failures": r["failures"]}
-        entries.append(entry)
-        json.dump({"variant": p["variant"], **r}, open(report_path(p, ".qa.json"), "w"), indent=2)
+        verdict = {"status": r["status"], "failures": r["failures"]}
+        if overlay:
+            blink = {"gender": g, "view": vn, "layer": LAYER_OF[p["part"]], "src": web(p["out"]), "box": boxes[p["out"]]}
+            if p.get("when"):
+                blink["when"] = p["when"]
+            blink["qa"] = verdict
+            blinks.append(blink)
+        else:
+            entry = {"gender": g, "key": p["key"], "value": p["value"], "view": vn, "layer": LAYER_OF[p["part"]], "src": web(p["out"]), "box": boxes[p["out"]]}
+            if p.get("baseOut"):
+                entry["base"] = web(p["baseOut"])
+                entry["baseBox"] = boxes[p["baseOut"]]
+            entry["qa"] = verdict
+            entries.append(entry)
+        json.dump({"variant": p["variant"], **r}, open(report_path(p, ".qa.json", reports=reports), "w"), indent=2)
         print(f"QA {r['status']:9} {p['variant']} {json.dumps(r['metrics'])}" + (f" ✗ {'; '.join(r['failures'])}" if r["failures"] else ""))
+        files = [p["out"]] + ([p["baseOut"]] if p.get("baseOut") else [])
+        rows.append({
+            "gender": g, "view": vn, "option": "eyes closed" if overlay else f"{p['key']}:{p['value']}", "kind": p["part"],
+            "status": r["status"], "failures": r["failures"], "metrics": r["metrics"],
+            "full": " + ".join(str(kb(f)) for f in files), "md": " + ".join(str(kb(md_path(f))) for f in files),
+            "thumb": kb(out) if out else None,
+            "box": " + ".join(str(boxes[f]) for f in files),
+            "decoded": " + ".join(f"{boxes[f][2] * boxes[f][3] * 4 / 1e6:.2f} / {round(boxes[f][2] * MD_SCALE) * round(boxes[f][3] * MD_SCALE) * 4 / 1e6:.2f}" for f in files),
+        })
 
     # 6. manifest
-    manifest = {"version": 2, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "parts": entries, "thumbs": thumbs}
-    with open(MANIFEST_TS, "w") as f:
-        f.write("// Generated by scripts/avatar/build_parts.py from scripts/avatar/parts.json — do not edit by hand.\n")
-        f.write('import type { RasterManifest } from "./raster.ts";\n\n')
-        f.write("export const RASTER_MANIFEST: RasterManifest = " + json.dumps(manifest, indent=2) + ";\n")
-    print("manifest →", MANIFEST_TS)
+    mast = {
+        g: {
+            "depicts": masters[g]["depicts"],
+            "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"]} for vn, v in masters[g]["views"].items()},
+        }
+        for g in views.GENDERS
+    }
+    manifest = {"version": MANIFEST_VERSION, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "masters": mast, "parts": entries, "blinks": blinks, "thumbs": thumbs}
+    split = a.split_manifest or len(entries) > SPLIT_PARTS
+    write_manifest(manifest, split)
+    print("manifest →", MANIFEST_TS + (" (split per gender)" if split else ""))
+
+    # 7. consolidated QA report
+    with open(os.path.join(reports, "QA_REPORT.md"), "w") as f:
+        f.write(qa_report_md(rows))
+    bad = [r for r in rows if r["status"] != "ok"]
+    print(f"QA report → {os.path.join(reports, 'QA_REPORT.md')}: {len(rows) - len(bad)} ok, {len(bad)} needs-fix")
+    if a.strict and bad:
+        print("strict: needs-fix parts: " + ", ".join(f"{r['gender']} {r['view']} {r['option']}" for r in bad), file=sys.stderr)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

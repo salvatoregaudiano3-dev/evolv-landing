@@ -74,5 +74,19 @@
       "max": 0.7,
       "_why": "a straight horizontal edge across bare skin reads as a seam (natural anatomy is curved)"
     }
+  },
+  "eyes-closed": {
+    "faceDiff": {
+      "max": 22,
+      "_why": "registration residual on brows, nose and mouth (the eyes are left out of the match)"
+    },
+    "outsideChange": {
+      "max": 0.5,
+      "_why": "face outside the two eye regions must stay the master (the mask keeps only the eyes)"
+    },
+    "eyeChange": {
+      "min": 2,
+      "_why": "the eyes must actually change (closed lids), else the variant did not close them. [Hypothesis] calibrated on synthetic fixtures only"
+    }
   }
 }
