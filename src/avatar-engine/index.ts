@@ -4,7 +4,11 @@ export * from "./compose.ts";
 export * from "./animation.ts";
 export * from "./raster.ts";
 export { toSvgString } from "./svg.ts";
-export type * from "./types.ts";
+export { RASTER_MANIFEST } from "./raster-manifest.ts";
+// explicit list instead of a wildcard type re-export (TS 5.0 syntax), which older Babel/Metro TypeScript transforms may reject (not verified)
+export type { Anchors, Layer, LayerId, LinearGrad, Model, Paint, RadialGrad, Rig, Shape, Stop } from "./types.ts";
+export * from "./contracts.ts";
+export * from "./render-plan.ts";
 
 import { HEAD_DROP, bodyScaleFor, headScaleFor } from "./compose.ts";
 import type { Gender } from "./catalog.ts";

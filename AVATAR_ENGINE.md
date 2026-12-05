@@ -132,14 +132,10 @@ Prima dei numeri attuali, la versione senza raggruppamento dei clip misurava 46 
 - Salvataggio automatico in `localStorage["evolv.avatar.v1"]` (debounce 250 ms), ripristinato dopo l'idratazione.
 
 ## 10. Portabilità in React Native (piano)
-1. Riusare `src/avatar-engine` così com'è: TypeScript puro, senza DOM.
-2. Scrivere un renderer Skia:
-   - `Skia.Path.MakeFromSVGString(shape.d)`;
-   - `LinearGradient`/`RadialGradient` dai `Paint`;
-   - `Group clip={path}` per ogni `clipRun`;
-   - `Group transform` per i rig, guidati da Reanimated (`useFrameCallback`) con gli stessi canali.
-3. Cache delle `SkPath` per configurazione e LOD basso nelle liste.
-4. Per asset illustrati (manifest): `Image` con atlas PNG/WebP sugli stessi anchor, oppure `Vertices` per le deformazioni mesh.
+Guida completa: **`AVATAR_MOBILE_PORT.md`** (cosa copiare in `evolv-app`, sincronizzazione, mappatura Skia, budget di memoria, piano di test su device).
+1. Il motore è TypeScript puro, senza DOM: lo provano `npm run typecheck:engine` (`tsconfig.engine.json`, solo `lib: ES2022`, nessun tipo DOM o Node) e `tests/avatar-portability.test.ts` (ogni modulo importato ed eseguito con le globali del browser intercettate).
+2. Contratti indipendenti dal renderer in `contracts.ts`, prodotti da funzioni pure in `render-plan.ts`: `vectorPlan()` (paint normalizzati e deduplicati, run di clip, path), `rigMatrices()` (matrici numeriche equivalenti a `rigTransforms()`), `rasterRenderPlan()` (livelli con box, tier, asset risolto, byte decodificati), `AssetResolver`, `AnimationClock`/`clipSampler()`, `createDecodeCache()` (LRU per byte con livelli fissati), `avatarCodec`, `manifestFingerprint()`.
+3. Renderer Skia da scrivere nell'app: `Skia.Path.MakeFromSVGString` per i path, `LinearGradient`/`RadialGradient` dai paint, `Group clip` per run dentro il `Group` del rig, matrici del rig guidate da Reanimated, `Image` + `useImage` per i livelli raster (immagini separate, non atlas). Nessuna parte Skia è stata eseguita in questo repository.
 
 ## 11. Limiti noti
 - Solo vista frontale; nessuna camminata, corsa, allenamento o pose sedute.
