@@ -23,10 +23,13 @@ import {
   SHOES,
   SKIN_TONES,
   TOPS,
+  composeRaster,
   forGender,
   frame,
   fromJSON,
+  masterLook,
   randomize,
+  rasterFrame,
   sanitize,
   switchGender,
   toJSON,
@@ -37,8 +40,29 @@ import {
   type ViewId,
 } from "@/avatar-engine";
 import { AvatarSvg } from "./AvatarSvg";
+import { RasterAvatar } from "./RasterAvatar";
 
 export const STORAGE_KEY = "evolv.avatar.v1";
+const RENDER_KEY = "evolv.avatar.render";
+type RenderMode = "illustrated" | "vector";
+
+const SLOT_LABEL: Partial<Record<Key, string>> = {
+  skin: "skin tone",
+  face: "face shape",
+  ears: "ears",
+  eyes: "eye shape",
+  eyeColor: "eye colour",
+  brows: "brows",
+  nose: "nose",
+  lips: "lips",
+  hair: "hairstyle",
+  hairColor: "hair colour",
+  beard: "facial hair",
+  top: "top",
+  topColor: "top colour",
+  expression: "expression",
+  accessories: "accessories",
+};
 
 type Key = keyof AvatarConfig;
 type Section =
@@ -269,7 +293,19 @@ const CATEGORIES: Category[] = [
 
 /* ─────────────── small building blocks ─────────────── */
 
-function Segmented<T extends string>({ value, onChange, items, label }: { value: T; onChange: (v: T) => void; items: [T, string][]; label: string }) {
+function Segmented<T extends string>({
+  value,
+  onChange,
+  items,
+  label,
+  disabled = [],
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  items: [T, string][];
+  label: string;
+  disabled?: T[];
+}) {
   return (
     <div role="radiogroup" aria-label={label} className="flex rounded-full bg-ink/70 p-1 ring-1 ring-ivory/10 backdrop-blur">
       {items.map(([v, l]) => (
@@ -277,8 +313,10 @@ function Segmented<T extends string>({ value, onChange, items, label }: { value:
           key={v}
           role="radio"
           aria-checked={value === v}
+          disabled={disabled.includes(v)}
+          title={disabled.includes(v) ? "Not illustrated yet" : undefined}
           onClick={() => onChange(v)}
-          className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors duration-300 ${value === v ? "bg-ivory text-ink" : "text-ivory-dim hover:text-ivory"}`}
+          className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-35 ${value === v ? "bg-ivory text-ink" : "text-ivory-dim hover:text-ivory"}`}
         >
           {l}
         </button>
@@ -355,6 +393,7 @@ export function Customizer() {
   const [catId, setCatId] = useState("body");
   const [view, setView] = useState<ViewId>("full");
   const [motion, setMotion] = useState(true);
+  const [render, setRender] = useState<RenderMode>("illustrated");
   const [note, setNote] = useState<{
     tone: "ok" | "warn" | "err";
     text: string;
@@ -376,7 +415,11 @@ export function Customizer() {
   const panelCat = cats.find((c) => c.id === panelId) ?? cat;
   // Thumbnails follow the config one beat later: the big stage updates first, previews re-compose in the background.
   const thumbCfg = useDeferredValue(cfg);
-  const target = frame(view, g);
+  const illustrated = render === "illustrated";
+  // Only bust masters exist: the full-body framing stays vector until the body masters are generated.
+  const stageView: ViewId = illustrated && view === "full" ? "bust" : view;
+  const target = illustrated ? rasterFrame(stageView as "face" | "bust", g) : frame(view, g);
+  const raster = useMemo(() => composeRaster(cfg, DEFAULTS[cfg.gender]), [cfg]);
 
   // Restore the saved avatar after hydration (server always renders the default).
   useEffect(() => {
@@ -387,11 +430,22 @@ export function Customizer() {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from storage after hydration
         if ("config" in r) setCfg(r.config);
       }
+      const rm = localStorage.getItem(RENDER_KEY);
+      if (rm === "vector" || rm === "illustrated") setRender(rm);
     } catch {
       /* storage unavailable (private mode): stay on defaults */
     }
     loaded.current = true;
   }, []);
+
+  useEffect(() => {
+    if (!loaded.current) return;
+    try {
+      localStorage.setItem(RENDER_KEY, render);
+    } catch {
+      /* ignore */
+    }
+  }, [render]);
 
   // Autosave (debounced).
   useEffect(() => {
@@ -409,12 +463,16 @@ export function Customizer() {
   // Camera move between framings. The final viewBox is set at once (one crisp repaint), then a
   // compositor-only CSS transform animates from the previous framing to identity: no per-frame SVG repaint.
   const prevBox = useRef(target);
+  const prevRender = useRef(render);
   useLayoutEffect(() => {
     const cam = camera.current;
     if (!cam || prevBox.current === target) return;
     const from = prevBox.current;
     prevBox.current = target;
-    if (prefersReducedMotion()) return;
+    // Raster and vector framings live in different coordinate spaces: switching renderer is a cut, not a zoom.
+    const switched = prevRender.current !== render;
+    prevRender.current = render;
+    if (switched || prefersReducedMotion()) return;
     const { width: W, height: H } = cam.getBoundingClientRect();
     const [ax, ay, aw, ah] = from.split(" ").map(Number);
     const [bx, by, bw, bh] = target.split(" ").map(Number);
@@ -445,7 +503,7 @@ export function Customizer() {
       tw.kill();
       gsap.set(cam, { clearProps: "transform" });
     };
-  }, [target]);
+  }, [target, render]);
 
   // Soft settle when the look changes.
   const first = useRef(true);
@@ -550,8 +608,9 @@ export function Customizer() {
           />
           <Segmented
             label="Camera"
-            value={view}
+            value={stageView}
             onChange={setView}
+            disabled={illustrated ? ["full"] : []}
             items={[
               ["face", "Face"],
               ["bust", "Bust"],
@@ -564,20 +623,40 @@ export function Customizer() {
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(to_top,rgba(243,238,229,0.05),transparent)]" />
           <div ref={figure} className="absolute inset-0">
             <div ref={camera} className="absolute inset-0 will-change-transform">
-              <AvatarSvg
-                svgRef={stageSvg}
-                config={cfg}
-                viewBox={target}
-                animate={motion && !moving}
-                className="h-full w-full"
-                title={`${g === "m" ? "Male" : "Female"} avatar, ${view} view`}
-                overflowVisible
-              />
+              {illustrated ? (
+                <RasterAvatar
+                  layers={raster.layers}
+                  canvas={raster.canvas}
+                  viewBox={target}
+                  animate={motion && !moving}
+                  className="h-full w-full"
+                  title={`${g === "m" ? "Male" : "Female"} illustrated avatar, ${stageView} view`}
+                  overflowVisible
+                />
+              ) : (
+                <AvatarSvg
+                  svgRef={stageSvg}
+                  config={cfg}
+                  viewBox={target}
+                  animate={motion && !moving}
+                  className="h-full w-full"
+                  title={`${g === "m" ? "Male" : "Female"} avatar, ${view} view`}
+                  overflowVisible
+                />
+              )}
             </div>
           </div>
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <p className="text-[10px] uppercase leading-relaxed tracking-[0.14em] text-mute">2.5D vector prototype · front view only</p>
+          <Segmented
+            label="Renderer"
+            value={render}
+            onChange={setRender}
+            items={[
+              ["illustrated", "Illustrated"],
+              ["vector", "Vector"],
+            ]}
+          />
           <button
             onClick={() => setMotion((m) => !m)}
             aria-pressed={motion}
@@ -585,6 +664,25 @@ export function Customizer() {
           >
             {motion ? "Idle motion on" : "Idle motion off"}
           </button>
+        </div>
+
+        <div className="mt-2 text-[11px] leading-relaxed text-mute" data-testid="render-note">
+          {illustrated ? (
+            raster.missing.length ? (
+              <p>
+                AI-illustrated master · bust only. Not illustrated yet, shown as the master:{" "}
+                <span className="text-ember">{[...new Set(raster.missing.map((m) => SLOT_LABEL[m.key] ?? m.key))].join(", ")}</span>.{" "}
+                <button onClick={() => setCfg((c) => masterLook(c, DEFAULTS[c.gender]))} className="text-ivory-dim underline underline-offset-4 hover:text-ivory">
+                  Use master look
+                </button>{" "}
+                or switch to Vector to preview every option.
+              </p>
+            ) : (
+              <p>AI-illustrated master · bust only · front view. Full body, blink and other options arrive with the next images.</p>
+            )
+          ) : (
+            <p className="uppercase tracking-[0.14em]">2.5D vector prototype · front view only</p>
+          )}
         </div>
 
         <div className="mt-3 grid grid-cols-4 gap-2">

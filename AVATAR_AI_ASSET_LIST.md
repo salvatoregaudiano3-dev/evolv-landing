@@ -57,6 +57,23 @@ Se il risultato sposta il soggetto di più di circa 10 px o cambia il volto, sca
 
 Coordinate in pixel sulla tela 1024 × 1536 (origine in alto a sinistra).
 
+### 2.0 Ancore MISURATE sulle master consegnate (fonte di verità da dicembre 2026)
+Le due master (`Male_Adult_01`, `Female_Adult_01`) hanno il soggetto più in alto e più piccolo della specifica originale. **Non si rigenerano**: il motore è stato riallineato a queste misure (`src/avatar-engine/raster.ts`, `RASTER_MASTERS`). Tutte le varianti devono restare allineate a questi valori (tolleranza ±4 px).
+
+| Ancora | Uomo (misurato) | Donna (misurato) |
+|---|---|---|
+| Asse del volto | x ≈ 522 | x ≈ 524 |
+| Sommità (capelli) sull'asse | y = 203 | y = 158 |
+| Pupille `eyeL` / `eyeR` | (434, 439) / (608, 437) | (442, 502) / (605, 494) |
+| Bocca `mouth` | y ≈ 588 | y ≈ 678 |
+| Mento `chin` | y ≈ 700 | y ≈ 788 |
+| Orecchie `earL` / `earR` | ≈ (333, 535) / (710, 530) | ≈ (328, 565) / (722, 560) |
+| `neck` (incisura giugulare) | ≈ (525, 930) | ≈ (525, 985) |
+| Larghezza soggetto a y = 1000 | x 13–993 (spalle quasi al bordo) | x 54–980 |
+| Altezza testa (sommità–mento) | ≈ 500 px | ≈ 630 px (con capelli raccolti alti) |
+
+La tabella seguente è la **specifica originale**, mantenuta solo come storico: dove differisce, valgono i valori misurati qui sopra.
+
 | Punto / ancora | Uomo | Donna | Uso nel motore |
 |---|---|---|---|
 | Asse centrale | x = 512 | x = 512 | simmetria |
@@ -87,7 +104,7 @@ Si generano **modificando la master** con la parola "face". Va aggiunto: `keep t
 
 | File | {ELEMENTO} = face → {DESCRIZIONE} | Livello | Note di compatibilità |
 |---|---|---|---|
-| `m_bust_face_square.png` | `a square face with strong wide jaw, straight nose, medium lips, straight thick brows, slightly deep-set eyes` | `head` | Mento e collo devono restare a y = 840 / 1010 (±10 px) |
+| `m_bust_face_square.png` | `a square face with strong wide jaw, straight nose, medium lips, straight thick brows, slightly deep-set eyes` | `head` | Mento e collo devono restare dove sono nella master (uomo y ≈ 700 / 930, donna y ≈ 788 / 985), ±4 px |
 | `m_bust_face_angular.png` | `an angular face with high cheekbones, narrow chin, slightly aquiline nose, thinner lips, arched brows` | `head` | idem |
 | `f_bust_face_heart.png` | `a heart-shaped face, soft cheekbones, small straight nose, full lips, soft arched brows` | `head` | idem |
 | `f_bust_face_round.png` | `a round soft face, button nose, full lips, rounded brows, slightly larger eyes` | `head` | idem |
@@ -225,3 +242,29 @@ I piani gratuiti di ChatGPT hanno limiti giornalieri sulle immagini [ipotesi: il
 - **Giunture testa e corpo**: l'innesto al collo è invisibile in figura intera piccola [Probabile]; in una vista intermedia (mezzo busto) potrebbe notarsi e andrà verificato sul campo.
 - **Carnagione**: nella fase 1 c'è un solo tono illustrato. Gli altri toni restano procedurali o con una ricolorazione limitata, finché non generiamo master per 3 gruppi di carnagione (fase 2).
 - **Diritti**: secondo i termini OpenAI l'output generato è utilizzabile anche commercialmente [Probabile: da ricontrollare prima del lancio]. Non bisogna mai chiedere somiglianze con persone reali né marchi di terzi.
+
+## 8. Verifica delle prime due master e correzioni prima delle altre 44 immagini
+
+Esito della verifica (dicembre 2026):
+
+| Voce | Esito |
+|---|---|
+| Risoluzione | 1024 × 1536 RGBA, corretta |
+| Trasparenza | Reale: sfondo alpha 0, soggetto alpha 253–254 (il motore normalizza a 255). Bordi dei capelli puliti. L'alone scuro visibile in chat è colore RGB sotto pixel trasparenti, azzerato in esportazione |
+| Proporzioni | Soggetti più in alto e più piccoli della specifica; il motore è riallineato (§2.0) |
+| Luce | Frontale morbida, quasi simmetrica, leggermente calda; **non** chiave da in alto a sinistra come da specifica. Accettabile: le varianti nascono come modifica della master e la ereditano |
+| Stile | Fotorealistico, coerente con il mockup |
+| Integrazione | Master visibili nel configuratore (modalità "Illustrated", busto e volto); WebP circa 75–80 KB ciascuna |
+
+Correzioni e regole da applicare **prima** di generare le altre 44 immagini:
+1. **Generare prima UNA variante di prova** (consigliata: `m_bust_hair_slick.png`) e farmela verificare. Il rischio principale è che la modifica di ChatGPT ridisegni anche il volto o sposti il soggetto di qualche pixel: in quel caso il livello estratto per differenza non combacia e la variante va rifatta.
+2. Ogni variante deve mantenere **inquadratura, dimensione, posizione e luce identiche** alla master: ancore §2.0, tolleranza ±4 px. Aggiungere al prompt di modifica: `Do not move, resize, re-light or redraw anything else. The face, ears, neck, skin and background must stay pixel-identical.`
+3. **Blink:** servono 2 immagini in più, una per master con gli occhi chiusi (`m_bust_eyes_closed.png`, `f_bust_eyes_closed.png`, {ELEMENTO} = eyelids, "both eyes gently closed, relaxed"). Senza queste immagini la modalità illustrata anima solo il respiro.
+4. **Uomo:** la testa è leggermente inclinata all'indietro (mento alzato). Va bene, ma i preset volto devono mantenere la stessa inclinazione. Non chiedere "straighten the head".
+5. **Donna:** ha qualche ciocca libera sulle tempie. Le acconciature nuove devono sostituirle, non aggiungersi.
+6. **Spalle al bordo** (uomo a 13 px dal margine): felpa e cappuccio verranno tagliati ai lati. È accettabile perché il taglio è uniforme; non chiedere spalle più larghe.
+7. **Top predefinito donna:** la master indossa una t-shirt, mentre il default del configuratore femminile è la canotta. Generare `f_bust_top_tank.png` tra le prime varianti.
+8. **Carnagione:** ricolorare la pelle fotorealistica con una tinta darebbe un risultato finto [Probabile]. Ogni carnagione richiede una nuova master modificata, con il rischio che cambi anche il volto. Per la fase 1 consiglio di restare su 1 carnagione per genere e di valutare dopo la variante di prova.
+9. **Colore occhi:** non generare varianti. Il ricolore dell'iride sulle ancore `eyeL`/`eyeR` è fattibile [Probabile], ma non è ancora implementato.
+10. **Rischio combinazioni** [ipotesi]: capelli lunghi estratti sulla t-shirt, sovrapposti alla felpa con cappuccio, possono mostrare artefatti ai bordi. Da verificare con le prime coppie reali.
+11. Consegnare sempre PNG con trasparenza reale, stesso canvas 1024 × 1536, nomi file come in §4.

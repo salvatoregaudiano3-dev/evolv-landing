@@ -100,6 +100,13 @@ src/components/avatar/
 
 Prima dei numeri attuali, la versione senza raggruppamento dei clip misurava 46 FPS di idle e 15 FPS di camera a CPU 1×.
 
+## 8b. Livelli raster (illustrazioni AI)
+- `src/avatar-engine/raster.ts`: tela 1024 × 1536, ancore **misurate** sulle master, `depicts` (cosa mostra la master), registro `RASTER_PARTS` (parti per opzione, tela intera allineata), `composeRaster(config)` che restituisce i livelli ordinati con `LAYER_ORDER` e **l'elenco delle scelte non ancora illustrate** (mai sostituite in silenzio), `rasterFrame(view, g)` per le inquadrature volto/busto e `masterLook()`.
+- `src/components/avatar/RasterAvatar.tsx`: renderer SVG con `<image>`; anima solo il respiro (le master sono immagini uniche: testa e blink richiedono livelli separati).
+- Configuratore: selettore **Illustrated / Vector** (predefinito Illustrated, salvato in `localStorage["evolv.avatar.render"]`). In modalità illustrata, "Full" è disabilitato finché non esistono le master del corpo. Le miniature restano vettoriali.
+- Asset: `public/avatar/raster/{m,f}/bust_base.webp` (alpha normalizzato, RGB azzerato sotto i pixel trasparenti).
+- Misure (stesso script, modalità Illustrated predefinita): idle 59,7 FPS (CPU 1×) e 59,3 FPS (CPU 4×); camera 60 / 56,1 FPS; cambio tab + camera 55 / 43,5 FPS. Sono misure in Chromium headless, non su iPhone.
+
 ## 9. Configurazione, salvataggio, import/export
 - JSON di esempio: `{"schema":"evolv.avatar","version":1,"avatar":{...}}`.
 - `sanitize()` ripara id sconosciuti, colori non validi e opzioni non compatibili con il genere (es. barba sulla base femminile) e restituisce gli avvisi. Il configuratore li mostra all'import.

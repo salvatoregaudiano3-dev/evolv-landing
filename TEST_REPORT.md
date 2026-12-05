@@ -23,7 +23,12 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 | Build | `npm run build` | ✅ |
 | Prestazioni | `node tests/avatar-perf.mjs <url> [throttle]` | Misure in `AVATAR_ENGINE.md` §8: Chromium headless, **non** iPhone reale |
 
+**Livelli raster (master AI, dicembre 2026):**
+- unit 23/23, con 2 nuovi test: master → livello base, scelte non illustrate riportate, inquadrature nella tela 4:5, ancore ordinate, file WebP 1024 × 1536;
+- interazione 29/29, con 7 nuovi controlli: master predefinita, WebP servito, Full disabilitato, scelta non illustrata segnalata, "Use master look" per uomo e donna, cambio master.
+
 Problemi trovati e corretti in v0.3:
+- "Use master look" non riallineava la morfologia del volto (preset del genere precedente): ora usa i default del genere;
 - id SVG duplicati tra più avatar nella stessa pagina (serializzatore): aggiunto `idPrefix`;
 - pelle del torso disegnata sopra i pantaloni: livello `arms` separato e nuovo ordine dei livelli;
 - proporzioni a 5,9 teste e spalle strette: correzione a circa 7,3 teste e spalle circa 0,25 dell'altezza;

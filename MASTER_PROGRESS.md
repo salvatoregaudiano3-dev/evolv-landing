@@ -37,6 +37,10 @@ _Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pub
 - La waitlist non simula il salvataggio se Supabase non è configurato.
 - `robots: noindex` finché il progetto è pre-lancio.
 
+## v0.3 — livelli raster (dicembre 2026)
+- Master AI uomo e donna integrate nel configuratore (modalità Illustrated, busto e volto). Motore riallineato alle ancore misurate. Verifica e correzioni in `AVATAR_AI_ASSET_LIST.md` §8.
+- Prossimo passo: 1 variante di prova (capelli uomo), poi lo script di estrazione per differenza, poi le altre immagini.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

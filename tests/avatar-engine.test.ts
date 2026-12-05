@@ -185,3 +185,40 @@ test("compose: low LOD keeps every layer but draws far fewer strands", () => {
     compose(c).layers.map((l) => l.id),
   );
 });
+
+test("raster: masters resolve to a base layer and report every non-illustrated choice", async () => {
+  const { composeRaster, masterLook, rasterFrame, RASTER_MASTERS, DEFAULTS } = await import("../src/avatar-engine/index.ts");
+  for (const g of ["m", "f"] as const) {
+    const look = masterLook({ ...DEFAULTS[g === "m" ? "f" : "m"], gender: g, beard: "none" }, DEFAULTS[g]);
+    const r = composeRaster(look, DEFAULTS[g]);
+    assert.equal(r.layers[0].id, "base");
+    assert.equal(r.layers[0].src, RASTER_MASTERS[g].src);
+    assert.deepEqual(r.missing, [], `${g}: master look must be fully illustrated`);
+    const changed = composeRaster({ ...look, hair: g === "m" ? "slick" : "bob", accessories: ["glasses", "watch"] }, DEFAULTS[g]);
+    assert.deepEqual(
+      changed.missing.map((x) => x.key),
+      ["hair", "accessories"],
+    );
+    // framings stay inside the canvas horizontally and keep the 4:5 stage aspect
+    for (const v of ["face", "bust"] as const) {
+      const [x, y, w, h] = rasterFrame(v, g).split(" ").map(Number);
+      assert.ok(x >= 0 && x + w <= 1024 && y >= 0, `${g}/${v} frame inside canvas`);
+      assert.ok(Math.abs(w / h - 0.8) < 0.01);
+    }
+    const a = RASTER_MASTERS[g].anchors;
+    assert.ok(a.top[1] < a.eyeL[1] && a.eyeL[1] < a.mouth[1] && a.mouth[1] < a.chin[1] && a.chin[1] < a.neck[1], "anchors ordered top→neck");
+  }
+});
+
+test("raster: master files exist with the declared canvas size", async () => {
+  const fs = await import("node:fs");
+  const { RASTER_MASTERS } = await import("../src/avatar-engine/index.ts");
+  for (const m of Object.values(RASTER_MASTERS)) {
+    const buf = fs.readFileSync(new URL(`../public${m.src}`, import.meta.url));
+    // VP8X header: canvas width-1 / height-1 as 24-bit LE at bytes 24..29
+    assert.equal(buf.toString("ascii", 12, 16), "VP8X");
+    const w = 1 + buf.readUIntLE(24, 3);
+    const h = 1 + buf.readUIntLE(27, 3);
+    assert.deepEqual([w, h], [m.canvas.w, m.canvas.h]);
+  }
+});
