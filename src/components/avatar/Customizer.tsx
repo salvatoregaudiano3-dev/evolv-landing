@@ -30,6 +30,8 @@ import {
   masterLook,
   randomize,
   rasterFrame,
+  rasterHas,
+  rasterSources,
   sanitize,
   switchGender,
   toJSON,
@@ -360,7 +362,7 @@ function Swatches({ list, value, onChange, label }: { list: Swatch[]; value: str
   );
 }
 
-function Tile({ active, onClick, label, children }: { active: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
+function Tile({ active, onClick, label, children, badge }: { active: boolean; onClick: () => void; label: string; children: React.ReactNode; badge?: boolean }) {
   return (
     <button
       onClick={onClick}
@@ -370,7 +372,14 @@ function Tile({ active, onClick, label, children }: { active: boolean; onClick: 
         active ? "border-ivory/70 bg-ivory/[0.07]" : "border-ivory/[0.07] bg-ivory/[0.02] hover:border-ivory/25"
       }`}
     >
-      <div className="aspect-square w-full overflow-hidden rounded-xl bg-[radial-gradient(70%_70%_at_50%_30%,#2a2a2e,#141416)]">{children}</div>
+      <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[radial-gradient(70%_70%_at_50%_30%,#2a2a2e,#141416)]">
+        {children}
+        {badge && (
+          <span title="Illustrated" className="absolute right-1 top-1 rounded-full bg-ember/90 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-ink">
+            Art
+          </span>
+        )}
+      </div>
       <span className={`w-full truncate px-0.5 text-center text-[11px] font-medium ${active ? "text-ivory" : "text-ivory-dim"}`}>{label}</span>
     </button>
   );
@@ -420,6 +429,16 @@ export function Customizer() {
   const stageView: ViewId = illustrated && view === "full" ? "bust" : view;
   const target = illustrated ? rasterFrame(stageView as "face" | "bust", g) : frame(view, g);
   const raster = useMemo(() => composeRaster(cfg, DEFAULTS[cfg.gender]), [cfg]);
+
+  // Preload the illustrated parts of the current base so an option swap never shows a blank layer.
+  useEffect(() => {
+    if (!illustrated) return;
+    for (const src of rasterSources(g)) {
+      const im = new Image();
+      im.decoding = "async";
+      im.src = src;
+    }
+  }, [illustrated, g]);
 
   // Restore the saved avatar after hydration (server always renders the default).
   useEffect(() => {
@@ -580,7 +599,7 @@ export function Customizer() {
           const onClick = () => (multi ? set("accessories", active ? cfg.accessories.filter((a) => a !== o.id) : [...cfg.accessories, o.id]) : set(s.key, o.id as never));
           const tv = multi ? (o.id === "watch" ? "full" : "bust") : s.view;
           return (
-            <Tile key={o.id} active={active} onClick={onClick} label={o.label}>
+            <Tile key={o.id} active={active} onClick={onClick} label={o.label} badge={illustrated && s.kind !== "multi" && rasterHas(g, s.key, o.id, DEFAULTS[g])}>
               <AvatarSvg config={preview} viewBox={thumbBox(tv, g)} lod="low" className="h-full w-full" />
             </Tile>
           );

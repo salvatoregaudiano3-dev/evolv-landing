@@ -194,7 +194,7 @@ test("raster: masters resolve to a base layer and report every non-illustrated c
     assert.equal(r.layers[0].id, "base");
     assert.equal(r.layers[0].src, RASTER_MASTERS[g].src);
     assert.deepEqual(r.missing, [], `${g}: master look must be fully illustrated`);
-    const changed = composeRaster({ ...look, hair: g === "m" ? "slick" : "bob", accessories: ["glasses", "watch"] }, DEFAULTS[g]);
+    const changed = composeRaster({ ...look, hair: g === "m" ? "buzz" : "bob", accessories: ["glasses", "watch"] }, DEFAULTS[g]);
     assert.deepEqual(
       changed.missing.map((x) => x.key),
       ["hair", "accessories"],
@@ -220,5 +220,17 @@ test("raster: master files exist with the declared canvas size", async () => {
     const w = 1 + buf.readUIntLE(24, 3);
     const h = 1 + buf.readUIntLE(27, 3);
     assert.deepEqual([w, h], [m.canvas.w, m.canvas.h]);
+  }
+});
+
+test("raster: a registered part adds its layer above the base, in LAYER_ORDER", async () => {
+  const { composeRaster, masterLook, DEFAULTS, RASTER_PARTS } = await import("../src/avatar-engine/index.ts");
+  const fs = await import("node:fs");
+  for (const part of RASTER_PARTS) {
+    assert.ok(fs.existsSync(new URL(`../public${part.src}`, import.meta.url)), part.src);
+    const cfg = { ...masterLook(DEFAULTS[part.gender], DEFAULTS[part.gender]), [part.key]: part.value };
+    const r = composeRaster(cfg, DEFAULTS[part.gender]);
+    assert.deepEqual(r.missing, []);
+    assert.deepEqual(r.layers.map((l) => l.id), ["base", part.layer]);
   }
 });

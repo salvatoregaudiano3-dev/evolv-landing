@@ -27,6 +27,8 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 - unit 23/23, con 2 nuovi test: master → livello base, scelte non illustrate riportate, inquadrature nella tela 4:5, ancore ordinate, file WebP 1024 × 1536;
 - interazione 29/29, con 7 nuovi controlli: master predefinita, WebP servito, Full disabilitato, scelta non illustrata segnalata, "Use master look" per uomo e donna, cambio master.
 
+**Prima parte illustrata (capelli "slick" uomo):** unit 24/24, interazione 33/33 (livello `hairFront` aggiunto e servito, nessuna nota di fallback, badge "Art" nella griglia, ritorno al buzz segnalato), visual OK. Cambio acconciatura → frame dipinto: 19–32 ms a CPU 1×, 44–68 ms a CPU 4× (Chromium headless, non iPhone).
+
 Problemi trovati e corretti in v0.3:
 - "Use master look" non riallineava la morfologia del volto (preset del genere precedente): ora usa i default del genere;
 - id SVG duplicati tra più avatar nella stessa pagina (serializzatore): aggiunto `idPrefix`;

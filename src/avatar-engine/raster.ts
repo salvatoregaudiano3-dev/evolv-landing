@@ -69,8 +69,15 @@ export const RASTER_MASTERS: Record<Gender, RasterMaster> = {
   },
 };
 
-/** Part images registered so far. Empty until the 44 variant images are generated. */
-export const RASTER_PARTS: RasterPart[] = [];
+/**
+ * Part images registered so far. Each is extracted from a ChatGPT variant with
+ * scripts/avatar/extract_layer.py (registered on the master, then masked), so it sits on the master canvas.
+ * A hair part must cover the master's own hair (the master's crop stays underneath).
+ */
+export const RASTER_PARTS: RasterPart[] = [{ gender: "m", key: "hair", value: "slick", layer: "hairFront", src: "/avatar/raster/m/hair_slick.webp" }];
+
+/** Image URLs worth preloading for a gender, so switching option is instant. */
+export const rasterSources = (g: Gender): string[] => [RASTER_MASTERS[g].src, ...RASTER_PARTS.filter((p) => p.gender === g).map((p) => p.src)];
 
 /** Config keys a bust image can show. Bottom, shoes and the wrist watch are below the frame. */
 const BUST_KEYS: (keyof AvatarConfig)[] = ["skin", "face", "ears", "eyes", "eyeColor", "brows", "nose", "lips", "hair", "hairColor", "beard", "top", "topColor", "expression"];

@@ -268,3 +268,21 @@ Correzioni e regole da applicare **prima** di generare le altre 44 immagini:
 9. **Colore occhi:** non generare varianti. Il ricolore dell'iride sulle ancore `eyeL`/`eyeR` è fattibile [Probabile], ma non è ancora implementato.
 10. **Rischio combinazioni** [ipotesi]: capelli lunghi estratti sulla t-shirt, sovrapposti alla felpa con cappuccio, possono mostrare artefatti ai bordi. Da verificare con le prime coppie reali.
 11. Consegnare sempre PNG con trasparenza reale, stesso canvas 1024 × 1536, nomi file come in §4.
+
+## 9. Test della prima variante (`m_bust_hair_slick.png`, dicembre 2026)
+
+| Verifica | Esito |
+|---|---|
+| Allineamento del volto | **Non rispettato**: ChatGPT ha ridisegnato tutto il volto (sopracciglia, mascella, labbra diverse), lo ha ingrandito di circa 1,12× e alzato di circa 45 px (pupille a y ≈ 392 contro 439). La differenza semplice con la master seleziona il 58% del volto: inutilizzabile così com'è |
+| Corpo e t-shirt | Quasi identici (differenza media 2,6/255), spalle leggermente più larghe |
+| Trasparenza | Reale, come per le master |
+| Recupero | `scripts/avatar/extract_layer.py`: allinea la variante sulla master (scala 0,891, residuo sul volto 11,6), poi tiene solo i capelli sopra le sopracciglia, scendendo fino alle orecchie ai lati con una sfumatura. Il volto della master resta intatto |
+| Giunture | Nessuno spigolo visibile su fondo scuro e chiaro dopo la correzione delle tempie. Sotto la nuova acconciatura resta il taglio corto della master, che sui lati appare come una sfumatura |
+| Motore | Livello `hairFront` registrato in `RASTER_PARTS`, cambio in tempo reale con precaricamento (misurato da click a frame dipinto: 19–32 ms a CPU 1×, 44–68 ms a CPU 4×, Chromium headless) |
+
+Conseguenze per le prossime immagini:
+- **Capelli e copricapi:** procedere. Lo script compensa la deriva del volto, perché si tiene solo la parte sopra le sopracciglia. Ogni acconciatura deve **coprire** il taglio della master (crop): acconciature più corte o una rasatura totale non si possono ottenere per sovrapposizione.
+- **Colore capelli:** ogni immagine ha un colore fisso. In modalità illustrata i colori diversi da quello dell'immagine vengono segnalati come non illustrati.
+- **Barba e volti** [Probabile]: qui la deriva è un problema. Una barba presa da un volto ridisegnato non combacia con la mascella della master. Prima di generarle tutte, fare **una** barba di prova (`m_bust_beard_short.png`). Nel prompt aggiungere: `Use the selection/brush tool on the lower face only; keep the jaw contour unchanged`.
+- **Top** [ipotesi]: il busto cambia poco, ma l'allineamento andrà fatto su collo e spalle, non sul volto. Serve una variante di prova (`m_bust_top_hoodie.png`).
+- **Consiglio pratico:** nell'app ChatGPT usare lo strumento di **selezione** dell'immagine, evidenziando solo i capelli, invece di una modifica a prompt dell'intera immagine. Riduce la deriva del volto [Probabile].
