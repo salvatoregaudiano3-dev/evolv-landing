@@ -1,6 +1,6 @@
 "use client";
 
-import { RASTER_DECODED_BYTES } from "@/avatar-engine";
+import { rasterDecodedBytes } from "@/avatar-engine";
 
 /**
  * Bounded cache of decoded raster layers (browser only).
@@ -10,7 +10,7 @@ import { RASTER_DECODED_BYTES } from "@/avatar-engine";
  *   element only releases our reference: the browser frees the bitmap when nothing else draws it.
  * - `prefetch(src)`: network only (HTTP cache, ~100 KB), no decoded bitmap.
  *
- * Budget: 6 × ~6.3 MB (1024 × 1536 RGBA) ≈ 38 MB at most for warm layers, plus what the stage itself draws.
+ * Budget: at most 6 warm images; worst case 6 × 6.3 MB (full-canvas masters), cropped parts 0.25–3.4 MB each.
  */
 export const MAX_DECODED = 6;
 
@@ -56,4 +56,4 @@ export function whenIdle(fn: () => void): () => void {
 }
 
 /** For diagnostics / tests: what the cache currently holds. */
-export const cacheStats = () => ({ decoded: [...decoded.keys()], prefetched: prefetched.size, approxDecodedMB: +((decoded.size * RASTER_DECODED_BYTES) / 1048576).toFixed(1) });
+export const cacheStats = () => ({ decoded: [...decoded.keys()], prefetched: prefetched.size, approxDecodedMB: +([...decoded.keys()].reduce((a, s) => a + rasterDecodedBytes(s), 0) / 1048576).toFixed(1) });
