@@ -91,10 +91,36 @@ export const RASTER_PARTS: RasterPart[] = [
   { gender: "m", key: "beard", value: "short", layer: "beard", src: "/avatar/raster/m/beard_short.webp" },
   { gender: "m", key: "top", value: "hoodie", layer: "top", src: "/avatar/raster/m/top_hoodie.webp" },
   { gender: "m", key: "top", value: "tank", layer: "top", src: "/avatar/raster/m/top_tank.webp", base: "/avatar/raster/m/bust_base_tank.webp" },
+  { gender: "f", key: "top", value: "tank", layer: "top", src: "/avatar/raster/f/top_tank.webp", base: "/avatar/raster/f/bust_base_tank.webp" },
 ];
 
-/** Image URLs worth preloading for a gender, so switching option is instant. */
+/** Every image URL of a gender (master + parts + replacement bases). Used by tests and the build manifest. */
 export const rasterSources = (g: Gender): string[] => [RASTER_MASTERS[g].src, ...RASTER_PARTS.filter((p) => p.gender === g).flatMap((p) => (p.base ? [p.src, p.base] : [p.src]))];
+
+/** Image URLs one option needs on top of the current look (its layer, and its base when it swaps it). */
+export const rasterOptionSources = (g: Gender, key: keyof AvatarConfig, value: string): string[] => {
+  const p = RASTER_PARTS.find((q) => q.gender === g && q.key === key && q.value === value);
+  return p ? (p.base ? [p.src, p.base] : [p.src]) : [];
+};
+
+/** Approximate decoded size of one raster layer (RGBA, full canvas): what an image costs in memory once drawn. */
+export const RASTER_DECODED_BYTES = C.w * C.h * 4;
+
+/**
+ * Loading plan, most urgent first. Nothing is preloaded wholesale:
+ * - `now`: the layers on screen (decode before swapping them in, so the stage never shows a blank layer);
+ * - `soon`: the illustrated options of the category being browsed (network prefetch only: ~100 KB each, no
+ *   decoded bitmap until the user shows intent on a tile).
+ */
+export function rasterPlan(c: AvatarConfig, reference: AvatarConfig, browsing?: keyof AvatarConfig): { now: string[]; soon: string[] } {
+  const now = composeRaster(c, reference).layers.map((l) => l.src);
+  const soon = browsing
+    ? RASTER_PARTS.filter((p) => p.gender === c.gender && p.key === browsing)
+        .flatMap((p) => (p.base ? [p.src, p.base] : [p.src]))
+        .filter((s) => !now.includes(s))
+    : [];
+  return { now, soon: [...new Set(soon)] };
+}
 
 /** Config keys a bust image can show. Bottom, shoes and the wrist watch are below the frame. */
 const BUST_KEYS: (keyof AvatarConfig)[] = ["skin", "face", "ears", "eyes", "eyeColor", "brows", "nose", "lips", "hair", "hairColor", "beard", "top", "topColor", "expression"];

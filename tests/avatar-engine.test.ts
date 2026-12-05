@@ -267,3 +267,34 @@ test("raster pipeline: masters.json anchors = engine anchors, parts.json outputs
   }
   for (const p of parts) assert.ok(fs.existsSync(new URL(`../${p.variant}`, import.meta.url)), p.variant);
 });
+
+test("raster: female tank swaps in the reduced female base; tee keeps the full master", async () => {
+  const { composeRaster, masterLook, DEFAULTS } = await import("../src/avatar-engine/index.ts");
+  for (const top of ["tee", "tank"]) {
+    const r = composeRaster({ ...masterLook(DEFAULTS.f, DEFAULTS.f), top }, DEFAULTS.f);
+    assert.deepEqual(r.missing, [], top);
+    assert.deepEqual(r.layers.map((l) => l.id), top === "tank" ? ["base", "top"] : ["base"]);
+    assert.equal(r.layers[0].src, top === "tank" ? "/avatar/raster/f/bust_base_tank.webp" : "/avatar/raster/f/bust_base.webp");
+    if (top === "tank") assert.equal(r.layers[1].src, "/avatar/raster/f/top_tank.webp");
+  }
+});
+
+test("raster loading plan: on-screen layers first, browsed category prefetched, nothing preloaded wholesale", async () => {
+  const { rasterPlan, rasterOptionSources, rasterSources, masterLook, DEFAULTS, RASTER_DECODED_BYTES } = await import("../src/avatar-engine/index.ts");
+  const look = masterLook(DEFAULTS.m, DEFAULTS.m);
+  // not browsing an illustrated category: only what is on screen
+  assert.deepEqual(rasterPlan(look, DEFAULTS.m), { now: ["/avatar/raster/m/bust_base.webp"], soon: [] });
+  assert.deepEqual(rasterPlan(look, DEFAULTS.m, "build").soon, []);
+  // browsing tops: the two illustrated tops (and the tank's base), never the hair/beard parts
+  const tops = rasterPlan(look, DEFAULTS.m, "top");
+  assert.deepEqual(tops.soon.sort(), ["/avatar/raster/m/bust_base_tank.webp", "/avatar/raster/m/top_hoodie.webp", "/avatar/raster/m/top_tank.webp"]);
+  // what is already on screen is not prefetched again
+  const onTank = rasterPlan({ ...look, top: "tank" }, DEFAULTS.m, "top");
+  assert.deepEqual(onTank.now, ["/avatar/raster/m/bust_base_tank.webp", "/avatar/raster/m/top_tank.webp"]);
+  assert.deepEqual(onTank.soon, ["/avatar/raster/m/top_hoodie.webp"]);
+  assert.ok(tops.soon.length < rasterSources("m").length);
+  // per-option sources (decoded on tile intent)
+  assert.deepEqual(rasterOptionSources("f", "top", "tank"), ["/avatar/raster/f/top_tank.webp", "/avatar/raster/f/bust_base_tank.webp"]);
+  assert.deepEqual(rasterOptionSources("f", "top", "hoodie"), []);
+  assert.equal(RASTER_DECODED_BYTES, 1024 * 1536 * 4);
+});

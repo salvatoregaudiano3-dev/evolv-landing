@@ -23,5 +23,19 @@
     "variant": "art/avatar/variants/m_bust_top_tank.webp",
     "out": "public/avatar/raster/m/top_tank.webp",
     "baseOut": "public/avatar/raster/m/bust_base_tank.webp"
+  },
+  {
+    "gender": "f",
+    "part": "top-reveal",
+    "variant": "art/avatar/variants/f_bust_top_tank.webp",
+    "out": "public/avatar/raster/f/top_tank.webp",
+    "baseOut": "public/avatar/raster/f/bust_base_tank.webp",
+    "opts": {
+      "neckDy": 80,
+      "neckScale": [
+        0.96,
+        1.08
+      ]
+    }
   }
 ]

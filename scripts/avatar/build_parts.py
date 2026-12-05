@@ -45,7 +45,7 @@ def main():
             continue
         g = p["gender"]
         master = X.load(masters[g]["master"])
-        layer, rep = X.extract(p["part"], master, X.load(p["variant"]), masters[g]["anchors"], p.get("baseOut"), p.get("hairLum", 80))
+        layer, rep = X.extract(p["part"], master, X.load(p["variant"]), masters[g]["anchors"], p.get("baseOut"), p.get("hairLum", 80), p.get("opts"))
         os.makedirs(os.path.dirname(p["out"]), exist_ok=True)
         layer.save(p["out"], "WEBP", quality=88, method=6)
         rep = {"variant": p["variant"], **rep}

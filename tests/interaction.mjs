@@ -20,30 +20,53 @@ const b = await chromium.launch();
   const drawing = () => stage.evaluate((s) => [...s.querySelectorAll("path")].map((x) => x.getAttribute("d")).join("").length + ":" + s.querySelectorAll("path").length);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
+  const layersNow = () => stage.locator("image").evaluateAll((ims) => ims.map((i) => i.dataset.layer).join(","));
+  // the stage swaps layers once they are decoded (off the main thread): wait for the expected set, then read it
+  const settled = async (want, baseEnd = "/bust_base.webp") => {
+    await p
+      .waitForFunction(
+        ([want, baseEnd]) => {
+          const ims = [...document.querySelectorAll('[data-testid="avatar-studio"] .card svg image')];
+          return ims.map((i) => i.dataset.layer).join(",") === want && (ims[0]?.getAttribute("href") ?? "").endsWith(baseEnd);
+        },
+        [want, baseEnd],
+        { timeout: 5000 },
+      )
+      .catch(() => {});
+    return layersNow();
+  };
   // illustrated (raster) mode is the default
   check("default stage renders the illustrated master", (await stage.getAttribute("data-render")) === "raster" && (await stage.locator('image[data-layer="base"]').getAttribute("href")).includes("/avatar/raster/m/bust_base.webp"));
+  // loading policy: before any interaction only the layers on screen are fetched (no wholesale preload)
+  check(
+    "only the on-screen layers are fetched at load",
+    await p.evaluate(() => {
+      const r = performance.getEntriesByType("resource").filter((e) => e.name.includes("/avatar/raster/"));
+      return r.length === 1 && r[0].name.endsWith("/m/bust_base.webp");
+    }),
+  );
   check("illustrated master image loads", await stage.locator("image").first().evaluate((im) => fetch(im.getAttribute("href")).then((r) => r.ok && r.headers.get("content-type") === "image/webp")));
   check("full-body framing disabled while only bust masters exist", await p.getByRole("radio", { name: "Full", exact: true }).isDisabled());
   await p.getByRole("tab", { name: "Hair" }).click();
   await p.getByRole("button", { name: "Slick back" }).click();
+  await settled("base,hairFront");
   check("illustrated hairstyle adds its own image layer", (await stage.locator('image[data-layer="hairFront"]').getAttribute("href")).includes("/raster/m/hair_slick.webp"));
   check("illustrated hairstyle needs no fallback note", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("hairstyle"));
   check("hair layer image is served", await stage.locator('image[data-layer="hairFront"]').evaluate((im) => fetch(im.getAttribute("href")).then((r) => r.ok)));
   check("illustrated options are marked in the grid", (await studio.getByTitle("Illustrated").count()) >= 2);
   // the four hair × beard combinations
-  const layersNow = () => stage.locator("image").evaluateAll((ims) => ims.map((i) => i.dataset.layer).join(","));
   await p.getByRole("tab", { name: "Beard" }).click();
   await p.getByRole("button", { name: "Short boxed" }).click();
-  check("slick + short beard: base, beard, hair in order", (await layersNow()) === "base,beard,hairFront");
+  check("slick + short beard: base, beard, hair in order", (await settled("base,beard,hairFront")) === "base,beard,hairFront");
   await p.getByRole("tab", { name: "Hair" }).click();
   await p.getByRole("button", { name: "Textured crop" }).click();
-  check("crop + short beard", (await layersNow()) === "base,beard");
+  check("crop + short beard", (await settled("base,beard")) === "base,beard");
   await p.getByRole("tab", { name: "Beard" }).click();
   await p.getByRole("button", { name: "Stubble" }).click();
-  check("crop + master stubble (no extra layer)", (await layersNow()) === "base");
+  check("crop + master stubble (no extra layer)", (await settled("base")) === "base");
   await p.getByRole("tab", { name: "Hair" }).click();
   await p.getByRole("button", { name: "Slick back" }).click();
-  check("slick + master stubble", (await layersNow()) === "base,hairFront");
+  check("slick + master stubble", (await settled("base,hairFront")) === "base,hairFront");
   // the 8 hair × beard × top combinations through the UI
   const pick = async (tab, name) => {
     await p.getByRole("tab", { name: tab }).click();
@@ -57,9 +80,12 @@ const b = await chromium.launch();
         await pick("Beard", beard);
         await pick("Top", top);
         const want = ["base", t, bd, h].filter(Boolean).join(",");
-        const got = await layersNow();
+        const got = await settled(want, top === "Training tank" ? "/bust_base_tank.webp" : "/bust_base.webp");
         const base = await stage.locator('image[data-layer="base"]').getAttribute("href");
-        if (got !== want || base.endsWith("bust_base_tank.webp") !== (top === "Training tank")) (combosOk = false), console.log("  combo mismatch", hair, beard, top, got, base);
+        if (got !== want || base.endsWith("bust_base_tank.webp") !== (top === "Training tank")) {
+          combosOk = false;
+          console.log("  combo mismatch", hair, beard, top, got, base);
+        }
       }
   check("12 hair × beard × top combinations compose in z-order (tank swaps the base)", combosOk);
   check("tank layer and reduced base are served", await p.evaluate(() => Promise.all(["/avatar/raster/m/top_tank.webp", "/avatar/raster/m/bust_base_tank.webp"].map((u) => fetch(u).then((r) => r.ok))).then((a) => a.every(Boolean))));
@@ -68,11 +94,16 @@ const b = await chromium.launch();
   await pick("Hair", "Slick back");
   check("beard layer image is served", await p.evaluate(() => fetch("/avatar/raster/m/beard_short.webp").then((r) => r.ok)));
   await p.getByRole("button", { name: "Buzz cut" }).click();
+  await settled("base");
   check("non-illustrated choice is reported, not hidden", ((await studio.getByTestId("render-note").textContent()) ?? "").includes("hairstyle") && (await stage.locator('image[data-layer="hairFront"]').count()) === 0);
   await p.getByRole("button", { name: "Use master look" }).click();
   check("'Use master look' aligns the config with the master", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated yet"));
   await p.getByRole("radio", { name: "Female", exact: true }).click();
   check("female master swaps in", (await stage.locator('image[data-layer="base"]').getAttribute("href")).includes("/raster/f/"));
+  await pick("Top", "Training tank");
+  check("female tank: top layer + reduced female base", (await settled("base,top", "/f/bust_base_tank.webp")) === "base,top" && (await stage.locator('image[data-layer="top"]').getAttribute("href")).endsWith("/f/top_tank.webp"));
+  await pick("Top", "Performance tee");
+  check("female tee: back to the full master", (await settled("base", "/f/bust_base.webp")) === "base");
   await p.getByRole("button", { name: "Use master look" }).click();
   check("female master look leaves nothing unillustrated", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated yet"));
   await p.getByRole("radio", { name: "Male", exact: true }).click();

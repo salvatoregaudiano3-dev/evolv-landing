@@ -345,8 +345,8 @@ Per i prossimi capi (canotta, maniche lunghe):
 | `art/avatar/masters/{m,f}_bust_master.webp` | Master originali, WebP lossless (pixel visibili identici al PNG) |
 | `art/avatar/variants/*.webp` | Varianti ChatGPT originali, lossless |
 | `scripts/avatar/masters.json` | Ancore delle master. Un test verifica che coincidano con `RASTER_MASTERS` del motore |
-| `scripts/avatar/parts.json` | Una riga per parte: genere, tipo (`hair`, `beard`, `top`, `top-reveal`), variante, output. Opzionali `baseOut` e `hairLum` (soglia per i capelli chiari) |
-| `scripts/avatar/build_parts.py` | Ricostruisce basi e livelli da zero, con un report JSON per parte (circa 6 minuti per le 4 parti attuali) |
+| `scripts/avatar/parts.json` | Una riga per parte: genere, tipo (`hair`, `beard`, `top`, `top-reveal`), variante, output. Opzionali `baseOut`, `hairLum` (soglia per i capelli chiari) e `opts` (vedi §14) |
+| `scripts/avatar/build_parts.py` | Ricostruisce basi e livelli da zero, con un report JSON per parte (circa 6–7 minuti per le 5 parti attuali) |
 | `scripts/avatar/extract_layer.py` | Estrazione per singola parte, `--gender m\|f` |
 
 Per aggiungere un asset femminile:
@@ -359,3 +359,26 @@ Per aggiungere un asset femminile:
 [Probabile] Le ancore femminili sono già nel manifest. Le soglie, però, sono tarate solo su asset maschili. Per capelli chiari, raccolti alti o lunghi sulle spalle servirà una verifica sulla prima variante reale:
 - `hairLum` va regolato per i capelli chiari;
 - i capelli lunghi che coprono le spalle sono una parte `hairBack`/`hairFront` non ancora gestita.
+
+## 14. Prima parte femminile: top sportivo (`f_bust_top_tank.png`, dicembre 2026)
+
+Stessa pipeline `top-reveal` della canotta maschile. Acconciatura, volto e orecchini della variante sono ignorati: testa e collo sopra la giunzione vengono dalla master.
+
+| Verifica | Esito |
+|---|---|
+| Proporzioni | La variante non è inquadrata come la master: soggetto più grande, collo più corto, spalle più alte. Con i limiti di ricerca tarati sull'uomo (scala 0,98–1,02, spostamento ±40 px) l'allineamento si fermava al bordo (spostamento +44 px, sovrapposizione del collo 0,83) e restavano due rigonfiamenti ai lati del collo. Con `opts` per parte (`neckScale` 0,96–1,08, `neckDy` 80): scala 1,09, spostamento (−10, +72) px, sovrapposizione 0,91. Il busto risulta circa il 9 % più largo della master |
+| Ancore del collo | Le ancore femminili di `masters.json` funzionano senza modifiche; cambia solo il raggio di ricerca |
+| Carnagione | Correzione per lato sul collo della master: guadagno circa 0,91 a sinistra e 0,99 a destra |
+| Giunture | Giunzione a y = 925, sfumata su 36 px. La linea orizzontale che si vede alla base del collo è la clavicola **disegnata così nella variante** (verificato sull'immagine allineata, prima di ogni maschera): la pipeline non la crea e non la ritocca |
+| Ciocche sciolte | La variante ha ciocche che scendono sulle spalle: ora vengono scartate (si tiene solo il corpo connesso al petto, dopo un'apertura che taglia i fili sottili) |
+| Base ridotta | Correzioni nate qui e valide anche per l'uomo: il collo è preso come tratto continuo dal centro (prima un riflesso della t-shirt a sinistra lasciava un trattino grigio) e include il bordo antialias della master senza il colletto (prima restava un contorno frastagliato) |
+| Uomo, dopo le modifiche | Canotta maschile rigenerata: stessa registrazione (scala 0,97, IoU 0,88), differenze solo sul bordo del collo, più pulito. Capelli, barba e felpa non cambiano |
+
+Opzioni per parte (`opts` in `parts.json`, `--opts` in `extract_layer.py`):
+- `neckDy`: raggio di ricerca verticale sul collo (predefinito 40 px);
+- `neckScale`: intervallo di scala (predefinito 0,98–1,02);
+- `seam` / `band`: altezza della giunzione sopra l'ancora del collo e larghezza della sfumatura (predefinito 60 / 36);
+- `neckEdge`: sfumatura dei lati del collo verso un collo più largo. Provata qui, peggiorava (doppio contorno): non usata.
+
+Indicazione per le prossime varianti femminili [Probabile]: chiedere a ChatGPT la **stessa inquadratura della master** (testa alla stessa altezza, spalle allo stesso livello). Con lo stesso scarto di oggi la pipeline si adatta, ma il busto cambia corporatura a ogni capo.
+

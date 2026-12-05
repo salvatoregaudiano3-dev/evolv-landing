@@ -40,6 +40,25 @@ Misure in Chromium headless con emulazione iPhone 15, non su iPhone:
 - solo camera 55–60 FPS;
 - cambio tab + camera a CPU 4×: 33–43 FPS su 4 esecuzioni, con un frame isolato da circa 400 ms in 2 esecuzioni su 4. Causa non isolata [ipotesi: decodifica di un'immagine o miniature vettoriali del pannello].
 
+**Top sportivo femminile + caricamento a priorità:** unit 27/27 (canotta femminile con base ridotta, piano di caricamento), interazione 44/44 (solo i livelli a schermo scaricati all'apertura, canotta e t-shirt femminili dall'interfaccia, attesa della decodifica prima dello swap), visual OK.
+Prestazioni con `tests/avatar-raster-perf.mjs`: Chromium headless, emulazione iPhone 15, CPU 4×, 3 esecuzioni per versione, stessa sessione scriptata (non iPhone reale):
+
+| Misura | Prima (precarica tutto) | Dopo |
+|---|---|---|
+| Immagini raster all'apertura | 6 (387 KB) | 1 (75 KB) |
+| Fotogrammi > 50 ms nella sessione | 43–59 | 27–42 |
+| Fotogrammi > 100 ms | 13–20 | 8–10 |
+| Fotogramma peggiore | 433–517 ms | 183–283 ms |
+| Memoria del renderer (RSS) dopo l'apertura | 209–213 MB | 198–203 MB |
+| Memoria del renderer (RSS) a fine sessione | 379–445 MB | 383–391 MB |
+| Tocco → nuovo livello dipinto | 118–396 ms | 141–383 ms |
+| Prima canotta femminile | 118 ms (già decodificata) | 207–251 ms |
+
+Lettura onesta:
+- la memoria a fine sessione **non** scende: la sessione visita tutte le parti e il browser tiene le bitmap che ha disegnato; il guadagno reale è all'apertura e in rete;
+- la prima apertura di un'opzione mai vista costa circa 100 ms in più a CPU 4× (decodifica su richiesta invece che anticipata), ma lo stage non mostra mai un livello vuoto;
+- i fotogrammi lenti venivano dalle miniature vettoriali (trace: ricalcolo stili fino a 150 ms, paint fino a 123 ms, composizione fino a 46 ms), non dalla decodifica delle immagini (thread secondari, massimo 90 ms). `content-visibility: auto` sui riquadri li riduce; il fotogramma peggiore resta sopra i 150 ms in tutte le esecuzioni.
+
 Problemi trovati e corretti in v0.3:
 - "Use master look" non riallineava la morfologia del volto (preset del genere precedente): ora usa i default del genere;
 - id SVG duplicati tra più avatar nella stessa pagina (serializzatore): aggiunto `idPrefix`;

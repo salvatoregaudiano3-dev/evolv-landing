@@ -31,7 +31,8 @@ import {
   randomize,
   rasterFrame,
   rasterHas,
-  rasterSources,
+  rasterOptionSources,
+  rasterPlan,
   sanitize,
   switchGender,
   toJSON,
@@ -43,6 +44,7 @@ import {
 } from "@/avatar-engine";
 import { AvatarSvg } from "./AvatarSvg";
 import { RasterAvatar } from "./RasterAvatar";
+import { decode, prefetch, whenIdle } from "./rasterCache";
 
 export const STORAGE_KEY = "evolv.avatar.v1";
 const RENDER_KEY = "evolv.avatar.render";
@@ -362,13 +364,17 @@ function Swatches({ list, value, onChange, label }: { list: Swatch[]; value: str
   );
 }
 
-function Tile({ active, onClick, label, children, badge }: { active: boolean; onClick: () => void; label: string; children: React.ReactNode; badge?: boolean }) {
+function Tile({ active, onClick, label, children, badge, onIntent }: { active: boolean; onClick: () => void; label: string; children: React.ReactNode; badge?: boolean; onIntent?: () => void }) {
   return (
     <button
       onClick={onClick}
+      onPointerEnter={onIntent}
+      onPointerDown={onIntent}
+      onFocus={onIntent}
       aria-pressed={active}
       aria-label={label}
-      className={`group flex w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-2xl border p-1.5 transition-all duration-300 active:scale-95 md:w-[92px] ${
+      // tiles scrolled out of their row skip style, layout and paint (rows hold many live vector thumbnails)
+      className={`group flex w-[84px] shrink-0 flex-col [contain-intrinsic-size:84px_112px] [content-visibility:auto] md:[contain-intrinsic-size:92px_120px] items-center gap-1.5 rounded-2xl border p-1.5 transition-all duration-300 active:scale-95 md:w-[92px] ${
         active ? "border-ivory/70 bg-ivory/[0.07]" : "border-ivory/[0.07] bg-ivory/[0.02] hover:border-ivory/25"
       }`}
     >
@@ -429,16 +435,28 @@ export function Customizer() {
   const stageView: ViewId = illustrated && view === "full" ? "bust" : view;
   const target = illustrated ? rasterFrame(stageView as "face" | "bust", g) : frame(view, g);
   const raster = useMemo(() => composeRaster(cfg, DEFAULTS[cfg.gender]), [cfg]);
-
-  // Preload the illustrated parts of the current base so an option swap never shows a blank layer.
+  // The stage keeps showing the previous layers until the new ones are decoded (off the main thread), so a
+  // swap never paints a blank layer and never decodes a 1024×1536 bitmap inside a frame.
+  const [shown, setShown] = useState({ g, raster });
   useEffect(() => {
     if (!illustrated) return;
-    for (const src of rasterSources(g)) {
-      const im = new Image();
-      im.decoding = "async";
-      im.src = src;
-    }
-  }, [illustrated, g]);
+    let live = true;
+    Promise.all(raster.layers.map((l) => decode(l.src))).then(() => live && setShown({ g, raster }));
+    return () => {
+      live = false;
+    };
+  }, [illustrated, raster, g]);
+  // a gender switch (or a stale state after Vector mode) never shows the other base: draw the new one directly
+  const stageRaster = shown.g === g ? shown.raster : raster;
+  // Prefetch (network only) the illustrated options of the category being browsed, once the main thread is idle.
+  // Nothing else is preloaded: other categories load when opened, decoding starts on tile intent.
+  const browsing = useMemo(() => panelCat.sections(g).flatMap((s) => (s.kind === "options" ? [s.key] : [])), [panelCat, g]);
+  useEffect(() => {
+    if (!illustrated) return;
+    return whenIdle(() => {
+      for (const k of browsing) for (const src of rasterPlan(cfg, DEFAULTS[cfg.gender], k).soon) prefetch(src);
+    });
+  }, [illustrated, browsing, cfg]);
 
   // Restore the saved avatar after hydration (server always renders the default).
   useEffect(() => {
@@ -599,7 +617,14 @@ export function Customizer() {
           const onClick = () => (multi ? set("accessories", active ? cfg.accessories.filter((a) => a !== o.id) : [...cfg.accessories, o.id]) : set(s.key, o.id as never));
           const tv = multi ? (o.id === "watch" ? "full" : "bust") : s.view;
           return (
-            <Tile key={o.id} active={active} onClick={onClick} label={o.label} badge={illustrated && s.kind !== "multi" && rasterHas(g, s.key, o.id, DEFAULTS[g])}>
+            <Tile
+              key={o.id}
+              active={active}
+              onClick={onClick}
+              label={o.label}
+              badge={illustrated && s.kind !== "multi" && rasterHas(g, s.key, o.id, DEFAULTS[g])}
+              onIntent={illustrated && !multi ? () => rasterOptionSources(g, s.key, o.id).forEach((src) => void decode(src)) : undefined}
+            >
               <AvatarSvg config={preview} viewBox={thumbBox(tv, g)} lod="low" className="h-full w-full" />
             </Tile>
           );
@@ -644,8 +669,8 @@ export function Customizer() {
             <div ref={camera} className="absolute inset-0 will-change-transform">
               {illustrated ? (
                 <RasterAvatar
-                  layers={raster.layers}
-                  canvas={raster.canvas}
+                  layers={stageRaster.layers}
+                  canvas={stageRaster.canvas}
                   viewBox={target}
                   animate={motion && !moving}
                   className="h-full w-full"
