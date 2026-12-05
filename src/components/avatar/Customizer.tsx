@@ -113,6 +113,13 @@ type Category = {
   sections: (g: Gender) => Section[];
   only?: Gender;
 };
+/** What an options panel is drawn from: the live state for the current base, a frozen copy for the other. */
+type PanelState = {
+  g: Gender;
+  cfg: AvatarConfig;
+  look: AvatarConfig;
+  thumbCfg: AvatarConfig;
+};
 
 const CATEGORIES: Category[] = [
   {
@@ -625,24 +632,25 @@ export function Customizer() {
   // Public studio: only the illustrated options that really work (master look + parts that passed QA).
   // Dev studio (?studio=dev): every option, the Vector renderer and QA-flagged parts.
   const sectionsOf = useCallback(
-    (c: Category): Section[] =>
+    (c: Category, gg: Gender = g): Section[] =>
       dev
-        ? c.sections(g)
-        : c.sections(g).flatMap((s) => {
+        ? c.sections(gg)
+        : c.sections(gg).flatMap((s) => {
             if (s.kind !== "options" || !PUBLIC_KEYS.includes(s.key)) return [];
-            const vals = publicOptions(g, s.key);
+            const vals = publicOptions(gg, s.key);
             const list = s.list.filter((o) => vals.includes(o.id));
             return list.length >= 2 ? [{ ...s, list }] : [];
           }),
     [dev, g],
   );
-  const cats = useMemo(
-    () =>
+  const catsFor = useCallback(
+    (gg: Gender) =>
       CATEGORIES.filter(
-        (c) => (!c.only || c.only === g) && sectionsOf(c).length > 0,
+        (c) => (!c.only || c.only === gg) && sectionsOf(c, gg).length > 0,
       ),
-    [g, sectionsOf],
+    [sectionsOf],
   );
+  const cats = useMemo(() => catsFor(g), [g, catsFor]);
   const cat: Category | undefined = cats.find((c) => c.id === catId) ?? cats[0];
   // The options panel renders as interruptible background work so the camera move stays smooth.
   const panelId = useDeferredValue(cat?.id);
@@ -650,15 +658,35 @@ export function Customizer() {
   // Panels already opened stay mounted (hidden): a thumbnail <img> is created, fetched and decoded once per
   // session. Re-creating them on every tab switch made Chromium decode them again each time and its
   // decoded-image cache grew by ~0.16 MB per change without bound (measured over 1,000 changes).
+  // Both bases keep their panels: switching Male/Female hides the other base's panels instead of unmounting
+  // them, so switching back does not create (and decode) their thumbnails again. A hidden base's panels are
+  // drawn from the state it had when the user left it (`kept`), so nothing in them changes while hidden.
   const [visited, setVisited] = useState<string[]>([]);
+  const [kept, setKept] = useState<Partial<Record<Gender, PanelState>>>(
+    {},
+  );
   // Thumbnails follow the config one beat later: the big stage updates first, previews re-compose in the background.
-  const thumbCfg = useDeferredValue(cfg);
+  // Never the other base's config: right after a Male/Female switch the deferred value is still the old base,
+  // and previews built from it would be serialised (dev) for nothing.
+  const deferredCfg = useDeferredValue(cfg);
+  const thumbCfg = deferredCfg.gender === cfg.gender ? deferredCfg : cfg;
   const illustrated = !dev || render === "illustrated";
   // What the illustrated stage shows: in the public studio, choices without a working illustration fall back to the master.
   const look = useMemo(
     () => (dev ? cfg : publicLook(cfg, DEFAULTS[cfg.gender])),
     [dev, cfg],
   );
+  // When the base changes (Male/Female, an import, a restore), freeze the state the previous base's panels
+  // were drawn from: they stay mounted and unchanged until the user comes back.
+  const live = useMemo<PanelState>(
+    () => ({ g, cfg, look, thumbCfg }),
+    [g, cfg, look, thumbCfg],
+  );
+  const [lastLive, setLastLive] = useState(live);
+  if (lastLive !== live) {
+    if (lastLive.g !== g) setKept((k) => ({ ...k, [lastLive.g]: lastLive }));
+    setLastLive(live);
+  }
   // Only bust masters exist: the full-body framing stays vector until the body masters are generated.
   const stageView: ViewId = illustrated && view === "full" ? "bust" : view;
   const target = illustrated
@@ -850,12 +878,24 @@ export function Customizer() {
     [],
   );
 
-  const pickCategory = (c: Category) => {
-    // the panel being left stays mounted (see `visited`)
+  // the panel being left stays mounted (see `visited`)
+  const keepPanel = () => {
     if (panelCat)
-      setVisited((v) => [...new Set([...v, `${g}:${panelCat.id}`])]);
+      setVisited((v) =>
+        v.includes(`${g}:${panelCat.id}`) ? v : [...v, `${g}:${panelCat.id}`],
+      );
+  };
+
+  const pickCategory = (c: Category) => {
+    keepPanel();
     setCatId(c.id);
     setView(c.view);
+  };
+
+  const pickGender = (v: Gender) => {
+    if (v === g) return;
+    keepPanel();
+    setCfg((c) => switchGender(c, v));
   };
 
   const flash = (tone: "ok" | "warn" | "err", text: string) =>
@@ -893,7 +933,9 @@ export function Customizer() {
     applyImport(await f.text());
   };
 
-  const renderSection = (s: Section) => {
+  // `ps` is the live state for the current base, or the frozen state of the other base's hidden panels.
+  const renderSection = (s: Section, ps: PanelState) => {
+    const { g, cfg, look, thumbCfg } = ps;
     if (s.kind === "colors") {
       return (
         <Swatches
@@ -989,7 +1031,7 @@ export function Customizer() {
           <Segmented
             label="Base"
             value={g}
-            onChange={(v) => setCfg((c) => switchGender(c, v))}
+            onChange={pickGender}
             items={[
               ["m", "Male"],
               ["f", "Female"],
@@ -1220,30 +1262,36 @@ export function Customizer() {
           ))}
         </div>
 
-        {panelCat ? (
-          cats
+        {(["m", "f"] as Gender[]).flatMap((pg) => {
+          // current base: live state; other base: the state it was left in (nothing kept yet → nothing drawn)
+          const ps = pg === g ? live : kept[pg];
+          if (!ps) return [];
+          return catsFor(pg)
             .filter(
-              (c) => c.id === panelCat.id || visited.includes(`${g}:${c.id}`),
+              (c) =>
+                (pg === g && c.id === panelCat?.id) ||
+                visited.includes(`${pg}:${c.id}`),
             )
             .map((c) => (
               <div
-                key={c.id}
-                hidden={c.id !== panelCat.id}
+                key={`${pg}:${c.id}`}
+                hidden={pg !== g || c.id !== panelCat?.id}
                 className="card flex flex-col gap-6 p-4 md:p-6"
                 role="tabpanel"
                 aria-label={`${c.label} options`}
               >
-                {sectionsOf(c).map((s) => (
+                {sectionsOf(c, pg).map((s) => (
                   <section key={s.title}>
                     <h3 className="mb-3 text-[14px] font-semibold text-ivory">
                       {s.title}
                     </h3>
-                    {renderSection(s)}
+                    {renderSection(s, ps)}
                   </section>
                 ))}
               </div>
-            ))
-        ) : (
+            ));
+        })}
+        {!panelCat && (
           <div
             className="card p-5 text-[13px] text-ivory-dim"
             data-testid="no-options"
