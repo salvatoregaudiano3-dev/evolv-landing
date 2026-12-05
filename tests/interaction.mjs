@@ -52,15 +52,17 @@ const b = await chromium.launch();
   let combosOk = true;
   for (const [hair, h] of [["Textured crop", ""], ["Slick back", "hairFront"]])
     for (const [beard, bd] of [["Stubble", ""], ["Short boxed", "beard"]])
-      for (const [top, t] of [["Performance tee", ""], ["Tech zip hoodie", "top"]]) {
+      for (const [top, t] of [["Performance tee", ""], ["Tech zip hoodie", "top"], ["Training tank", "top"]]) {
         await pick("Hair", hair);
         await pick("Beard", beard);
         await pick("Top", top);
         const want = ["base", t, bd, h].filter(Boolean).join(",");
         const got = await layersNow();
-        if (got !== want) (combosOk = false), console.log("  combo mismatch", hair, beard, top, got);
+        const base = await stage.locator('image[data-layer="base"]').getAttribute("href");
+        if (got !== want || base.endsWith("bust_base_tank.webp") !== (top === "Training tank")) (combosOk = false), console.log("  combo mismatch", hair, beard, top, got, base);
       }
-  check("8 hair × beard × top combinations compose in z-order", combosOk);
+  check("12 hair × beard × top combinations compose in z-order (tank swaps the base)", combosOk);
+  check("tank layer and reduced base are served", await p.evaluate(() => Promise.all(["/avatar/raster/m/top_tank.webp", "/avatar/raster/m/bust_base_tank.webp"].map((u) => fetch(u).then((r) => r.ok))).then((a) => a.every(Boolean))));
   check("hoodie layer image is served", await p.evaluate(() => fetch("/avatar/raster/m/top_hoodie.webp").then((r) => r.ok)));
   await pick("Top", "Performance tee");
   await pick("Hair", "Slick back");

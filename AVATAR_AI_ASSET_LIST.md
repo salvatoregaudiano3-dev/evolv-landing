@@ -325,3 +325,37 @@ Per i prossimi capi (canotta, maniche lunghe):
 - stesso prompt;
 - tenere il collo scoperto e frontale;
 - **la canotta lascia scoperte spalle e braccia, che nella master sono coperte dalla t-shirt** [Probabile]. Con lo stesso metodo resterebbe visibile la t-shirt della master. Per la canotta serve estrarre anche la pelle della variante sulle spalle: estensione dello script da verificare con l'immagine reale.
+
+## 12. Test della canotta (`m_bust_top_tank.png`, dicembre 2026)
+
+| Verifica | Esito |
+|---|---|
+| Collo e spalle | Allineamento sul collo: scala 0,97, spostamento (−4, +40) px, sovrapposizione del collo 0,88. È più bassa che per la felpa (0,97) perché la variante ha un collo più largo. Le spalle della variante sono più larghe della t-shirt della master a ogni altezza |
+| Sostituzione della t-shirt | Un livello può solo aggiungere pixel, quindi senza intervento la t-shirt della master traspariva ai bordi delle braccia. Ora la pipeline esporta anche una **base ridotta** (`bust_base_tank.webp`: la master senza t-shirt, solo testa e collo), che il motore usa al posto della base quando è attiva la canotta (`RasterPart.base`). Nessun costo a runtime: niente maschere SVG |
+| Carnagione | La pelle scoperta (spalle, braccia, petto) viene dalla variante, con il tono corretto separatamente per lato sul collo della master (guadagno circa 0,91 a sinistra e 0,99 a destra). Nessuno stacco visibile tra il collo della master e il petto della variante |
+| Giunture | Linea di giunzione sul collo a y ≈ 870, sfumata su 36 px. La base resta opaca sotto la sfumatura: la prima versione lasciava trasparire lo sfondo. La canotta scivola 2 px sotto il bordo del collo, così non si vede il contorno semitrasparente della master. I bordi del corpo vengono replicati prima dello spostamento, così non si apre una striscia vuota sul lato |
+| Volto | Volto, capelli e barba della variante sono ignorati: testa e collo sopra la giunzione restano quelli della master |
+| Combinazioni | 12 (2 acconciature × 2 barbe × 3 capi), composte nell'ordine corretto e con la base giusta |
+| Limite | Il collo della master è più sottile del trapezio della variante: l'effetto è un fisico un po' più massiccio con la canotta. È coerente con l'immagine generata, ma non identico alla master |
+
+## 13. Pipeline riutilizzabile (uomo e donna)
+
+| File | Ruolo |
+|---|---|
+| `art/avatar/masters/{m,f}_bust_master.webp` | Master originali, WebP lossless (pixel visibili identici al PNG) |
+| `art/avatar/variants/*.webp` | Varianti ChatGPT originali, lossless |
+| `scripts/avatar/masters.json` | Ancore delle master. Un test verifica che coincidano con `RASTER_MASTERS` del motore |
+| `scripts/avatar/parts.json` | Una riga per parte: genere, tipo (`hair`, `beard`, `top`, `top-reveal`), variante, output. Opzionali `baseOut` e `hairLum` (soglia per i capelli chiari) |
+| `scripts/avatar/build_parts.py` | Ricostruisce basi e livelli da zero, con un report JSON per parte (circa 6 minuti per le 4 parti attuali) |
+| `scripts/avatar/extract_layer.py` | Estrazione per singola parte, `--gender m\|f` |
+
+Per aggiungere un asset femminile:
+1. salvare la variante in `art/avatar/variants/f_bust_….webp`;
+2. aggiungere una riga in `parts.json` e una voce in `RASTER_PARTS`;
+3. eseguire `python3 -I scripts/avatar/build_parts.py --only f_bust_…`;
+4. controllare il report: `faceDiff` < 22 per capelli e barba, `neckIoU` > 0,8 per i capi;
+5. eseguire i test.
+
+[Probabile] Le ancore femminili sono già nel manifest. Le soglie, però, sono tarate solo su asset maschili. Per capelli chiari, raccolti alti o lunghi sulle spalle servirà una verifica sulla prima variante reale:
+- `hairLum` va regolato per i capelli chiari;
+- i capelli lunghi che coprono le spalle sono una parte `hairBack`/`hairFront` non ancora gestita.

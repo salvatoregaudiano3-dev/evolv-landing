@@ -33,6 +33,13 @@ _Data: 2026-12-04 · Ambiente: Node 22.23, Chromium (Playwright) headless, build
 
 **Felpa illustrata (uomo):** unit 24/24 (8 combinazioni in ordine), interazione 40/40 (8 combinazioni dall'interfaccia, livello servito), visual OK. Cambio capo → frame dipinto: 19–30 ms a CPU 1×, 43–61 ms a CPU 4×.
 
+**Canotta illustrata (uomo) + pipeline:** unit 25/25 (12 combinazioni con base corretta e allineamento tra manifest della pipeline e motore), interazione 41/41 (12 combinazioni dall'interfaccia, livelli serviti), visual OK.
+Misure in Chromium headless con emulazione iPhone 15, non su iPhone:
+- cambio canotta → frame dipinto: 17–27 ms a CPU 1×, 40–59 ms a CPU 4×;
+- idle 58–60 FPS;
+- solo camera 55–60 FPS;
+- cambio tab + camera a CPU 4×: 33–43 FPS su 4 esecuzioni, con un frame isolato da circa 400 ms in 2 esecuzioni su 4. Causa non isolata [ipotesi: decodifica di un'immagine o miniature vettoriali del pannello].
+
 Problemi trovati e corretti in v0.3:
 - "Use master look" non riallineava la morfologia del volto (preset del genere precedente): ora usa i default del genere;
 - id SVG duplicati tra più avatar nella stessa pagina (serializzatore): aggiunto `idPrefix`;

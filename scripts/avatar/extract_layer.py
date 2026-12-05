@@ -8,16 +8,14 @@ difference with the master selects the entire head. This tool instead:
   2. keeps only the part pixels (hair: dark pixels above the brow line, holes closed, feathered);
   3. writes a full-canvas RGBA WebP aligned to the master, ready for RASTER_PARTS.
 
-Usage (dev only, needs Pillow + numpy):
-  python3 -I scripts/avatar/extract_layer.py hair MASTER.png VARIANT.png OUT.webp \
-      --eyes 434,439,608,437 [--brow 395] [--report report.json]
-  python3 -I scripts/avatar/extract_layer.py beard MASTER.png VARIANT.png OUT.webp \
-      --eyes 434,439,608,437 --mouth 588 --chin 700
-  python3 -I scripts/avatar/extract_layer.py top MASTER.png VARIANT.png OUT.webp \\
-      --eyes 434,439,608,437 --chin 700 --neck 930
-Only the requested part is kept: other changes in the variant (e.g. a different hairstyle) are ignored.
-`--eyes` are the master pupils (AVATAR_AI_ASSET_LIST.md §2.0). The report gives the transform
-and residual face difference: above ~22 the variant is too different and must be regenerated.
+Usage (dev only, needs Pillow + numpy). Normally run through build_parts.py (all parts, both genders):
+  python3 -I scripts/avatar/build_parts.py            # rebuild every layer listed in parts.json
+  python3 -I scripts/avatar/extract_layer.py PART MASTER VARIANT OUT.webp --gender m|f [--base-out B.webp]
+PART: hair | beard | top (garment over the tee) | top-reveal (garment showing skin the tee hid: also
+writes a reduced base). Anchors come from scripts/avatar/masters.json (= RASTER_MASTERS, checked by tests).
+Only the requested part is kept: other changes in the variant (face, hair, beard) are ignored.
+The report gives the transform and residual: faceDiff above ~22 or neckIoU below ~0.8 means the
+variant is too different and should be regenerated.
 """
 import argparse, json
 import numpy as np
@@ -82,7 +80,7 @@ def register(master, variant, eyes):
     return {"scale": float(s), "from": [float(vx), float(vy)], "to": [float(mxc + dx), float(ey + dy)], "faceDiff": float(d)}
 
 
-def hair_mask(aligned, brow_y, eyes):
+def hair_mask(aligned, brow_y, eyes, hair_lum=80):
     """Dark pixels above the brows in the face column; at the temples the cut drops to the ear tops,
     with a feathered vertical fade so no straight edge shows."""
     a = np.asarray(aligned).astype(np.int32)
@@ -95,7 +93,7 @@ def hair_mask(aligned, brow_y, eyes):
     out = np.clip(np.maximum(inner_l - xs, xs - inner_r) / 60, 0, 1)
     cut = brow_y + 80 * out
     fade = np.clip((cut - ys) / 18, 0, 1)  # 18 px vertical feather
-    m = ((lum < 80) & (a[..., 3] > 128)).astype(np.uint8) * 255
+    m = ((lum < hair_lum) & (a[..., 3] > 128)).astype(np.uint8) * 255
     im = Image.fromarray(m)
     im = im.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))  # close highlight holes
     im = im.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(2.5))  # soft, slightly inset edge
@@ -201,23 +199,39 @@ def skin_of(a):
     return (r > 90) & (r - b > 35) & (a[..., 3] > 128)
 
 
-def register_neck(master, variant, neck_y):
+def warp_padded(im, s, cx, cy, tx, ty, pad=64):
+    """warp() for garments: the body runs off the canvas edges, so replicate the edge pixels first;
+    a small shift or scale then never opens an empty strip at the borders."""
+    a = np.asarray(im)
+    p = np.pad(a, ((pad, pad), (pad, pad), (0, 0)), mode="edge")
+    big = warp(Image.fromarray(p, "RGBA"), s, cx + pad, cy + pad, tx + pad, ty + pad)
+    return big.crop((pad, pad, pad + im.width, pad + im.height))
+
+
+def register_neck(master, variant, neck_y, neck_x=512):
     """Garments: ChatGPT keeps the body nearly in place but redraws the head, so align on the neck
-    (skin silhouette between jaw and collar), not on the face."""
-    m = np.asarray(master).astype(np.int32)
-    y0, y1 = int(neck_y - 170), int(neck_y - 30)
-    ms = skin_of(m)[y0:y1]
-    best = None
-    for s in np.linspace(0.96, 1.04, 9):
-        for dy in range(-32, 33, 2):
-            for dx in range(-12, 13, 2):
-                w = np.asarray(warp(variant, s, 512, neck_y, 512 + dx, neck_y + dy)).astype(np.int32)
-                vs = skin_of(w)[y0:y1]
-                iou = (ms & vs).sum() / max((ms | vs).sum(), 1)
-                if best is None or iou > best[0]:
-                    best = (iou, s, dx, dy)
-    iou, s, dx, dy = best
-    return {"scale": float(s), "from": [512.0, float(neck_y)], "to": [512.0 + dx, float(neck_y + dy)], "neckIoU": float(iou)}
+    (skin silhouette between jaw and collar), not on the face. Coarse search at 1/4 resolution, then a
+    fine search at full resolution around the best candidate."""
+    def search(mi, vi, k, scales, dys, dxs):
+        m = np.asarray(mi).astype(np.int32)
+        y0, y1 = int((neck_y - 170) / k), int((neck_y - 30) / k)
+        ms = skin_of(m)[y0:y1]
+        best = None
+        for s in scales:
+            for dy in dys:
+                for dx in dxs:
+                    w = np.asarray(warp(vi, s, neck_x / k, neck_y / k, (neck_x + dx) / k, (neck_y + dy) / k)).astype(np.int32)
+                    vs = skin_of(w)[y0:y1]
+                    iou = (ms & vs).sum() / max((ms | vs).sum(), 1)
+                    if best is None or iou > best[0]:
+                        best = (iou, s, dx, dy)
+        return best
+
+    k = 4
+    small = lambda im: im.resize((im.width // k, im.height // k), Image.BILINEAR)
+    _, s0, dx0, dy0 = search(small(master), small(variant), k, np.linspace(0.98, 1.02, 5), range(-40, 41, 4), range(-20, 21, 4))
+    iou, s, dx, dy = search(master, variant, 1, np.linspace(s0 - 0.01, s0 + 0.01, 5), range(dy0 - 4, dy0 + 5, 2), range(dx0 - 4, dx0 + 5, 2))
+    return {"scale": float(s), "from": [float(neck_x), float(neck_y)], "to": [float(neck_x + dx), float(neck_y + dy)], "neckIoU": float(iou)}
 
 
 def top_mask(aligned, master, neck_y, chin_y):
@@ -237,49 +251,134 @@ def top_mask(aligned, master, neck_y, chin_y):
     return np.minimum(np.asarray(im), a[..., 3]).astype(np.uint8)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("part", choices=["hair", "beard", "top"])
-    ap.add_argument("master")
-    ap.add_argument("variant")
-    ap.add_argument("out")
-    ap.add_argument("--eyes", required=True)
-    ap.add_argument("--brow", type=int, default=None)
-    ap.add_argument("--mouth", type=float, help="master mouth y (beard)")
-    ap.add_argument("--chin", type=float, help="master chin y (beard, top)")
-    ap.add_argument("--neck", type=float, help="master neck anchor y (top)")
-    ap.add_argument("--report")
-    a = ap.parse_args()
-    eyes = [float(x) for x in a.eyes.split(",")]
-    master, variant = load(a.master), load(a.variant)
+def reveal_mask(aligned, master, neck_y, chin_y, seam=60, band=36, neck_x=512):
+    """Garments that show skin the master's tee covered (tank, vest).
+    Returns (layer alpha, base keep-mask):
+    - layer: the variant body (fabric + shoulders/arms/chest skin) everywhere except the master's own
+      neck skin and head; below a seam line on the neck the variant's neck is used too, feathered over
+      `band` px so the master neck flows into the variant chest;
+    - base keep-mask: 0 where the master's tee was (and below the seam), 1 on the master's neck and head.
+      A layer can only add pixels, so the engine swaps in this reduced base (see RasterPart.base)."""
+    a = np.asarray(aligned).astype(np.float32)
+    m = np.asarray(master).astype(np.float32)
+    h, w = a.shape[:2]
+    ys = np.arange(h, dtype=np.float32)[:, None] * np.ones((1, w), np.float32)
+    seam_y = neck_y - seam
+    below = np.clip((ys - (seam_y - band / 2)) / band, 0, 1)  # 0 above the seam → 1 below
+    head = (ys < chin_y + 45).astype(np.float32)
+    # the master's neck as a solid region: per row, fill between its leftmost and rightmost skin pixel
+    # (neck shadows are not "skin"-coloured and would leave holes)
+    sk = skin_of(m.astype(np.int32))
+    neck = np.zeros((h, w), np.float32)
+    for y in range(int(chin_y), min(h, int(seam_y + band))):
+        xs = np.where(sk[y, max(0, neck_x - 220) : neck_x + 220])[0]
+        if len(xs):
+            neck[y, max(0, neck_x - 220) + xs.min() : max(0, neck_x - 220) + xs.max() + 1] = 1
+    neck = np.asarray(Image.fromarray((neck * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32) / 255
+    master_region = np.maximum(head, neck) * (m[..., 3] / 255)
+    # the layer slides 2 px under the master's neck outline (its anti-aliased rim would show the background)
+    inner = np.asarray(Image.fromarray((master_region * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5))).astype(np.float32) / 255
+    keep_master = inner * (1 - below)  # where the master shows through the layer's feather
+    head_free = np.clip((ys - (chin_y + 45)) / 12, 0, 1)  # never the variant head/beard
+    alpha = (1 - keep_master) * head_free * (a[..., 3] / 255)
+    alpha = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)
+    # the base must stay opaque under the whole feather band (a cross-fade of two layers lets the background
+    # through); it is cut only where the layer is already fully opaque
+    solid = (ys < seam_y + band / 2 + 2).astype(np.float32)
+    base_keep = master_region * solid * 255
+    return alpha.astype(np.uint8), base_keep.astype(np.uint8), seam_y
+
+
+def skin_tone_match(aligned, master, rows, sides=2):
+    """Match the variant's skin to the master's on the neck (rows y0..y1), separately per side, and apply
+    the gain to the variant's skin pixels only (fabric stays as generated)."""
+    a = np.asarray(aligned).astype(np.float32)
+    m = np.asarray(master).astype(np.float32)
+    y0, y1 = rows
+    sa, sm = skin_of(a.astype(np.int32)), skin_of(m.astype(np.int32))
+    w = a.shape[1]
+    gains, centres = [], []
+    xs_all = np.arange(w)
+    # split the common neck span in halves
+    cols = np.where((sa[y0:y1] & sm[y0:y1]).any(0))[0]
+    mid = int(np.median(cols)) if len(cols) else w // 2
+    for lo, hi in ((0, mid), (mid, w)) if sides == 2 else ((0, w),):
+        ma = sm[y0:y1, lo:hi] & sa[y0:y1, lo:hi]
+        gm = m[y0:y1, lo:hi, :3][ma].mean(0)
+        ga = a[y0:y1, lo:hi, :3][ma].mean(0)
+        gains.append(gm / np.maximum(ga, 1))
+        centres.append((lo + hi) / 2 if hi - lo < w else mid)
+    if len(gains) == 1:
+        g = np.broadcast_to(gains[0], (w, 3))
+    else:
+        t = np.clip((xs_all - (mid - 150)) / 300, 0, 1)[:, None]
+        g = gains[0] * (1 - t) + gains[1] * t
+    sk = np.asarray(Image.fromarray((sa * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))).astype(np.float32)[..., None] / 255
+    a[..., :3] = np.clip(a[..., :3] * (1 + (g[None, :, :] - 1) * sk), 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA"), gains
+
+
+MANIFEST = __import__("os").path.join(__import__("os").path.dirname(__import__("os").path.abspath(__file__)), "masters.json")
+
+
+def anchors_for(gender, manifest=MANIFEST):
+    """Master anchors (one source for the pipeline; tests check it against RASTER_MASTERS in raster.ts)."""
+    return json.load(open(manifest))[gender]["anchors"]
+
+
+def extract(part, master, variant, anc, base_out=None, hair_lum=80):
+    """Extract one part. `anc` = master anchors {eyeL, eyeR, mouth, chin, neck}. Returns (layer, report)."""
+    eyes = [*anc["eyeL"], *anc["eyeR"]]
+    mouth, chin, neck = anc["mouth"][1], anc["chin"][1], anc["neck"][1]
     if master.size != variant.size:
         raise SystemExit(f"canvas mismatch {variant.size} vs {master.size}")
-    if a.part == "top":
-        if a.neck is None or a.chin is None:
-            raise SystemExit("top needs --neck and --chin (master anchors)")
-        t = register_neck(master, variant, a.neck)
-    else:
-        t = register(master, variant, eyes)
-    aligned = warp(variant, t["scale"], *t["from"], *t["to"])
-    brow = a.brow or int(min(eyes[1], eyes[3]) - 44)
-    if a.part == "hair":
-        alpha = hair_mask(aligned, brow, eyes)
-    elif a.part == "top":
-        alpha = top_mask(aligned, master, a.neck, a.chin)
-    else:
-        if a.mouth is None or a.chin is None:
-            raise SystemExit("beard needs --mouth and --chin (master anchors)")
+    t = register_neck(master, variant, neck) if part.startswith("top") else register(master, variant, eyes)
+    aligned = (warp_padded if part.startswith("top") else warp)(variant, t["scale"], *t["from"], *t["to"])
+    brow = int(min(eyes[1], eyes[3]) - 44)
+    t["brow"] = brow
+    if part == "hair":
+        alpha = hair_mask(aligned, brow, eyes, hair_lum)
+    elif part == "top":
+        alpha = top_mask(aligned, master, neck, chin)
+    elif part == "top-reveal":
+        if not base_out:
+            raise SystemExit("top-reveal needs a base output (reduced master without the tee)")
+        aligned, gain = skin_tone_match(aligned, master, (int(neck - 140), int(neck - 50)))
+        alpha, base_keep, seam_y = reveal_mask(aligned, master, neck, chin)
+        mb = np.asarray(master).copy()
+        mb[..., 3] = (mb[..., 3].astype(np.float32) * base_keep / 255).astype(np.uint8)
+        mb[mb[..., 3] == 0, :3] = 0
+        Image.fromarray(mb, "RGBA").save(base_out, "WEBP", quality=88, method=6)
+        t.update({"skinGain": [[round(float(v), 3) for v in g] for g in gain], "seamY": float(seam_y)})
+    elif part == "beard":
         cx = (eyes[0] + eyes[2]) / 2
         ey = max(eyes[1], eyes[3])
         aligned, gain = match_tone(aligned, master, [(int(cx - 110), int(ey + 30), int(cx - 50), int(ey + 80)), (int(cx + 50), int(ey + 30), int(cx + 110), int(ey + 80))])
-        aligned, sy = fit_lower_face(aligned, master, cx, a.mouth, a.chin)
+        aligned, sy = fit_lower_face(aligned, master, cx, mouth, chin)
         t.update({"toneGain": [[round(float(v), 3) for v in g] for g in gain], "lowerFaceStretch": [round(v, 3) for v in sy]})
-        alpha = beard_mask(aligned, master, eyes, a.mouth, a.chin)
+        alpha = beard_mask(aligned, master, eyes, mouth, chin)
+    else:
+        raise SystemExit(f"unknown part {part}")
     layer = np.asarray(aligned).copy()
     layer[..., 3] = alpha
     layer[alpha == 0, :3] = 0
-    Image.fromarray(layer, "RGBA").save(a.out, "WEBP", quality=88, method=6)
-    t.update({"brow": brow, "coverage": float((alpha > 0).mean())})
+    t["coverage"] = float((alpha > 0).mean())
+    return Image.fromarray(layer, "RGBA"), t
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("part", choices=["hair", "beard", "top", "top-reveal"])
+    ap.add_argument("master")
+    ap.add_argument("variant")
+    ap.add_argument("out")
+    ap.add_argument("--gender", choices=["m", "f"], required=True, help="anchors from scripts/avatar/masters.json")
+    ap.add_argument("--hair-lum", type=int, default=80, help="hair: max luminance of hair pixels (raise for light hair)")
+    ap.add_argument("--report")
+    ap.add_argument("--base-out", help="top-reveal: where to write the reduced base (master without its tee)")
+    a = ap.parse_args()
+    layer, t = extract(a.part, load(a.master), load(a.variant), anchors_for(a.gender), a.base_out, a.hair_lum)
+    layer.save(a.out, "WEBP", quality=88, method=6)
     print(json.dumps(t, indent=2))
     if a.report:
         json.dump(t, open(a.report, "w"), indent=2)

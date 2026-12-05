@@ -1,0 +1,82 @@
+{
+  "canvas": [
+    1024,
+    1536
+  ],
+  "m": {
+    "master": "art/avatar/masters/m_bust_master.webp",
+    "base": "public/avatar/raster/m/bust_base.webp",
+    "anchors": {
+      "eyeL": [
+        434,
+        439
+      ],
+      "eyeR": [
+        608,
+        437
+      ],
+      "top": [
+        512,
+        203
+      ],
+      "mouth": [
+        522,
+        588
+      ],
+      "chin": [
+        522,
+        700
+      ],
+      "earL": [
+        333,
+        535
+      ],
+      "earR": [
+        710,
+        530
+      ],
+      "neck": [
+        525,
+        930
+      ]
+    }
+  },
+  "f": {
+    "master": "art/avatar/masters/f_bust_master.webp",
+    "base": "public/avatar/raster/f/bust_base.webp",
+    "anchors": {
+      "eyeL": [
+        442,
+        502
+      ],
+      "eyeR": [
+        605,
+        494
+      ],
+      "top": [
+        512,
+        158
+      ],
+      "mouth": [
+        524,
+        678
+      ],
+      "chin": [
+        524,
+        788
+      ],
+      "earL": [
+        328,
+        565
+      ],
+      "earR": [
+        722,
+        560
+      ],
+      "neck": [
+        525,
+        985
+      ]
+    }
+  }
+}

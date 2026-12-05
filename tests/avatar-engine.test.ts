@@ -240,10 +240,30 @@ test("raster: a registered part adds its layer above the base, in LAYER_ORDER", 
   // all 8 hair × beard × top combinations resolve with nothing missing and in z-order
   for (const hair of ["crop", "slick"])
     for (const beard of ["stubble", "short"])
-      for (const top of ["tee", "hoodie"]) {
+      for (const top of ["tee", "hoodie", "tank"]) {
         const r = composeRaster({ ...masterLook(DEFAULTS.m, DEFAULTS.m), hair, beard, top }, DEFAULTS.m);
         assert.deepEqual(r.missing, [], `${hair}/${beard}/${top}`);
-        const expect = ["base", ...(top === "hoodie" ? ["top"] : []), ...(beard === "short" ? ["beard"] : []), ...(hair === "slick" ? ["hairFront"] : [])];
+        const expect = ["base", ...(top !== "tee" ? ["top"] : []), ...(beard === "short" ? ["beard"] : []), ...(hair === "slick" ? ["hairFront"] : [])];
         assert.deepEqual(r.layers.map((l) => l.id), expect);
+        // a tank reveals the shoulders: the base is swapped for the master without its tee
+        assert.equal(r.layers[0].src.endsWith(top === "tank" ? "bust_base_tank.webp" : "bust_base.webp"), true);
       }
+});
+
+test("raster pipeline: masters.json anchors = engine anchors, parts.json outputs = RASTER_PARTS files", async () => {
+  const fs = await import("node:fs");
+  const { RASTER_MASTERS, RASTER_PARTS } = await import("../src/avatar-engine/index.ts");
+  const manifest = JSON.parse(fs.readFileSync(new URL("../scripts/avatar/masters.json", import.meta.url), "utf8"));
+  const parts = JSON.parse(fs.readFileSync(new URL("../scripts/avatar/parts.json", import.meta.url), "utf8")) as { out: string; baseOut?: string; variant: string }[];
+  for (const g of ["m", "f"] as const) {
+    assert.deepEqual(manifest[g].anchors, RASTER_MASTERS[g].anchors, `${g} anchors drifted between pipeline and engine`);
+    assert.equal(`public${RASTER_MASTERS[g].src}`, manifest[g].base);
+    assert.ok(fs.existsSync(new URL(`../${manifest[g].master}`, import.meta.url)), manifest[g].master);
+  }
+  const built = new Set(parts.flatMap((p) => [p.out, ...(p.baseOut ? [p.baseOut] : [])]));
+  for (const p of RASTER_PARTS) {
+    assert.ok(built.has(`public${p.src}`), `${p.src} has no source entry in parts.json`);
+    if (p.base) assert.ok(built.has(`public${p.base}`), `${p.base} has no source entry in parts.json`);
+  }
+  for (const p of parts) assert.ok(fs.existsSync(new URL(`../${p.variant}`, import.meta.url)), p.variant);
 });

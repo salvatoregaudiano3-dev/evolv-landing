@@ -45,7 +45,19 @@ export type RasterLayer = { id: LayerId | "base"; src: string; x: number; y: num
  * A part asset that replaces/overlays the master for one option. Registered as assets arrive;
  * `layer` decides z-order (LAYER_ORDER), the image is full-canvas so x/y default to 0.
  */
-export type RasterPart = { gender: Gender; key: keyof AvatarConfig; value: string; layer: LayerId; src: string; rig?: Rig };
+export type RasterPart = {
+  gender: Gender;
+  key: keyof AvatarConfig;
+  value: string;
+  layer: LayerId;
+  src: string;
+  rig?: Rig;
+  /**
+   * Replacement base for parts that reveal what the master covers (a tank shows the shoulders the tee
+   * hid). A layer can only add pixels, so the pipeline also exports the master without its tee.
+   */
+  base?: string;
+};
 
 const C = { w: 1024, h: 1536 };
 
@@ -78,10 +90,11 @@ export const RASTER_PARTS: RasterPart[] = [
   { gender: "m", key: "hair", value: "slick", layer: "hairFront", src: "/avatar/raster/m/hair_slick.webp" },
   { gender: "m", key: "beard", value: "short", layer: "beard", src: "/avatar/raster/m/beard_short.webp" },
   { gender: "m", key: "top", value: "hoodie", layer: "top", src: "/avatar/raster/m/top_hoodie.webp" },
+  { gender: "m", key: "top", value: "tank", layer: "top", src: "/avatar/raster/m/top_tank.webp", base: "/avatar/raster/m/bust_base_tank.webp" },
 ];
 
 /** Image URLs worth preloading for a gender, so switching option is instant. */
-export const rasterSources = (g: Gender): string[] => [RASTER_MASTERS[g].src, ...RASTER_PARTS.filter((p) => p.gender === g).map((p) => p.src)];
+export const rasterSources = (g: Gender): string[] => [RASTER_MASTERS[g].src, ...RASTER_PARTS.filter((p) => p.gender === g).flatMap((p) => (p.base ? [p.src, p.base] : [p.src]))];
 
 /** Config keys a bust image can show. Bottom, shoes and the wrist watch are below the frame. */
 const BUST_KEYS: (keyof AvatarConfig)[] = ["skin", "face", "ears", "eyes", "eyeColor", "brows", "nose", "lips", "hair", "hairColor", "beard", "top", "topColor", "expression"];
@@ -123,7 +136,10 @@ export function composeRaster(c: AvatarConfig, reference: AvatarConfig): RasterR
     const v = c[key] as string;
     if (rasterHas(c.gender, key, v, reference)) {
       const p = partFor(c.gender, key, v);
-      if (p) layers.push({ id: p.layer, src: p.src, x: 0, y: 0, w: m.canvas.w, h: m.canvas.h, rig: p.rig ?? "upper" });
+      if (p) {
+        layers.push({ id: p.layer, src: p.src, x: 0, y: 0, w: m.canvas.w, h: m.canvas.h, rig: p.rig ?? "upper" });
+        if (p.base) layers[0] = { ...layers[0], src: p.base };
+      }
     } else missing.push({ key, value: v });
   }
   for (const a of c.accessories) {
