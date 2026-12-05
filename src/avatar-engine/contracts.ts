@@ -36,7 +36,7 @@ export interface AvatarCodec {
  */
 export type Mat2D = readonly [a: number, b: number, c: number, d: number, e: number, f: number];
 
-export type Box = { x: number; y: number; w: number; h: number };
+export type Rect = { x: number; y: number; w: number; h: number };
 
 /* ───────────── vector draw list ───────────── */
 
@@ -91,7 +91,7 @@ export type RasterPlanLayer = {
   /** platform URI or module returned by the AssetResolver for the chosen tier */
   asset: ResolvedAsset;
   /** where the image is drawn, in FULL-canvas pixels (crop box when the manifest provides one) */
-  box: Box;
+  box: Rect;
   rig: Rig;
   /** decoded RGBA bytes of the file at the chosen tier */
   decodedBytes: number;

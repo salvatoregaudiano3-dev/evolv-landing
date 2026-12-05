@@ -15,7 +15,7 @@ import {
   type AnimationClock,
   type AssetResolver,
   type AvatarCodec,
-  type Box,
+  type Rect,
   type DecodeCache,
   type ImageDecoder,
   type Mat2D,
@@ -91,15 +91,15 @@ export function rasterRigMatrices(canvas: { w: number; h: number }, p: Pose, opt
 
 /* ───────────── view boxes ───────────── */
 
-/** "x y w h" (engine `frame`, `rasterFrame`) → Box. */
-export function parseViewBox(vb: string): Box {
+/** "x y w h" (engine `frame`, `rasterFrame`) → Rect. */
+export function parseViewBox(vb: string): Rect {
   const [x, y, w, h] = vb.trim().split(/[\s,]+/).map(Number);
   if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) throw new Error(`invalid viewBox "${vb}"`);
   return { x, y, w, h };
 }
 
 /** Matrix that fits a view box into a w × h surface, centred (SVG preserveAspectRatio="xMidYMid meet"). */
-export function fitViewBox(vb: Box, w: number, h: number): Mat2D {
+export function fitViewBox(vb: Rect, w: number, h: number): Mat2D {
   const s = Math.min(w / vb.w, h / vb.h);
   return chain(translate((w - vb.w * s) / 2, (h - vb.h * s) / 2), scale(s), translate(-vb.x, -vb.y));
 }
@@ -180,7 +180,7 @@ export function rasterRenderPlan(r: RasterResult, tier: RasterTier, resolver: As
     const tiered = rasterTier(l.src, tier);
     const asset = resolver.resolve(tiered);
     if (!asset) throw new Error(`asset resolver: no asset for "${tiered}"`);
-    const box: Box = { x: l.x, y: l.y, w: l.w, h: l.h };
+    const box: Rect = { x: l.x, y: l.y, w: l.w, h: l.h };
     return { id: l.id, src: tiered, asset, box, rig: l.rig, decodedBytes: decodedBytes(box, tier, manifest) };
   });
   return { kind: "raster", contract: CONTRACT_VERSION, canvas: r.canvas, tier, layers, missing: r.missing, decodedBytes: layers.reduce((s, l) => s + l.decodedBytes, 0) };
