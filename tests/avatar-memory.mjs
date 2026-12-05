@@ -3,17 +3,29 @@
 // Every change waits until the stage shows the expected layer set (decode-gated swap), so each one is a
 // complete swap, not a click storm. Every 10 changes, after a forced GC: JS heap, DOM nodes, renderer RSS.
 // Desktop-class CPU in a container: NOT an iPhone/Safari measurement.
+// Caveat: Playwright enables the DevTools Network domain, whose agent keeps a copy of every loaded resource in
+// the renderer. In the dev studio (vector thumbnails = SVG data URLs) that alone grows RSS by ~0.28 MB per
+// change; tests/avatar-soak.mjs measures without it (raw CDP) and adds long, mixed and gender scenarios.
+// RSS = this browser's renderer processes only (other Chromium instances on the machine are ignored).
 import { createRequire } from "node:module";
-import { execSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 const base = process.argv[2] ?? "http://localhost:3000";
 const N = Number(process.argv[3] ?? 120);
 const reduced = process.argv[4] === "reduced";
 
-const rssMB = () => {
-  const out = execSync("ps -eo rss,args | grep -- '--type=renderer' | grep -v grep || true").toString();
-  return +(out.split("\n").filter(Boolean).reduce((a, l) => a + Number(l.trim().split(/\s+/)[0]), 0) / 1024).toFixed(1);
+let bcdp;
+const rssMB = async () => {
+  let kb = 0;
+  for (const x of (await bcdp.send("SystemInfo.getProcessInfo")).processInfo)
+    if (x.type === "renderer")
+      try {
+        kb += Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${x.id}/status`, "utf8"))?.[1] ?? 0);
+      } catch {
+        /* exited */
+      }
+  return +(kb / 1024).toFixed(1);
 };
 const layer = (id) => `(document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="${id}"]')?.getAttribute("href") ?? "")`;
 // male options that exist in every build: [tab, button, condition once the stage has swapped]
@@ -28,6 +40,7 @@ const STEPS = [
 ];
 
 const b = await chromium.launch();
+bcdp = await b.newBrowserCDPSession();
 const ctx = await b.newContext({ ...devices["iPhone 15"], ...(reduced ? { reducedMotion: "reduce" } : {}) });
 const p = await ctx.newPage();
 const cdp = await ctx.newCDPSession(p);
@@ -39,7 +52,7 @@ await p.waitForTimeout(2000);
 const sample = async (i, ms) => {
   await cdp.send("HeapProfiler.collectGarbage");
   const m = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
-  return { changes: i, heapMB: +(m.JSHeapUsedSize / 2 ** 20).toFixed(1), nodes: m.Nodes, studioNodes: await p.locator('[data-testid="avatar-studio"]').evaluate((e) => e.querySelectorAll("*").length), rssMB: rssMB(), swapMs: ms };
+  return { changes: i, heapMB: +(m.JSHeapUsedSize / 2 ** 20).toFixed(1), nodes: m.Nodes, studioNodes: await p.locator('[data-testid="avatar-studio"]').evaluate((e) => e.querySelectorAll("*").length), rssMB: await rssMB(), swapMs: ms };
 };
 const samples = [await sample(0, null)];
 let tab = "";

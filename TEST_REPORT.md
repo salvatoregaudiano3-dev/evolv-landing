@@ -110,3 +110,28 @@ Problemi trovati e corretti in v0.3:
 - Verifica live tramite connettore Vercel: `/` → 200, 15 sezioni presenti, noindex attivo; `/api/waitlist` GET → 405 come previsto.
 - Accesso protetto da Vercel Authentication su tutti i deployment (pre-lancio). Link di condivisione temporanei generati su richiesta.
 - Non verificato: rendering in Safari su iPhone reale (il container non raggiunge *.vercel.app).
+
+## v0.3 — Memoria dello studio avatar: sessioni lunghe (Agent 2, performance)
+Strumento nuovo: `tests/avatar-soak.mjs` (scenari `options`, `categories`, `gender`, `mixed`; modalità `public`/`dev`) su `tests/avatar-cdp.mjs`, un driver CDP minimo con la Chromium headless di Playwright, emulazione iPhone 15, tocchi via `Input.dispatchMouseEvent`. Ogni 10 azioni (20 nel misto) GC forzato, poi heap JS, nodi DOM, `<img>` create e assegnazioni `src` nello studio, RSS del **solo** processo renderer della pagina; dump `memory-infra` dettagliato all'inizio e alla fine. "Stabile" = pendenza RSS nella seconda metà < +0,5 MB/100 azioni. CPU desktop in container, condivisa con altri agenti: **non** è una misura iPhone/Safari.
+
+**Causa della crescita "+113 MB in 400 cambi" dello studio dev (misurata con `tests/avatar-memory.mjs`)**: in gran parte un artefatto del test. I dump mostrano che la crescita stava in `partition_alloc/partitions/buffer` (3,9 → 113,7 MB), con `blink_objects/Resource` fermo a 35–38: Playwright abilita sempre il dominio DevTools *Network*, il cui agente conserva nel renderer una copia di ogni risorsa caricata, e nello studio dev ogni miniatura vettoriale è un data URL SVG. Prova isolata (pagina vuota, 6 `<img>` che ruotano su 25 data URL SVG fissi da 77 KB): con Playwright il buffer cresce di 2,6 MB ogni 400 assegnazioni senza fermarsi; con CDP senza Network resta piatto (6,3 → 6,7 MB su 2.000). Misurato senza Network, lo studio dev **prima di ogni modifica** è piatto su 1.000 cambi (pendenza +0,07 MB/100). `tests/avatar-memory.mjs` conta ora solo i renderer del proprio browser (prima sommava tutti i Chromium della macchina) e documenta il limite; con Playwright il dev resta +122 MB in 400 cambi (artefatto, invariato).
+
+**Crescita reale trovata e corretta: cambio Maschio/Femmina.** I pannelli già aperti restavano montati solo per il genere corrente: ogni cambio di genere distruggeva e ricreava le miniature (pubblico: 1.747 `<img>` create in 500 cambi; dev: 1.947 `<img>` e 24.493 assegnazioni `src`, RSS dev +17,8 MB/100 azioni senza plateau). Correzione in `Customizer.tsx`: i pannelli visitati di **entrambi** i generi restano montati (chiave `genere:categoria`); quelli del genere nascosto sono disegnati dallo stato in cui l'utente li ha lasciati (`kept`), quindi non cambiano finché sono nascosti; le anteprime non usano più per un istante la configurazione dell'altro genere (`useDeferredValue` in ritardo). Due nuovi controlli in `tests/interaction.mjs` verificano che, dopo Maschio → Femmina → Maschio, le miniature siano gli stessi elementi `<img>` (pubblico 7/7, dev 20/20).
+
+| Scenario (RSS renderer MB: inizio → fine, pendenza 2ª metà /100 azioni) | Prima | Dopo |
+|---|---|---|
+| Pubblico, 1.000 cambi opzione | 172 → 219, −0,25 | 170 → 223, +0,03 |
+| Dev, 1.000 cambi opzione | 172 → 269, +0,07 | 173 → 262, +0,32 |
+| Pubblico, 1.000 cambi categoria | 172 → 172, −0,38 | 170 → 169, −0,35 |
+| Dev, 1.000 cambi categoria | 172 → 239, +0,08 | 171 → 237, −0,14 |
+| Pubblico, 500 cambi genere (+ una categoria) | 172 → 192, −0,70; 1.747 `<img>` create | 171 → 189, −1,31; **5** `<img>` |
+| Dev, 500 cambi genere (+ una categoria) | 171 → **346, +17,76** (non stabile); 1.947 `<img>`, 24.493 `src` | 172 → **285**, plateau (−3,04); **115** `<img>`, **71** `src` |
+| Pubblico, 2.000 azioni miste (3,8 min) | 170 → 668 (picco 675), −0,36 | 170 → 663 (picco 668), +0,09 |
+| Dev, 2.000 azioni miste (8–9 min) | 174 → 873 (picco 911), +0,09; 4.567 `<img>` | 171 → 917 (picco 938), +0,38; **115** `<img>` |
+
+Heap JS: pubblico da 4,7 a ≤ 6,3 MB in tutti gli scenari; dev fino a 35–43 MB nel misto (cache delle miniature vettoriali, max 300 stringhe). Nodi DOM dello studio: pubblico ≤ 82; dev 851–854 dopo la correzione (prima 438–472), perché ora restano montati i pannelli dei due generi: è il costo fisso della correzione (circa +45 MB di RSS nel dev misto, `blink_gc` 60 → 87 MB, 57 documenti SVG vivi). Nessun errore di pagina, nessuna attesa mancata in tutte le esecuzioni.
+
+Limiti residui, non corretti:
+- **sessione mista: plateau alto (~663 MB pubblico, ~917 MB dev).** Stabile nella seconda metà, ma il dump finale attribuisce circa 480 MB a `cc/image_memory` (+ lo stesso volume in `discardable`/`shared_memory`, sono gli stessi byte): bitmap decodificate degli strati del palco. Diagnosi parziale (300 azioni miste: 49 voci `at_raster`, 131 MB): una voce per combinazione immagine × tier (`md`/`full`) × scala (inquadratura Face/Bust) × genere; con Randomize, camera e genere le combinazioni crescono fino a un tetto. È memoria scartabile che Chromium libera sotto pressione, ma su un telefono va verificata (Safari non misurato). Possibili interventi: un solo tier per sessione, meno scale distinte del palco;
+- `rasterCache.cacheStats().approxDecodedMB` stima ogni strato a tela piena (1024 × 1536 × 4): andrà sommata la dimensione reale per strato quando il motore esporrà `rasterDecodedBytes(src)` (non presente su questo ramo);
+- la durata delle azioni registrata dal probe è misurata su una macchina a 4 core condivisa con altri agenti: non usarla come dato di prestazioni.
