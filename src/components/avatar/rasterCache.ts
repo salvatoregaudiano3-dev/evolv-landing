@@ -3,40 +3,45 @@
 import { rasterDecodedBytes } from "@/avatar-engine";
 
 /**
- * Bounded cache of decoded raster layers (browser only).
+ * Cache of raster layer images (browser only).
  *
- * - `decode(src)`: fetch + decode off the main thread (HTMLImageElement.decode), keep the element so the
- *   bitmap stays warm. At most MAX_DECODED elements are held (least recently used dropped first); a dropped
- *   element only releases our reference: the browser frees the bitmap when nothing else draws it.
- * - `prefetch(src)`: network only (HTTP cache, ~100 KB), no decoded bitmap.
- *
- * Budget: at most 6 warm images; worst case 6 × 6.3 MB (full-canvas masters), cropped parts 0.25–3.4 MB each.
+ * - `decode(src)`: fetch + decode off the main thread (HTMLImageElement.decode). The most recent MAX_DECODED
+ *   are the "warm" set (what the stage is about to draw).
+ * - Every element ever decoded stays referenced (`pinned`), warm or not. Holding an <img> only holds the
+ *   encoded file (tens to a few hundred KB), not a bitmap, and it keeps the browser's image resource for
+ *   that URL alive, so the stage's <image> elements reuse it. Releasing it let the resource be garbage
+ *   collected: the next use of the same URL created a new image with a new id, and Chromium's decoded-image
+ *   cache kept a fresh set of bitmaps for it next to the old, unused ones (measured: renderer RSS +26 MB per
+ *   100 actions in a mixed session, cc/image_memory 10 → 300 MB, five 6 MB copies of the same few masters).
+ *   The pinned set is bounded by the manifest (every layer file × resolution tier).
+ * - `prefetch(src)`: network only (HTTP cache), no decoded bitmap.
  */
 export const MAX_DECODED = 6;
 
-const decoded = new Map<string, { img: HTMLImageElement; ready: Promise<void> }>();
+type Entry = { img: HTMLImageElement; ready: Promise<void> };
+const pinned = new Map<string, Entry>();
+const warm: string[] = [];
 const prefetched = new Set<string>();
 
 export function decode(src: string): Promise<void> {
-  const hit = decoded.get(src);
-  if (hit) {
-    decoded.delete(src);
-    decoded.set(src, hit); // most recently used last
-    return hit.ready;
-  }
+  const i = warm.indexOf(src);
+  if (i >= 0) warm.splice(i, 1);
+  warm.push(src); // most recently used last
+  if (warm.length > MAX_DECODED) warm.shift();
+  const hit = pinned.get(src);
+  if (hit) return hit.ready;
   const img = new Image();
   img.decoding = "async";
   img.src = src;
   // a failed decode must not block the swap: the <image> element will show what it can
   const ready = img.decode().catch(() => undefined);
-  decoded.set(src, { img, ready });
+  pinned.set(src, { img, ready });
   prefetched.add(src);
-  while (decoded.size > MAX_DECODED) decoded.delete(decoded.keys().next().value as string);
   return ready;
 }
 
 export function prefetch(src: string): void {
-  if (prefetched.has(src) || decoded.has(src)) return;
+  if (prefetched.has(src) || pinned.has(src)) return;
   prefetched.add(src);
   const l = document.createElement("link");
   l.rel = "prefetch";
@@ -55,5 +60,10 @@ export function whenIdle(fn: () => void): () => void {
   return () => window.clearTimeout(id);
 }
 
-/** For diagnostics / tests: what the cache currently holds. */
-export const cacheStats = () => ({ decoded: [...decoded.keys()], prefetched: prefetched.size, approxDecodedMB: +([...decoded.keys()].reduce((a, s) => a + rasterDecodedBytes(s), 0) / 1048576).toFixed(1) });
+/** For diagnostics / tests: what the cache currently holds (`decoded` = warm set, `pinned` = images kept alive). */
+export const cacheStats = () => ({
+  decoded: [...warm],
+  pinned: pinned.size,
+  prefetched: prefetched.size,
+  approxDecodedMB: +(warm.reduce((a, s) => a + rasterDecodedBytes(s), 0) / 1048576).toFixed(1),
+});

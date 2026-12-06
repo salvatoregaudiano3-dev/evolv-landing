@@ -3,7 +3,8 @@
 // Usage: node tests/avatar-soak.mjs <baseUrl> <scenario> [mode=public|dev] [actions=1000] [sampleEvery=10] [seed=1]
 //   scenario: options    — consecutive male option changes (same 7 steps as tests/avatar-memory.mjs)
 //             categories — repeated category (tab) switching
-//             gender     — repeated Male/Female switching
+//             gender     — repeated Male/Female switching (+ one category of the new base)
+//             camera     — repeated Face/Bust camera switching
 //             mixed      — seeded random mix: 50% options, 25% tabs, 10% gender, 10% Randomize, 5% camera
 // Every `sampleEvery` actions, after a forced GC: JS heap, DOM nodes, studio nodes, <img> count, renderer RSS.
 // At start and end: a Chrome memory-infra dump (detailed) of the renderer — cc/image_memory, discardable,
@@ -21,7 +22,7 @@ const EVERY = Number(process.argv[6] ?? 10);
 let seed = Number(process.argv[7] ?? 1);
 const rand = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
 const pick = (a) => a[Math.floor(rand() * a.length)];
-if (!["options", "categories", "gender", "mixed"].includes(scenario)) throw new Error(`unknown scenario ${scenario}`);
+if (!["options", "categories", "gender", "camera", "mixed"].includes(scenario)) throw new Error(`unknown scenario ${scenario}`);
 
 const STUDIO = `document.querySelector('[data-testid="avatar-studio"]')`;
 const layer = (id) => `(${STUDIO}?.querySelector('.card svg image[data-layer="${id}"]')?.getAttribute("href") ?? "")`;
@@ -97,6 +98,10 @@ const act = async (i) => {
     const ts = await tabs();
     const others = ts.filter((x) => x !== tab);
     await openTab(others[i % others.length] ?? ts[0]);
+  } else if (scenario === "camera") {
+    kind = "camera";
+    await c.click(byText('[role="radio"]', i % 2 ? "Face" : "Bust"));
+    await c.sleep(1000);
   } else if (scenario === "gender") {
     // switch base, then browse one category of it (rotating), as a user comparing both bases would
     kind = "gender";
@@ -150,19 +155,14 @@ await c.sleep(3000);
 await c.gc();
 const infraEnd = await c.memoryInfra();
 if (process.env.SOAK_CC_DETAIL) {
-  // raw decoded-image entries of the renderer (name pattern → count, MB), for diagnosis
-  const groups = {};
+  // every decoded-image entry of the page's renderer (cc/image_memory/.../at_raster/image_<n>_id_<paint image id>)
+  const rows = [];
   for (const e of await c.traceDump()) {
     if (e.ph !== "v" || e.pid !== c.pagePid()) continue;
-    for (const [n, v] of Object.entries(e.args?.dumps?.allocators ?? {})) {
-      if (!/^(cc\/image_memory|discardable)\//.test(n) || !v.attrs?.size) continue;
-      const k = n.replace(/0x[0-9a-f]+/g, "#").replace(/\d+/g, "N");
-      groups[k] ??= [0, 0];
-      groups[k][0]++;
-      groups[k][1] += parseInt(v.attrs.size.value, 16) / 1048576;
-    }
+    for (const [n, v] of Object.entries(e.args?.dumps?.allocators ?? {}))
+      if (/\/image_\d+_id_-?\d+$/.test(n)) rows.push([n.replace(/^.*\/(image_)/, "$1"), Object.fromEntries(Object.entries(v.attrs ?? {}).map(([k, a]) => [k, a.units === "bytes" ? +(parseInt(a.value, 16) / 1048576).toFixed(2) : a.value]))]);
   }
-  console.error(JSON.stringify(groups, null, 1));
+  console.error(JSON.stringify(rows));
 }
 
 const slope = (pts, key) => {

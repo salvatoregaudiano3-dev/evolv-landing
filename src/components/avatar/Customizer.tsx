@@ -59,6 +59,7 @@ import {
   type Opt,
   type Swatch,
   type ViewId,
+  rasterHasView,
 } from "@/avatar-engine";
 import { AvatarSvg } from "./AvatarSvg";
 import { RasterAvatar } from "./RasterAvatar";
@@ -662,9 +663,7 @@ export function Customizer() {
   // them, so switching back does not create (and decode) their thumbnails again. A hidden base's panels are
   // drawn from the state it had when the user left it (`kept`), so nothing in them changes while hidden.
   const [visited, setVisited] = useState<string[]>([]);
-  const [kept, setKept] = useState<Partial<Record<Gender, PanelState>>>(
-    {},
-  );
+  const [kept, setKept] = useState<Partial<Record<Gender, PanelState>>>({});
   // Thumbnails follow the config one beat later: the big stage updates first, previews re-compose in the background.
   // Never the other base's config: right after a Male/Female switch the deferred value is still the old base,
   // and previews built from it would be serialised (dev) for nothing.
@@ -687,18 +686,20 @@ export function Customizer() {
     if (lastLive.g !== g) setKept((k) => ({ ...k, [lastLive.g]: lastLive }));
     setLastLive(live);
   }
-  // Only bust masters exist: the full-body framing stays vector until the body masters are generated.
-  const stageView: ViewId = illustrated && view === "full" ? "bust" : view;
-  const target = illustrated
-    ? rasterFrame(stageView as "face" | "bust", g)
-    : frame(view, g);
+  // Full-body framing is illustrated only once a full master exists for this base (rasterHasView); until then
+  // the illustrated stage stays on the bust.
+  const hasFull = rasterHasView(g, "full");
+  const stageView: ViewId =
+    illustrated && view === "full" && !hasFull ? "bust" : view;
+  const rasterView = stageView === "full" ? "full" : "bust";
+  const target = illustrated ? rasterFrame(stageView, g) : frame(view, g);
   const raster = useMemo(
-    () => composeRaster(look, DEFAULTS[look.gender]),
-    [look],
+    () => composeRaster(look, DEFAULTS[look.gender], rasterView),
+    [look, rasterView],
   );
   // Resolution tier: the smallest image that still covers the stage at this device pixel ratio and framing.
   const tier = stagePx
-    ? chooseTier(stagePx, Number(target.split(" ")[2]))
+    ? chooseTier(stagePx, Number(target.split(" ")[2]), raster.canvas.w)
     : "full";
   const tiered = useMemo(
     () => ({
@@ -744,10 +745,11 @@ export function Customizer() {
     if (!illustrated || !stagePx) return;
     return whenIdle(() => {
       for (const k of browsing)
-        for (const src of rasterPlan(look, DEFAULTS[look.gender], k).soon)
+        for (const src of rasterPlan(look, DEFAULTS[look.gender], k, rasterView)
+          .soon)
           prefetch(rasterTier(src, tier));
     });
-  }, [illustrated, browsing, look, tier, stagePx]);
+  }, [illustrated, browsing, look, tier, stagePx, rasterView]);
   // stage size in device pixels (drives the resolution tier)
   useEffect(() => {
     const el = figure.current;
@@ -1041,9 +1043,9 @@ export function Customizer() {
             label="Camera"
             value={stageView}
             onChange={setView}
-            disabled={illustrated ? ["full"] : []}
+            disabled={illustrated && !hasFull ? ["full"] : []}
             items={
-              dev
+              dev || hasFull
                 ? [
                     ["face", "Face"],
                     ["bust", "Bust"],
@@ -1073,6 +1075,12 @@ export function Customizer() {
                   className="h-full w-full"
                   title={`${g === "m" ? "Male" : "Female"} illustrated avatar, ${stageView} view`}
                   overflowVisible
+                  blink={
+                    stageRaster.blink && {
+                      ...stageRaster.blink,
+                      src: rasterTier(stageRaster.blink.src, tier),
+                    }
+                  }
                 />
               ) : (
                 <AvatarSvg
