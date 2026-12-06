@@ -191,3 +191,25 @@ const rig = useRigMatrices(model, clock);                     // 5 shared value:
 - Le misure di tempo della §3 vengono da Node su questa macchina, non da un telefono.
 - Il raddoppio della memoria CPU + GPU è un'ipotesi prudente, non una misura.
 - I box di ritaglio dei livelli raster sono in sviluppo in un altro ramo: `rasterRenderPlan` li riceve già da `RasterLayer` (`x/y/w/h`), ma il test copre i box a tela intera e un box sintetico, non i file ritagliati reali.
+
+## 11. Stato reale dell'integrazione con `evolv-app` (aggiornamento, dicembre 2026)
+
+Le sezioni 4–6 descrivono il piano originale (copia 1:1 del motore). L'app ha invece scelto un pacchetto
+`packages/avatar-engine` con `vendor/` (snapshot verbatim importato da `scripts/import-engine.mjs`), una porta stabile
+(`AvatarEnginePort`, `src/port.ts`) e un adapter per versione del motore, verificato da una suite di conformità.
+Il kit per la versione attuale del motore (manifest raster v3: livelli ritagliati, tier, split per genere, vista full,
+overlay occhi chiusi) è in **`integration/evolv-app/`** (README in inglese per la sessione dell'app):
+
+- `.src/adapter-v04.ts`: adapter per la porta. **[Verificato]** su una copia temporanea di evolv-app (a599345):
+  suite di conformità dell'app 4 esecuzioni × 26 controlli (motore reale con controllo dei file su disco + tre
+  manifest sintetici: full + blink, split per genere, senza prototipo vettoriale), 112 test passati e 4 saltati;
+  dimensioni di ogni asset confrontate con l'header WebP reale. L'adapter v03 dell'app, con il nuovo snapshot,
+  fallisce 1 test su 38 (dimensioni in pixel dei livelli ritagliati).
+- `state.ts`: stato di personalizzazione senza framework (storage iniettato tipo AsyncStorage, undo, dirty,
+  migrazioni, un look per genere). **[Verificato]** con `node --test` qui (motore reale) e con vitest + tsc nell'app.
+- `.src/rn/AvatarLayers.tsx` (RN `Image` + crossfade), `.src/rn/AvatarLayersSkia.tsx`, `.src/rn/useAvatarCustomizer.tsx`:
+  **[Non verificato su device]**, solo typecheck (react-native 0.88, @shopify/react-native-skia 2.14.0). Skia non serve
+  per una pila statica di immagini; serve per animazione per rig sul thread UI, tinte/maschere sul raster, snapshot.
+- `app-patch.diff`: tutte le modifiche da applicare all'app (senza `vendor/`), import con `--ref 5b4fb17`.
+- Richieste di contratto (loader del manifest split, overlay nel piano, viste per genere, stato di evoluzione,
+  transizioni, pose per rig): elencate nel README; i contratti dell'app non sono stati toccati.
