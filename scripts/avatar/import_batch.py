@@ -27,6 +27,9 @@ rolled back and the outputs rebuilt with --post. Batch report: printed, and writ
 scripts/avatar/reports/last_import.json when something was imported.
 Idempotent: a file whose pixels are already the imported variant of its option is skipped ("already imported"),
 so re-running with the same inbox changes nothing. Inbox files are never modified or deleted.
+Recognised kinds the pipeline cannot extract yet (new view/skin-tone masters, bottom, shoes, acc, face, hairback,
+"~tucked"-style variants, parts of a view whose master is missing) are validated and STAGED: lossless copy into
+art/avatar/staging/<kind>/ plus art/avatar/staging/STAGED.json saying what blocks each one. Nothing is hand-sorted.
 Exit status: 0 ok, 2 some files rejected (valid ones are still imported), 1 build failed (rolled back).
 Run from the repository root (or pass --root).
 """
@@ -39,7 +42,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import views  # noqa: E402
 
-NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[a-z0-9]+(?:-[a-z0-9]+)*)\.(?P<ext>png|webp)$")
+NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[a-z0-9]+(?:-[a-z0-9]+)*(?:~[a-z]+)?)\.(?P<ext>png|webp)$")
+# Recognised names whose extraction is not written yet (it is calibrated on the first real image of each kind, see
+# AVATAR_ASSET_PRODUCTION_LIST.md §8). They are validated and staged, never silently dropped or hand-sorted:
+# lossless copy into art/avatar/staging/<kind>/ + art/avatar/staging/STAGED.json (what, why, what unblocks it).
+MASTER = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_master(?:_(?P<tone>[a-z]+))?\.(?P<ext>png|webp)$")
+STAGED_SLOTS = {"bottom": "bottom", "shoes": "shoes", "acc": "accessory", "face": "head", "hairback": "hair-back"}
+# Canvas of a view before its master exists (bust: the approved masters; full: AVATAR_AI_ASSET_LIST §19).
+VIEW_CANVAS = {"bust": (1024, 1536), "full": (1024, 2048)}
 KIND_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "eyesclosed": "eyes-closed"}
 SIDECAR_KEYS = {"part", "opts", "hairLum", "when"}
 IGNORED = {"README.md", ".gitignore", ".gitkeep"}
@@ -65,7 +75,29 @@ def out_paths(g, view, slot, value, kind):
     return out, base
 
 
-def inspect(path, canvas):
+def stage_kind(f, masters):
+    """(kind, reason, canvas, needs alpha) for a recognised file the pipeline cannot extract yet, else None."""
+    m = MASTER.match(f)
+    if m and m["g"] in views.GENDERS and m["view"] in VIEW_CANVAS:
+        if m["tone"]:
+            return ("master-tone", f"skin-tone base ({m['tone']}): masters.json has no tone key yet; the engine step is written on arrival (production list P0 #6-13)", VIEW_CANVAS[m["view"]], False)
+        if views.has_view(masters, m["g"], m["view"]):
+            return None  # replacing an existing master is a manual, reviewed decision: fall through to a rejection
+        return ("master-view", f"{m['view']} master: needs its anchors measured and registered with views.py (AVATAR_AI_ASSET_LIST §19)", VIEW_CANVAS[m["view"]], False)
+    m = NAME.match(f)
+    if not m or m["g"] not in views.GENDERS or m["view"] not in VIEW_CANVAS:
+        return None
+    if m["slot"] in STAGED_SLOTS:
+        kind = STAGED_SLOTS[m["slot"]]
+        return (kind, f"{kind} layer: extraction not calibrated yet (written on the first real image, production list §8)", VIEW_CANVAS[m["view"]], True)
+    if "~" in m["value"]:
+        return ("variant-" + m["value"].split("~")[1], f"{m['slot']} variant {m['value']}: variant extraction not written yet (e.g. top tucked, rule top-tucked-in-leggings)", VIEW_CANVAS[m["view"]], True)
+    if m["slot"] in KIND_OF_SLOT and not views.has_view(masters, m["g"], m["view"]):
+        return (f"{m['view']}-{m['slot']}", f"no {m['view']} master for {m['g']} yet: staged until the master is registered", VIEW_CANVAS[m["view"]], True)
+    return None
+
+
+def inspect(path, canvas, need_alpha=True):
     """Decode and check one image. Returns (RGBA image on the canvas, warnings) or raises ValueError."""
     try:
         with Image.open(path) as im:
@@ -77,7 +109,7 @@ def inspect(path, canvas):
     if im.format not in ("PNG", "WEBP"):
         raise ValueError(f"format {im.format}: PNG or WebP expected")
     has_alpha = im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info)
-    if not has_alpha:
+    if need_alpha and not has_alpha:
         raise ValueError(f"mode {im.mode} has no alpha channel: the subject must be on a transparent background")
     warnings = []
     w, h = im.size
@@ -91,6 +123,8 @@ def inspect(path, canvas):
         rgba = rgba.convert("RGBa").resize((cw, ch), Image.LANCZOS).convert("RGBA")
     a = np.asarray(rgba)[..., 3]
     clear, solid = float((a == 0).mean()), float((a >= 250).mean())
+    if not need_alpha:
+        return rgba, warnings
     if clear < 0.05:
         raise ValueError(f"background not transparent ({clear:.1%} fully transparent pixels, ≥ 5% expected)")
     if solid < 0.05:
@@ -111,7 +145,21 @@ def plan(inbox, masters, parts, ids, variants_dir):
     for f in files:
         it = {"file": f, "status": "reject", "reasons": [], "warnings": []}
         items.append(it)
+        st = stage_kind(f, masters)
+        if st:
+            kind, why, canvas, need_alpha = st
+            try:
+                rgba, warns = inspect(os.path.join(inbox, f), canvas, need_alpha)
+            except ValueError as e:
+                it["reasons"].append(str(e))
+                continue
+            it.update(status="stage", reasons=[why], warnings=warns, image=rgba,
+                      staged=os.path.join("art/avatar/staging", kind, os.path.splitext(f)[0] + ".webp"), kind=kind)
+            continue
         m = NAME.match(f)
+        if not m and MASTER.match(f):
+            it["reasons"].append("this master already exists: replacing an approved master is a reviewed manual step (masters.json + anchors), not a batch import")
+            continue
         if not m:
             it["reasons"].append("name must be {g}_{view}_{slot}_{value}.png|webp (lowercase, value = catalogue id)")
             continue
@@ -211,13 +259,34 @@ def print_report(items, dry):
     print(("DRY RUN — nothing written\n" if dry else "") + f"{'file':40} {'status':8} details")
     for it in items:
         row = it.get("row")
-        detail = "; ".join(it["reasons"]) if it["status"] != "import" else f"{row['part']} → {row['out']}" + (f" + {row['baseOut']}" if row.get("baseOut") else "")
+        detail = (f"staged → {it['staged']}: " + "; ".join(it["reasons"])) if it["status"] == "stage" else "; ".join(it["reasons"]) if it["status"] != "import" else f"{row['part']} → {row['out']}" + (f" + {row['baseOut']}" if row.get("baseOut") else "")
         if it["warnings"]:
             detail += " [warning: " + "; ".join(it["warnings"]) + "]"
         print(f"{it['file']:40} {it['status']:8} {detail}")
-    n = {s: sum(i["status"] == s for i in items) for s in ("import", "skip", "reject")}
-    print(f"{len(items)} files: {n['import']} to import, {n['skip']} already imported, {n['reject']} rejected")
+    n = {s: sum(i["status"] == s for i in items) for s in ("import", "stage", "skip", "reject")}
+    print(f"{len(items)} files: {n['import']} to import, {n['stage']} staged (recognised, extraction pending), {n['skip']} already imported, {n['reject']} rejected")
     return n
+
+
+def stage(items):
+    """Lossless copy of the staged files + STAGED.json index (idempotent: same pixels → same entry)."""
+    staged = [it for it in items if it["status"] == "stage"]
+    if not staged:
+        return
+    index_file = "art/avatar/staging/STAGED.json"
+    index = json.load(open(index_file)) if os.path.exists(index_file) else {}
+    for it in staged:
+        out = it["staged"]
+        if not (os.path.exists(out) and np.array_equal(rgba_pixels(out), np.asarray(it["image"]))):
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+            it["image"].save(out, "WEBP", lossless=True, quality=100, method=6, exact=True)
+            if not np.array_equal(rgba_pixels(out), np.asarray(it["image"])):
+                os.remove(out)
+                raise SystemExit(f"lossless staging of {it['file']} is not pixel-identical")
+        index[os.path.basename(out)] = {"source": it["file"], "kind": it["kind"], "file": out, "blockedBy": it["reasons"][0], "warnings": it["warnings"]}
+    with open(index_file, "w") as f:
+        json.dump(dict(sorted(index.items())), f, indent=2)
+    print(f"staged {len(staged)} file(s) → art/avatar/staging/ (index: {index_file})")
 
 
 def main(argv=None):
@@ -241,6 +310,8 @@ def main(argv=None):
     n = print_report(items, a.dry_run)
     todo = [it for it in items if it["status"] == "import"]
     rejected = 2 if n["reject"] else 0
+    if not a.dry_run:
+        stage(items)
     if a.dry_run or not todo:
         return rejected
     new_files = []
