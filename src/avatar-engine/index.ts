@@ -34,3 +34,6 @@ export function frame(view: ViewId, g: Gender): string {
 export const VIEWS: Record<ViewId, string> = { full: frame("full", "m"), bust: frame("bust", "m"), face: frame("face", "m") };
 export * from "./evolution.ts";
 export * from "./transitions.ts";
+export * from "./asset-schema.ts";
+export * from "./compat.ts";
+export * from "./loading.ts";
