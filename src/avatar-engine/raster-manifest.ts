@@ -278,5 +278,36 @@ export const RASTER_MANIFEST: RasterManifest = {
         "color": "#6d4e3b"
       }
     }
-  }
+  },
+  "files": {
+    "/avatar/raster/f/bust_base.webp": "52e28f6c9afb",
+    "/avatar/raster/f/bust_base_tank.webp": "707bf4a030bf",
+    "/avatar/raster/f/md/bust_base.webp": "843b2e974af4",
+    "/avatar/raster/f/md/bust_base_tank.webp": "ecdde93121af",
+    "/avatar/raster/f/md/top_tank.webp": "70998c449cb5",
+    "/avatar/raster/f/thumb/hair-ponytail.webp": "7b11002bcf6f",
+    "/avatar/raster/f/thumb/top-tank.webp": "99c737cfd7d5",
+    "/avatar/raster/f/thumb/top-tee.webp": "9df035ec018a",
+    "/avatar/raster/f/top_tank.webp": "b6db05491ea7",
+    "/avatar/raster/m/beard_short.webp": "01854eb83099",
+    "/avatar/raster/m/bust_base.webp": "2b23222aeda3",
+    "/avatar/raster/m/bust_base_tank.webp": "05dc8a522b9d",
+    "/avatar/raster/m/hair_slick.webp": "a5bbdc5008ed",
+    "/avatar/raster/m/md/beard_short.webp": "b0fac6859997",
+    "/avatar/raster/m/md/bust_base.webp": "4cd8ac32becb",
+    "/avatar/raster/m/md/bust_base_tank.webp": "77c1d1ec2ccd",
+    "/avatar/raster/m/md/hair_slick.webp": "a7acc3cf2d4f",
+    "/avatar/raster/m/md/top_hoodie.webp": "42b6a0151841",
+    "/avatar/raster/m/md/top_tank.webp": "d5fc9648d7df",
+    "/avatar/raster/m/thumb/beard-short.webp": "4c67854d1c5b",
+    "/avatar/raster/m/thumb/beard-stubble.webp": "198a1d462bd2",
+    "/avatar/raster/m/thumb/hair-crop.webp": "78ec189cf1ba",
+    "/avatar/raster/m/thumb/hair-slick.webp": "9899af1190d5",
+    "/avatar/raster/m/thumb/top-hoodie.webp": "96d1033019ce",
+    "/avatar/raster/m/thumb/top-tank.webp": "ca722399e1ce",
+    "/avatar/raster/m/thumb/top-tee.webp": "0fd0781e8939",
+    "/avatar/raster/m/top_hoodie.webp": "c61a43dec570",
+    "/avatar/raster/m/top_tank.webp": "8853be54ac5d"
+  },
+  "assetVersion": "c24e4b1b2d12"
 };

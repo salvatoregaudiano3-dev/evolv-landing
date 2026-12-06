@@ -32,3 +32,4 @@ export function frame(view: ViewId, g: Gender): string {
 
 /** Static defaults (male framing) kept for consumers that don't know the gender. */
 export const VIEWS: Record<ViewId, string> = { full: frame("full", "m"), bust: frame("bust", "m"), face: frame("face", "m") };
+export * from "./asset-schema.ts"; export * from "./compat.ts"; export * from "./loading.ts"; // raster asset schema, compat rules, loading plan

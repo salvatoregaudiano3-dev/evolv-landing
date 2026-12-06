@@ -288,5 +288,82 @@ class Import(unittest.TestCase):
         self.assertEqual(open(os.path.join(AV, "parts.json")).read(), self.parts_before)
 
 
+class Validation(unittest.TestCase):
+    """validate.py on the real manifest (read-only), then on in-memory mutations of it."""
+
+    @classmethod
+    def setUpClass(cls):
+        import validate as V
+        cls.V = V
+        cwd = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            cls.schema = V.schema_dump()
+            cls.manifest = B.read_manifest()
+        finally:
+            os.chdir(cwd)
+        cls.thresholds = json.load(open(os.path.join(AV, "qa_thresholds.json")))
+
+    def run_v(self, manifest=None, schema=None, **kw):
+        return self.V.validate(manifest or self.manifest, MASTERS, schema or self.schema, self.thresholds, os.path.join(AV, "reports"), root=ROOT, **kw)
+
+    def test_real_manifest_passes(self):
+        errors, warnings, stats = self.run_v()
+        self.assertEqual(errors, [])
+        self.assertEqual(stats["parts"], len(json.load(open(os.path.join(AV, "parts.json")))))
+        self.assertTrue(any("needs-fix" in w for w in warnings))
+        self.assertTrue(any("[qa]" in e for e in self.run_v(strict_qa=True)[0]))
+
+    def test_each_error_class_is_caught(self):
+        m = copy.deepcopy(self.manifest)
+        p = m["parts"][0]
+        p["box"] = [p["box"][0] + 2, p["box"][1], 2000, p["box"][3]]  # off grid, outside canvas, wrong file size
+        m["parts"][1]["value"] = "mohawk"  # unknown id
+        tank = next(x for x in m["parts"] if x["value"] == "tank")
+        del tank["base"], tank["baseBox"]  # compat: tank requires its base
+        m["files"][m["parts"][2]["src"]] = "000000000000"  # stale hash
+        m["masters"]["m"]["views"]["bust"]["anchors"]["eyeL"] = [0, 0]  # anchors drift
+        del m["thumbs"]["f"]["top:tee"]  # master look without thumbnail
+        errors = self.run_v(m)[0]
+        for cat in ("[box]", "[tier]", "[id]", "[compat]", "[hash]", "[anchor]", "[thumb]"):
+            self.assertTrue(any(e.startswith(cat) for e in errors), cat + "\n" + "\n".join(errors))
+        s = copy.deepcopy(self.schema)
+        s["budgets"]["partBody"]["full"] = 1000
+        self.assertTrue(any(e.startswith("[budget]") for e in self.run_v(schema=s)[0]))
+
+    def test_versioning_and_changelog(self):
+        m = copy.deepcopy(self.manifest)
+        self.assertRegex(m["assetVersion"], "^[0-9a-f]{12}$")
+        self.assertIsNone(B.changelog_entry(m, m))
+        prev = copy.deepcopy(m)
+        prev["assetVersion"] = "0" * 12
+        u = sorted(prev["files"])[0]
+        prev["files"][u] = "f" * 12
+        e = B.changelog_entry(prev, m)
+        self.assertIn("1 changed", e)
+        self.assertIn(u, e)
+        with tempfile.TemporaryDirectory() as d:
+            f = os.path.join(d, "CL.md")
+            self.assertTrue(B.write_changelog(e, m["assetVersion"], f))
+            before = open(f).read()
+            self.assertFalse(B.write_changelog(e, m["assetVersion"], f))  # same version: unchanged
+            self.assertEqual(open(f).read(), before)
+
+    def test_tint_study_is_deterministic_and_matches_report(self):
+        import tint_study as T
+        cwd = os.getcwd()
+        os.chdir(ROOT)
+        try:
+            masters = views.load(AV)
+            img = {g: Image.open(views.view_of(masters, g)["master"]) for g in views.GENDERS}
+            anc = {g: views.view_of(masters, g)["anchors"] for g in views.GENDERS}
+            skin = T.compare(T.skin_pixels(img["m"], anc["m"]), T.skin_pixels(img["f"], anc["f"]), T.FAR_SKIN)
+        finally:
+            os.chdir(cwd)
+        rep = json.load(open(os.path.join(AV, "reports", "tint_study.json")))
+        self.assertEqual(skin["methods"], rep["skin"]["methods"])
+        self.assertGreater(skin["methods"]["multiply"]["meanBandDE"], 2.3)  # above JND: skin is per-render
+
+
 if __name__ == "__main__":
     unittest.main()
