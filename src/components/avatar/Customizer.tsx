@@ -691,7 +691,7 @@ export function Customizer() {
   const hasFull = rasterHasView(g, "full");
   const stageView: ViewId =
     illustrated && view === "full" && !hasFull ? "bust" : view;
-  const rasterView = stageView === "full" ? "full" : "bust";
+  const rasterView = stageView === "full" && hasFull ? "full" : "bust";
   const target = illustrated ? rasterFrame(stageView, g) : frame(view, g);
   const raster = useMemo(
     () => composeRaster(look, DEFAULTS[look.gender], rasterView),
