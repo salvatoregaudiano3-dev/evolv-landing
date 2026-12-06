@@ -51,7 +51,9 @@ import argparse, hashlib, io, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
+import align as A
 import extract_layer as X
+import masking
 import qa
 import views
 
@@ -74,6 +76,15 @@ LAYER_OF = {"hair": "hairFront", "beard": "beard", "top": "top", "top-reveal": "
             "acc-head": "headAcc", "acc-body": "bodyAcc", "acc-back": "accBack", "acc-front": "accFront"}
 OVERLAY_KINDS = ("eyes-closed",)  # animation overlays (manifest "blinks"), not catalogue options
 THUMB_KEYS = ("hair", "beard", "top")
+# thumbnail framing of the kinds whose config key is not a THUMB_KEYS one (face presets, accessories, full view)
+THUMB_OF_KIND = {"head": "hair", "acc-head": "hair", "acc-body": "top", "acc-front": "top", "bottom": "bottom", "shoes": "shoes"}
+
+
+def needs_align(p):
+    """Rows registered by align.py before extraction: imported with alignment ("align": true, import_batch.py) or
+    of a masking kind (masking.py compares pixel by pixel, it needs the master's frame). Rows imported before
+    alignment existed carry no flag and keep their calibrated extraction exactly (byte-identical rebuilds)."""
+    return bool(p.get("align")) or masking.STATUS.get(p["part"], {}).get("extract") == "masking"
 # Above this many parts the per-gender manifest data leaves the JS bundle (public/avatar/raster/{g}/manifest.json,
 # loaded on demand). Chosen from the 500-part measurement in tests/avatar-pipeline.test.ts (AVATAR_ENGINE.md §8b).
 SPLIT_PARTS = 300
@@ -187,6 +198,9 @@ def thumb_box(key, anc):
     top, chin, neck = anc["top"][1], anc["chin"][1], anc["neck"][1]
     if key == "hair":
         side, cy = (chin - top) * 1.22, (top + chin) / 2 - 0.05 * io
+    elif key in ("bottom", "shoes") and "waist" in anc:  # full view only (masking kinds)
+        y0, y1 = (anc["waist"][1], max(anc["ankleL"][1], anc["ankleR"][1])) if key == "bottom" else (min(anc["ankleL"][1], anc["ankleR"][1]) - io, anc["ground"][1])
+        side, cy = max(y1 - y0, 2.5 * io) * 1.1, (y0 + y1) / 2
     elif key == "beard":
         side, cy = 2.5 * io, (eye_y + chin) / 2 + 0.35 * io
     else:  # top: neckline and shoulders
@@ -243,6 +257,18 @@ def qa_report_md(rows):
         out.append(
             f"| {r['gender']} | {r['view']} | {r['option']} | {r['kind']} | {status} | {fails} | {metrics} | {r['full']} | {r['md']} | {r['thumb'] if r['thumb'] is not None else '—'} | {r['box']} | {r['decoded']} |"
         )
+    aligned = [r for r in rows if r.get("align")]
+    if aligned:  # only rows registered by align.py (imports since V4): legacy reports keep their exact text
+        out += ["", "## Alignment (align.py)", "",
+                "Registration of the delivery on its master before extraction; limits in `scripts/avatar/align.py` LIMITS.", "",
+                "| gender | view | option | kind | verdict | shift px | scale | rotation ° | residual | inliers | exposure Δ | corrected | notes |",
+                "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in aligned:
+            al = r["align"]
+            t = al["transform"]
+            notes = "; ".join(al.get("reasons", []) + al.get("warnings", [])) or "—"
+            out.append(f"| {r['gender']} | {r['view']} | {r['option']} | {r['kind']} | {al['verdict']} | {t['refShiftPx']} | {t['scale']} | {t['rotationDeg']} | "
+                       f"{al['residual']} | {al['inliers']} | {al['exposure']['exposureDelta']} | {'yes' if al.get('exposureCorrected') else 'no'} | {notes} |")
     return "\n".join(out) + "\n"
 
 
@@ -368,6 +394,8 @@ def main(argv=None):
     ap.add_argument("--crop-codec", choices=["lossless", "lossy"], default="lossless", help="codec of the cropped public layers (lossless: pixel-identical to the sources)")
     ap.add_argument("--config", default=HERE, help="directory of masters.json, parts.json, qa_thresholds.json and reports/ (default: this script's)")
     ap.add_argument("--strict", action="store_true", help="exit 1 when any part is needs-fix (CI)")
+    ap.add_argument("--align", action=argparse.BooleanOptionalAction, default=True,
+                    help="register the variant on its master (align.py) before extracting rows imported with alignment (\"align\": true) and every masking kind; legacy rows are extracted as before")
     ap.add_argument("--split-manifest", action="store_true", help=f"per-gender manifest JSON even below {SPLIT_PARTS} parts")
     a = ap.parse_args(argv)
     reports = os.path.join(a.config, "reports")
@@ -392,9 +420,17 @@ def main(argv=None):
         v = views.view_of(masters, g, views.part_view(p))
         base_src = qa.source_of(p["baseOut"]) if p.get("baseOut") else None
         os.makedirs(os.path.dirname(qa.source_of(p["out"])), exist_ok=True)
-        layer, rep = X.extract(p["part"], X.load(v["master"]), X.load(p["variant"]), v["anchors"], base_src, p.get("hairLum", 80), p.get("opts"))
+        master_im, variant_im = X.load(v["master"]), X.load(p["variant"])
+        arep = None
+        if a.align and needs_align(p):
+            variant_im, arep = A.align(master_im, variant_im, p["part"], v["anchors"])
+            if arep["verdict"] == "reject":
+                raise SystemExit(f"alignment rejected {p['variant']}: {'; '.join(arep['reasons'])}")
+        layer, rep = X.extract(p["part"], master_im, variant_im, v["anchors"], base_src, p.get("hairLum", 80), p.get("opts"))
         save_webp(layer, qa.source_of(p["out"]), q=88)
         rep = {"variant": p["variant"], **rep}
+        if arep:
+            rep["align"] = arep
         json.dump(rep, open(report_path(p, reports=reports), "w"), indent=2)
         print("extracted", json.dumps(rep))
 
@@ -434,7 +470,7 @@ def main(argv=None):
             b = Image.open(qa.source_of(p["baseOut"]) if p.get("baseOut") else v["base"]).convert("RGBA")
             composed = Image.alpha_composite(b, Image.open(qa.source_of(p["out"])).convert("RGBA"))
             out = thumb_path(g, p["key"], p["value"])
-            thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, p["key"], anc, out)}
+            thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, THUMB_OF_KIND.get(p["part"], p["key"]), anc, out)}
         rf = report_path(p, reports=reports)
         rep = json.load(open(rf)) if os.path.exists(rf) else None
         r = qa.check_part(p, masters, rep, thresholds)
@@ -465,6 +501,7 @@ def main(argv=None):
             "thumb": kb(out) if out else None,
             "box": " + ".join(str(boxes[f]) for f in files),
             "decoded": " + ".join(f"{boxes[f][2] * boxes[f][3] * 4 / 1e6:.2f} / {round(boxes[f][2] * MD_SCALE) * round(boxes[f][3] * MD_SCALE) * 4 / 1e6:.2f}" for f in files),
+            "align": (rep or {}).get("align"),
         })
 
     # 6. manifest
