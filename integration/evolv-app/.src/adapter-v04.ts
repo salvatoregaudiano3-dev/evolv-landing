@@ -324,10 +324,27 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
     return out;
   }
 
+  /**
+   * Substitution to a fixed point: replacing a non-illustrated choice can uncover another one (e.g. a top without art
+   * falls back to the master's tee, which no longer hides a chain without art: compat `hoodie-hides-chain`). Returns
+   * the drawable look and every choice it had to replace, so `illustratedLook` is idempotent.
+   */
+  function settle(c: AvatarConfig): { look: AvatarConfig; missing: NotIllustrated[] } {
+    const all = new Map<string, NotIllustrated>();
+    let look = c;
+    for (let i = 0; i < 8; i++) {
+      const drop = notIllustrated(look).filter((n) => !all.has(`${n.slot}|${n.value}`));
+      if (!drop.length) break;
+      for (const n of drop) all.set(`${n.slot}|${n.value}`, n);
+      look = lookFor(look, drop);
+    }
+    return { look, missing: [...all.values()] };
+  }
+
   const illustratedLook = (config: AvatarConfig): AvatarConfig => {
     const c = engine.sanitize(config).config;
     need(c.gender);
-    return lookFor(c, notIllustrated(c));
+    return settle(c).look;
   };
 
   /* ───────────── framing and tiers ───────────── */
@@ -359,8 +376,8 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
     if (!f) {
       return { status: "view-not-illustrated", view, gender, layers: [], notIllustrated: [], unresolved: [], reason: `No illustrated art exists for the "${view}" view for both bases in engine ${ADAPTER_ID} (illustrated views: ${illustratedViews.join(", ")}).` };
     }
-    const missing = notIllustrated(c);
-    const composed = R.composeRaster(lookFor(c, missing), ref(gender), rasterViewOf(view));
+    const { look, missing } = settle(c);
+    const composed = R.composeRaster(look, ref(gender), rasterViewOf(view));
     for (const m of composed.missing) missing.push({ slot: m.key as AvatarSlot, value: m.value, reason: "no-art" });
     const tier = pickTier(f, pixelRatio, opts);
     const layers: AvatarLayer<S>[] = [];
@@ -431,7 +448,7 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
 
   /** Does every base have an accepted eyes-closed overlay for its illustrated look, in every illustrated view? */
   const blinkArt = (): boolean =>
-    GENDERS.every((g) => R.rasterGenderLoaded(g) && RASTER_VIEWS.every((v) => !!R.rasterBlink(lookFor(ref(g), notIllustrated(ref(g))), v)));
+    GENDERS.every((g) => R.rasterGenderLoaded(g) && RASTER_VIEWS.every((v) => !!R.rasterBlink(settle(ref(g)).look, v)));
 
   function clipInfo(c: engine.ClipInfo): AvatarClipInfo {
     const vector: ClipStatus = c.status === "ready" ? (vectorOn ? "ready" : "planned") : "planned";

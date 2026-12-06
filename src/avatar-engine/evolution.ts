@@ -189,7 +189,7 @@ export function ambientFreshness(daysSinceLastCheckIn: number | null): number {
 export function momentum(i: EvolutionInputs): number {
   const sig: number[] = [];
   sig.push(clamp01(nonNeg(i.streak.current) / 30));
-  if (i.habitCompletionRate !== null) sig.push(clamp01(i.habitCompletionRate));
+  if (i.habitCompletionRate !== null && Number.isFinite(i.habitCompletionRate)) sig.push(clamp01(i.habitCompletionRate)); // NaN = missing, not 0
   if (i.sleepConsistency !== null) sig.push(clamp01(i.sleepConsistency));
   if (i.goals.averageProgress !== null && i.goals.active > 0) sig.push(clamp01(i.goals.averageProgress));
   const base = sig.reduce((a, b) => a + b, 0) / sig.length;
@@ -300,7 +300,7 @@ export const FORBIDDEN_COPY = [
   /burn fat/i,
   /your (future|real) body/i,
   /guarantee/i,
-  /cure|treat(ment)?|diagnos/i,
+  /\b(cures?|treat(s|ment)?|diagnos\w*)\b/i,
   /you lost|you failed|you broke/i,
 ];
 

@@ -71,6 +71,7 @@ Il QA misura la geometria, non lo stile: le miniature vanno comunque guardate.
 | 10–13 | `f_bust_master_fair.png`, `_tan`, `_brown`, `_deep` | idem | f | bust | idem | `f_bust_master`, `m_bust_master` |
 
 Note P0:
+- #3 sostituisce una variante già importata: prima dell'import rimuovere a mano la riga `f` `top:tank` da `scripts/avatar/parts.json` (l'import rifiuta per conflitto, di proposito: sostituire un asset approvato è una decisione revisionata).
 - I nuovi toni sono **basi**, non parti: la pipeline oggi registra una base per genere e vista; la base per tono richiede di estendere `masters.json` con la chiave del tono (lavoro motore pianificato all'arrivo delle immagini, senza immagini non si scrive). Alla consegna le ancore vanno rimisurate e devono coincidere con quelle della master entro ±4 px.
 - Le master `full` portano le ancore del corpo di §19 (`views.py` rifiuta ancore mancanti o fuori ordine).
 - Accettazione: `faceDiff` ≤ 22 rispetto alla master per i toni (stesso volto); per le master `full` revisione visiva + `validate.py` senza errori.
@@ -86,7 +87,7 @@ Note P0:
 | Capi figura intera (athletic, `build: athletic`) | `{g}_full_top_{hoodie,tank,longsleeve}` (+ `tee` per f se la master f non lo mostra), `{g}_full_bottom_{shorts,leggings|joggers}`, `{g}_full_shoes_{minimal,high}`, `{g}_full_acc_watch` | ~16 | `tank-requires-base` (base ridotta), `sleeves-hide-watch`, `garments-per-build` |
 | Top infilato | `{g}_full_top_{tee,longsleeve}~tucked` | 4 | regola `top-tucked-in-leggings`; finché manca si usa la versione non infilata |
 | Volti | `m_bust_face_{square,angular}`, `f_bust_face_{heart,round}` (§2.2) | 4 | livello `head`; per tono: × 4 toni P0 = +16 |
-| Parti che mostrano pelle per tono | `{g}_bust_top_tank` per i 4 toni P0 | 8 | la base ridotta contiene pelle: un render per tono |
+| Parti che mostrano pelle per tono | `{g}_bust_top_tank~{fair,tan,brown,deep}.png` (messi in staging dall'import fino alla base per tono) | 8 | la base ridotta contiene pelle: un render per tono |
 | Capelli figura intera | stesse acconciature in vista `full` | ~14 | [Probabile] estrazione da ritarare sulla scala della figura intera (§19) |
 
 ## 7. P2 — catalogo esteso (stima: migliaia; si pianifica per lotti dopo P1)
@@ -97,7 +98,7 @@ Note P0:
 | Corporature slim, muscular, solid | 3 × 2 generi × 2 viste × 5 toni P0 + tutti i capi `full` per corporatura | 60 basi + ~50 capi |
 | Colori capelli | 13 render (policy) − 1 già fatto, per ogni acconciatura e genere | ~12 × 13 acconciature ≈ 150 |
 | Colori capi | per-render: 6 colori × capi × corporature | da decidere dopo la verifica [ipotesi] del render grigio |
-| Espressioni | `smile`, `focused` × genere × tono | 4 per tono |
+| Espressioni (`{g}_bust_expression_{smile,focused}.png`, messe in staging) | `smile`, `focused` × genere × tono | 4 per tono |
 | Accessori | `glasses`, `headphones`, `earrings`, `chain` (busto), `watch` (full); pianificati `cap`, `backpack`, `towel` (non ancora nel catalogo) | ~12 |
 
 ## 8. Cosa resta bloccato finché le immagini non arrivano

@@ -47,7 +47,7 @@ NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[
 # AVATAR_ASSET_PRODUCTION_LIST.md §8). They are validated and staged, never silently dropped or hand-sorted:
 # lossless copy into art/avatar/staging/<kind>/ + art/avatar/staging/STAGED.json (what, why, what unblocks it).
 MASTER = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_master(?:_(?P<tone>[a-z]+))?\.(?P<ext>png|webp)$")
-STAGED_SLOTS = {"bottom": "bottom", "shoes": "shoes", "acc": "accessory", "face": "head", "hairback": "hair-back"}
+STAGED_SLOTS = {"bottom": "bottom", "shoes": "shoes", "acc": "accessory", "face": "head", "hairback": "hair-back", "expression": "expression"}
 # Canvas of a view before its master exists (bust: the approved masters; full: AVATAR_AI_ASSET_LIST §19).
 VIEW_CANVAS = {"bust": (1024, 1536), "full": (1024, 2048)}
 KIND_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "eyesclosed": "eyes-closed"}
@@ -87,11 +87,13 @@ def stage_kind(f, masters):
     m = NAME.match(f)
     if not m or m["g"] not in views.GENDERS or m["view"] not in VIEW_CANVAS:
         return None
+    if m["slot"] in ("bottom", "shoes") and m["view"] == "bust":
+        return None  # not visible in the bust view: rejected by the normal path
     if m["slot"] in STAGED_SLOTS:
         kind = STAGED_SLOTS[m["slot"]]
         return (kind, f"{kind} layer: extraction not calibrated yet (written on the first real image, production list §8)", VIEW_CANVAS[m["view"]], True)
     if "~" in m["value"]:
-        return ("variant-" + m["value"].split("~")[1], f"{m['slot']} variant {m['value']}: variant extraction not written yet (e.g. top tucked, rule top-tucked-in-leggings)", VIEW_CANVAS[m["view"]], True)
+        return ("variant-" + m["value"].split("~")[1], f"{m['slot']} variant {m['value']}: variant extraction not written yet (~tucked: rule top-tucked-in-leggings; ~{tone}: skin-tone part, needs the tone base)", VIEW_CANVAS[m["view"]], True)
     if m["slot"] in KIND_OF_SLOT and not views.has_view(masters, m["g"], m["view"]):
         return (f"{m['view']}-{m['slot']}", f"no {m['view']} master for {m['g']} yet: staged until the master is registered", VIEW_CANVAS[m["view"]], True)
     return None
@@ -138,7 +140,8 @@ def plan(inbox, masters, parts, ids, variants_dir):
     files = sorted(f for f in os.listdir(inbox) if f not in IGNORED and not f.startswith(".") and not f.endswith(".json")) if os.path.isdir(inbox) else []
     stems = {}
     for f in files:
-        stems.setdefault(os.path.splitext(f)[0], []).append(f)
+        if f.lower().endswith((".png", ".webp")):  # a stray .jpg etc. is rejected on its own, it must not block its twin
+            stems.setdefault(os.path.splitext(f)[0], []).append(f)
     by_option = {(p["gender"], views.part_view(p), p.get("key"), p.get("value")): p for p in parts}
     by_out = {o: p for p in parts for o in [p["out"]] + ([p["baseOut"]] if p.get("baseOut") else [])}
     claimed = {}
@@ -165,7 +168,7 @@ def plan(inbox, masters, parts, ids, variants_dir):
             continue
         g, view, slot, value = m["g"], m["view"], m["slot"], m["value"]
         stem = os.path.splitext(f)[0]
-        if len(stems[stem]) > 1:
+        if len(stems.get(stem, [])) > 1:
             it["reasons"].append(f"duplicate name in the inbox: {', '.join(stems[stem])}")
         if g not in views.GENDERS:
             it["reasons"].append(f"gender {g}: m or f")

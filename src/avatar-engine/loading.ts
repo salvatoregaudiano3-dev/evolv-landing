@@ -10,7 +10,8 @@
  *   2 thumbs    thumbnails of the tab being browsed (decoded: they are on screen);
  *   3 neighbours the layers of the options next to the selected one in that tab (network only, md tier: ~100 KB
  *               each; decoded only on intent, e.g. hover / press).
- * Eviction (decoded bytes over `budget`): never the current look; first neighbour bitmaps, then thumbnails not
+ * Eviction (decoded bytes over `budget`): never an entry classified `current` — the caller must reclassify the
+ * previous look's entries (e.g. as `neighbour`) when the look changes, otherwise stale bitmaps stay pinned; first neighbour bitmaps, then thumbnails not
  * visible, then md copies the full tier already covers, each class least-recently-used first.
  */
 

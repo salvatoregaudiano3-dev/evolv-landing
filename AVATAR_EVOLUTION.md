@@ -3,7 +3,7 @@
 Moduli: `src/avatar-engine/evolution.ts`, `src/avatar-engine/transitions.ts`, `src/avatar-engine/animation.ts` (sezione "raster idle").
 Test: `tests/avatar-evolution.test.ts`, `tests/avatar-animation.test.ts`. Tutto puro TypeScript, senza DOM, senza orologio né casualità: gli input arrivano dall'app.
 
-Stato delle verifiche: i contratti dell'app sono stati letti dal working tree di `/home/user/evolv-app` (branch `main`, `packages/contracts/src`). Il branch `integration/redesign-v2` e `packages/gamification` **non sono stati letti** (accesso git al repo dell'app bloccato in questa sessione): la curva XP→livello e la tabella ufficiale degli `AvatarStage` sono quindi **non verificate**, e i `minLevel` di default sono provvisori.
+Stato delle verifiche: la tabella degli stadi di default coincide con `AVATAR_STAGES` di `packages/gamification/src/levels.ts` dell'app (branch `integration/redesign-v2`, verificata dal QA indipendente: soglie 1/5/12/25/40, stessi titoli). L'app marca quelle soglie come scelte di design in attesa del committente. Nota di prodotto: il commit e70c814 dell'app ("Copy: do not promise an avatar that changes with progress") è coerente con la regola di questo documento: nessuna trasformazione fisica automatica.
 
 ## 1. Principi vincolanti
 
