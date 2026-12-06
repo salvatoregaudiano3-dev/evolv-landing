@@ -16,13 +16,13 @@ Stato delle verifiche: i contratti dell'app sono stati letti dal working tree di
 
 ## 2. I 5 stadi
 
-| Stadio | Titolo (UI, inglese) | `minLevel` (provvisorio) | Postura base | Aura base | Ambiente |
+| Stadio | Titolo (UI, inglese) | `minLevel` (= `AVATAR_STAGES` dell’app, integration/redesign-v2) | Postura base | Aura base | Ambiente |
 |---|---|---|---|---|---|
-| 1 | First step | 1 | relaxed | 0,10 | tier 0 — stanza neutra |
-| 2 | Momentum | 5 | relaxed/open | 0,25 | tier 1 — interno luminoso |
-| 3 | Rhythm | 12 | open | 0,45 | tier 2 — terrazza/parco |
-| 4 | Identity | 22 | confident | 0,65 | tier 3 — rooftop al tramonto |
-| 5 | Future self | 35 | confident/proud | 0,85 | tier 4 — panorama "golden hour" |
+| 1 | Day One | 1 | relaxed | 0,10 | tier 0 — stanza neutra |
+| 2 | Finding Rhythm | 5 | relaxed/open | 0,25 | tier 1 — interno luminoso |
+| 3 | Building | 12 | open | 0,45 | tier 2 — terrazza/parco |
+| 4 | Established | 25 | confident | 0,65 | tier 3 — rooftop al tramonto |
+| 5 | Evolved | 40 | confident/proud | 0,85 | tier 4 — panorama "golden hour" |
 
 Lo stadio deriva dal livello (`stageForLevel`), allineato a `AvatarStage = { stage: 1..5; title; minLevel }`. Se l'app passa la sua tabella (`opts.stages`), quella ha la precedenza.
 

@@ -26,16 +26,17 @@ export type AvatarStageDef = { stage: StageId; title: string; minLevel: number }
 export type StageId = 1 | 2 | 3 | 4 | 5;
 
 /**
- * Default stage table. PROVISIONAL (not verified against the app's level curve):
+ * Default stage table, mirroring AVATAR_STAGES of the app (packages/gamification/src/levels.ts, integration/redesign-v2 a599345);
+ * the app marks those thresholds as design choices awaiting the product owner.
  * CONTRACT-REQUEST — the app should export the authoritative `AvatarStage[]` table from packages/gamification;
  * pass it as `stages` and this default is ignored.
  */
 export const DEFAULT_STAGES: readonly AvatarStageDef[] = [
-  { stage: 1, title: "First step", minLevel: 1 },
-  { stage: 2, title: "Momentum", minLevel: 5 },
-  { stage: 3, title: "Rhythm", minLevel: 12 },
-  { stage: 4, title: "Identity", minLevel: 22 },
-  { stage: 5, title: "Future self", minLevel: 35 },
+  { stage: 1, title: "Day One", minLevel: 1 },
+  { stage: 2, title: "Finding Rhythm", minLevel: 5 },
+  { stage: 3, title: "Building", minLevel: 12 },
+  { stage: 4, title: "Established", minLevel: 25 },
+  { stage: 5, title: "Evolved", minLevel: 40 },
 ];
 
 /** Mirrors contracts/gamification.ts UnlockCondition. */
