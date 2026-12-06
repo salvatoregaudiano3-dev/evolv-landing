@@ -14,7 +14,7 @@ Obiettivo: sostituire progressivamente le parti disegnate in codice con **livell
 | Tele SVG 1000 × 2000 | **PNG 1024 × 1536** (verticale 2:3) | È un formato nativo dei generatori di immagini ChatGPT. Il motore mappa i pixel sulle sue coordinate |
 | Un set per vista | **Due tele**: *Busto* (testa, capelli, barba, top, accessori viso) e *Corpo* (dal collo in giù) | In figura intera il volto sarebbe troppo piccolo (circa 180 px). La testa del busto viene scalata e innestata sul corpo all'ancora del collo, quindi capelli e barba si generano una volta sola |
 | Pezzi isolati disegnati sulla tela | **Varianti dell'immagine master** (si modifica un solo elemento), poi estrazione automatica del livello per differenza | ChatGPT non allinea al pixel un oggetto isolato su un template. Modificando la master, posizione e luce restano quasi identiche [Probabile] |
-| Tinte per pelle e capelli | Capelli: tinta sui toni scuri, varianti dedicate per biondo e grigio. Pelle: un tono per la fase 1 | La ricolorazione di una foto o pittura funziona bene sui toni vicini, male sui salti forti [Probabile] |
+| Tinte per pelle e capelli | Capelli: tinta solo nella famiglia scura, un render per gli altri colori. Pelle: **un render per tono** (nessuna tinta) | **Misurato** (dic. 2026, `scripts/avatar/tint_study.py`): sulla pelle anche un solo passo di tono resta sopra la soglia di percezione; sui capelli la tinta regge solo tra scuri. Dettagli: [AVATAR_ASSET_PRODUCTION_LIST.md](AVATAR_ASSET_PRODUCTION_LIST.md) §2 |
 | Rotazione | **Esclusa** | Il "Rotazione 360°" del mockup richiederebbe viste coerenti a più angolazioni, che un generatore non garantisce. Non la simuliamo |
 
 ---
@@ -161,6 +161,8 @@ Per uomo **e** donna (`m_bust_top_*`, `f_bust_top_*`):
 ---
 
 ## 3. Tela CORPO (dal collo in giù)
+
+> **Superato da §19** (vista `full` con la testa propria, tela 1024 × 2048): la tela corpo con testa innestata non è implementata. Le ancore sotto restano solo come riferimento di posa; la lista aggiornata è in [AVATAR_ASSET_PRODUCTION_LIST.md](AVATAR_ASSET_PRODUCTION_LIST.md) §5–6.
 
 La testa si genera comunque (serve a dare proporzioni corrette), ma **viene scartata**. Il motore innesta la testa del busto scalata a circa **1/3** all'ancora `neck`.
 
@@ -501,3 +503,11 @@ Nessuna immagine esiste ancora. Motore e pipeline sono pronti:
 - **QA** (`qa_thresholds.json`, `eyes-closed`): `faceDiff` ≤ 22, `outsideChange` ≤ 0,5 (nulla cambia fuori dagli occhi), `eyeChange` ≥ 2 (gli occhi sono davvero chiusi). [Ipotesi] tarate solo su fixture sintetiche: da rivedere sulla prima variante reale.
 - **Motore**: il manifest elenca gli overlay in `blinks`; `composeRaster()` restituisce `blink` (livello `eyesClosed`) solo se esiste un overlay con QA ok per genere, vista e look. `RasterAvatar` (prop `blink`) lo disegna sotto i capelli anteriori a opacità 0 e lo mostra solo nelle finestre in cui `blinkAt()` (animation.ts) è chiuso almeno a metà (`rasterBlinkWindows`): un timer per bordo di finestra, nessun lavoro per fotogramma. Oggi non esiste alcun overlay: a schermo non cambia nulla.
 
+## 21. Schema degli asset, compatibilità, versioni, validazione (dicembre 2026)
+
+- **Lista di produzione per priorità** (P0/P1/P2, nomi file, prompt, soglie): [AVATAR_ASSET_PRODUCTION_LIST.md](AVATAR_ASSET_PRODUCTION_LIST.md). Sostituisce i conteggi di §4 per tutto ciò che non è ancora consegnato.
+- **Schema** (`src/avatar-engine/asset-schema.ts`): ordine dei livelli per la figura intera (`RASTER_LAYER_ORDER`: `accBack`, `hairBack` dietro la base; `topTucked` < `shoes` < `bottom` < `top`; `headAcc`, `accFront` davanti), slot del catalogo completo, politica colori misurata, budget dei file per classe e livello.
+- **Compatibilità** (`src/avatar-engine/compat.ts`): regole dichiarative (esclusioni con riparazione, occlusioni, varianti come il top infilato, base ridotta obbligatoria per la canotta, capi `full` per corporatura) verificate da `validate.py` e applicate da `composeRaster` (`repairs`, `hidden`).
+- **Versioni**: il manifest porta `files` (hash del contenuto di ogni file pubblicato) e `assetVersion`; chiavi di cache opache `rasterAssetKey(url)` e `rasterVersionedUrl(url)`; changelog in `scripts/avatar/reports/ASSET_CHANGELOG.md`.
+- **Validazione CI**: `python3 -I scripts/avatar/validate.py` dopo `build_parts.py` (esce con 1 su livelli o miniature mancanti, box fuori tela, ancore disallineate, id sconosciuti, violazioni di compatibilità, budget superati, hash non aggiornati, file orfani).
+- **Caricamento** (`src/avatar-engine/loading.ts`): piano progressivo puro (look corrente al livello necessario → copia md → miniature della scheda → opzioni vicine) ed espulsione per byte decodificati (mai il look a schermo).

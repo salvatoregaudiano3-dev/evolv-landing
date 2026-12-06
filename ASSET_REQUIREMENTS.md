@@ -14,7 +14,7 @@
 | # | Asset | Specifiche | Dove si sostituisce |
 |---|---|---|---|
 | 1 | **Render hero avatar full-body** | ≥ 2400 px di lato lungo, sfondo neutro scuro o PNG/WebP con alpha, luce calda laterale come Immagine 1, figura intera | `HERO_AVATAR` in `src/lib/content.ts` |
-| 2a | **Parti illustrate avatar 2.5D (v0.3)** | lista completa, formati, ancore e ordine livelli in `AVATAR_ASSET_MANIFEST.md` | `src/avatar-engine/parts/*` |
+| 2a | **Parti illustrate avatar 2.5D (v0.3)** | lista completa, formati, ancore e ordine livelli in `AVATAR_ASSET_MANIFEST.md` | `src/avatar-engine/parts/*` — avatar illustrato raster: lista per priorità in `AVATAR_ASSET_PRODUCTION_LIST.md` |
 | 2 | **Modello 3D avatar** | GLB/glTF rigged, PBR, < 8 MB, morph target/varianti per gli slot di `AvatarConfig`, licenza commerciale | sostituisce `Mannequin.tsx` (model-viewer o three.js) |
 | 3 | **Logo master** | SVG/AI originale del designer (il PNG ricevuto è uno screenshot JPEG-like da 690 px) | `MOUNTAIN_PATH` |
 | 4 | **Film di presentazione** | MP4 H.264 + WebM, 1080p, ≤ 15 MB, 20–40 s, poster JPG | `FILM_SRC`, `FILM_POSTER` |

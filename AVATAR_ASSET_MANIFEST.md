@@ -21,6 +21,8 @@ Lista precisa degli asset da produrre per portare l'avatar 2.5D al livello dell'
 | Nomi file | `{categoria}_{id}_{genere|u}_{vista}_{livello}.svg`, es. `hair_ponytail_f_front_back.svg`, `top_hoodie_u_front_sleeveL.svg` |
 
 ## 2. Ordine dei livelli e rig (da rispettare)
+
+> Avatar raster (illustrato, dicembre 2026): l'ordine dei livelli per la figura intera è `RASTER_LAYER_ORDER` in `src/avatar-engine/asset-schema.ts`; le immagini da produrre sono in `AVATAR_ASSET_PRODUCTION_LIST.md`.
 `shadow → hairBack → arms → torso → legs → shoes → bottom → top → bodyAcc → ears → head → eyes → lidL → lidR → brows → nose → lips → beard → hairFront → headAcc`
 
 Rig:
