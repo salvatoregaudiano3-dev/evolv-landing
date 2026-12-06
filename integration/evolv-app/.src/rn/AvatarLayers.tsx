@@ -19,7 +19,7 @@
  *   transform to Reanimated (`useAnimatedStyle`) so it runs on the UI thread;
  * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`.
  */
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Animated, Image, StyleSheet, View } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 
@@ -58,39 +58,28 @@ const boxOf = (l: AvatarLayer<unknown>, t: { scale: number; dx: number; dy: numb
 
 /** One z-slot of the stack: shows `layer`, crossfading from the previous image when the key changes. */
 function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSourcePropType>; box: Box; crossfadeMs: number }) {
-  const [shown, setShown] = useState(layer);
-  const [previous, setPrevious] = useState<{ layer: AvatarLayer<ImageSourcePropType>; box: Box } | null>(null);
-  const opacity = useRef(new Animated.Value(1)).current;
-  const lastBox = useRef(box);
-
-  useEffect(() => {
-    if (layer.key === shown.key) {
-      lastBox.current = box;
-      return;
-    }
-    if (crossfadeMs <= 0) {
-      setShown(layer);
-      lastBox.current = box;
-      return;
-    }
-    setPrevious({ layer: shown, box: lastBox.current });
-    opacity.setValue(0);
-    setShown(layer);
-    lastBox.current = box;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new image starts a crossfade
-  }, [layer.key]);
+  // state adjusted during render when the image changes (React's "storing information from previous renders"
+  // pattern): no effect, no ref read during render
+  const [state, setState] = useState(() => ({ key: layer.key, source: layer.source, box, previous: null as { source: ImageSourcePropType; box: Box } | null, opacity: new Animated.Value(1) }));
+  if (state.key !== layer.key) {
+    const fade = crossfadeMs > 0;
+    setState({ key: layer.key, source: layer.source, box, previous: fade ? { source: state.source, box: state.box } : null, opacity: new Animated.Value(fade ? 0 : 1) });
+  } else if (state.box.left !== box.left || state.box.top !== box.top || state.box.width !== box.width || state.box.height !== box.height) {
+    setState({ ...state, box });
+  }
 
   const onLoad = () => {
-    if (!previous) return;
-    Animated.timing(opacity, { toValue: 1, duration: crossfadeMs, useNativeDriver: true }).start(({ finished }) => {
-      if (finished) setPrevious(null);
+    if (!state.previous) return;
+    const started = state.opacity;
+    Animated.timing(started, { toValue: 1, duration: crossfadeMs, useNativeDriver: true }).start(({ finished }) => {
+      if (finished) setState((s) => (s.opacity === started ? { ...s, previous: null } : s));
     });
   };
 
   return (
     <>
-      {previous ? <Image source={previous.layer.source} style={[styles.layer, previous.box]} accessibilityIgnoresInvertColors /> : null}
-      <Animated.Image source={shown.source} onLoad={onLoad} style={[styles.layer, box, { opacity }]} accessibilityIgnoresInvertColors />
+      {state.previous ? <Image alt="" source={state.previous.source} style={[styles.layer, state.previous.box]} accessibilityIgnoresInvertColors /> : null}
+      <Animated.Image alt="" source={layer.source} onLoad={onLoad} style={[styles.layer, box, { opacity: state.opacity }]} accessibilityIgnoresInvertColors />
     </>
   );
 }
@@ -112,7 +101,7 @@ export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs =
         {upper.slice(0, cut).map((l) => (
           <FadingLayer key={l.id} layer={l} box={boxOf(l, t)} crossfadeMs={crossfadeMs} />
         ))}
-        {overlay && eyelid >= 0.5 ? <Image source={overlay.source} style={[styles.layer, boxOf(overlay, t)]} accessibilityIgnoresInvertColors /> : null}
+        {overlay && eyelid >= 0.5 ? <Image alt="" source={overlay.source} style={[styles.layer, boxOf(overlay, t)]} accessibilityIgnoresInvertColors /> : null}
         {upper.slice(cut).map((l) => (
           <FadingLayer key={l.id} layer={l} box={boxOf(l, t)} crossfadeMs={crossfadeMs} />
         ))}
