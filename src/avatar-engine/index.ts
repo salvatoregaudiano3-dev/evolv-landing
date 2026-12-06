@@ -38,3 +38,4 @@ export * from "./asset-schema.ts";
 export * from "./compat.ts";
 export * from "./loading.ts";
 export * from "./editor-model.ts";
+export * from "./colour.ts";
