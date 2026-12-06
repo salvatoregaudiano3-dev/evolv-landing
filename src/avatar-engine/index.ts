@@ -37,3 +37,4 @@ export * from "./transitions.ts";
 export * from "./asset-schema.ts";
 export * from "./compat.ts";
 export * from "./loading.ts";
+export * from "./colour.ts";
