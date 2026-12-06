@@ -1,6 +1,6 @@
 # EVOLV — MASTER PROGRESS
 
-_Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pubblica)_
+_Ultimo aggiornamento: 2026-12-06 · Landing: v0.1 sospesa (solo manutenzione) · Focus: EVOLV Avatar Engine per l'app_
 
 ## Stato generale
 | Area | Stato |
@@ -40,6 +40,28 @@ _Ultimo aggiornamento: 2026-12-04 · Versione landing: v0.1 (pre-lancio, non pub
 ## v0.3 — livelli raster (dicembre 2026)
 - Master AI uomo e donna integrate nel configuratore (modalità Illustrated, busto e volto). Motore riallineato alle ancore misurate. Verifica e correzioni in `AVATAR_AI_ASSET_LIST.md` §8.
 - Prossimo passo: 1 variante di prova (capelli uomo), poi lo script di estrazione per differenza, poi le altre immagini.
+
+## 2026-12-06 — Cambio di priorità: Avatar System per l'app EVOLV
+Sviluppo grafico e funzionale della landing **sospeso**: resta utilizzabile (61/61 test d'interazione). Il motore avatar
+del branch `claude/evolv-avatar-25d-v03` diventa il modulo da integrare nell'app React Native/Expo (`evolv-app`, sessione Fable).
+
+| Area | Stato | Verifica |
+|---|---|---|
+| Ottimizzazione raster (livelli ritagliati lossless, tier md/full) | ✅ | 14 combinazioni × 2 viewport identiche alla baseline (desktop 0/255, iPhone max 6–7/255, media 0) |
+| Memoria studio (immagini decodificate trattenute) | ✅ pubblico · 🟡 dev | sessione 1.000 azioni: pubblico stabile (cc 31 MB vs 482 MB baseline); dev "opzioni" +0,55 MB/100 azioni |
+| Motore indicizzato, manifest v3 (viste, blink, split per genere, `assetVersion` + hash) | ✅ | 92 test unitari; pipeline riproducibile byte per byte; 17 test Python |
+| Schema asset, compatibilità/occlusioni, caricamento progressivo, validatore CI | ✅ | fuzz 10.000 configurazioni: 0 eccezioni (QA indipendente) |
+| Import in blocco (`import_batch.py`) con staging dei tipi non ancora estraibili | ✅ | import, staging, rifiuti, idempotenza, rollback verificati |
+| Evoluzione del personaggio (5 stadi = `AVATAR_STAGES` dell'app) e transizioni | ✅ codice · ⛔ immagini | nessun cambio automatico del corpo (test); pose/ambienti in attesa di asset |
+| Adapter v04 per `AvatarEnginePort` dell'app + stato di personalizzazione | ✅ | conformità dell'app 26/26 su copia di evolv-app 5105071, motore 74d55a9 |
+| Renderer React Native / Skia | 🟡 implemented-untested | solo typecheck: **nessun test su dispositivo o simulatore** |
+| Figura intera, toni di pelle, corporature, inferiore/scarpe/accessori | ⛔ bloccati da immagini | lista: `AVATAR_ASSET_PRODUCTION_LIST.md` (P0 = 13 immagini) |
+
+Pacchetto per Fable: `integration/evolv-app/` (README, `FABLE_PROMPT.md`, `app-patch.diff`). Il repository dell'app non è stato modificato.
+
+Aperti: rendering nativo non verificato; risoluzione Metro/Expo di `vendor/` non verificata; f `top:tank` needs-fix;
+memoria in modalità dev; la timeline della landing mostra la corporatura che passa da "lean" a "strong" (contraddice la
+regola "nessuna trasformazione fisica automatica": landing sospesa, da decidere); nessuna verifica su iPhone/Safari reali.
 
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
