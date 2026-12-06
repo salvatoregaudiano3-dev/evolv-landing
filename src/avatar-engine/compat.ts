@@ -40,6 +40,55 @@ export const COMPAT_RULES: CompatRule[] = [
   { id: "top-tucked-in-leggings", kind: "variant", when: { top: ["tee", "longsleeve"], bottom: "leggings", view: "full" }, variant: { top: "tucked" }, why: "art direction: fitted tops tucked into high-waist leggings (falls back to untucked while no tucked art exists)" },
   { id: "tank-requires-base", kind: "requiresBase", key: "top", values: ["tank"], why: "a tank / sports bra uncovers shoulders the master's tee hides: a layer can only add pixels, so the reduced base must ship" },
   { id: "garments-per-build", kind: "perBuild", keys: ["top", "bottom"], views: ["full"], why: "full-body garments follow the silhouette: one file per build (bust parts are build-agnostic today)" },
+  { id: "headphones-hide-earrings", kind: "hide", when: { accessories: ["headphones", "earrings"] }, hide: { accessories: ["earrings"] }, why: "over-ear cups cover the ear lobes" },
+];
+
+/**
+ * V4 compatibility matrix over the DECLARED studio ids (catalog.ts STUDIO_CATALOG), most of which are not storable
+ * yet. Same rule shapes as COMPAT_RULES, but NOT applied by checkCompat: a rule moves into COMPAT_RULES when every id
+ * it names is promoted (accepted by sanitize; tests/avatar-assets.test.ts checks COMPAT_RULES ids). `asset` rows
+ * are production constraints for AVATAR_ASSET_PRODUCTION_LIST.md, not runtime behaviour.
+ * Groups: hair × hood / hats, beard × face preset, build × garments, bottoms × tops, shoes × bottoms, accessories.
+ */
+export type StudioCompatRule = CompatRule | { id: string; kind: "asset"; when: Cond & { preset?: string[] }; needs: string; why: string };
+
+const HATS = ["cap", "beanie", "bucket-hat"];
+const VOLUME_HAIR = ["afro", "bun", "high-ponytail", "box-braids", "locs", "pompadour", "quiff"];
+const LONG_HAIR = ["long", "shoulder", "locs", "box-braids", "braid", "half-up", "ponytail", "high-ponytail", "twists"];
+const HOODED = ["hoodie"];
+const FITTED_TOPS = ["tee", "longsleeve", "compression", "tank", "henley", "polo"];
+const SHORT_BOTTOMS = ["shorts", "running-shorts", "biker-shorts"];
+
+export const STUDIO_COMPAT: StudioCompatRule[] = [
+  // hair × hood / hats
+  { id: "hood-over-long-hair-v4", kind: "hide", when: { top: HOODED, hair: LONG_HAIR }, hide: { layers: ["hairBack"] }, why: "the lowered hood covers the nape: back hair is not drawn (front strands stay)" },
+  { id: "hat-hides-front-hair", kind: "hide", when: { accessories: ["cap"] }, hide: { layers: ["hairFront"] }, why: "a hat covers crown and fringe; drawn per hat: cap, beanie, bucket-hat (one rule each once promoted)" },
+  { id: "beanie-hides-front-hair", kind: "hide", when: { accessories: ["beanie"] }, hide: { layers: ["hairFront"] }, why: "as cap" },
+  { id: "bucket-hat-hides-front-hair", kind: "hide", when: { accessories: ["bucket-hat"] }, hide: { layers: ["hairFront"] }, why: "as cap" },
+  ...HATS.flatMap((hat) =>
+    VOLUME_HAIR.map((h): StudioCompatRule => ({ id: `${hat}-vs-${h}`, kind: "exclude", when: { accessories: [hat], hair: h }, fix: { removeAccessories: [hat] }, why: "volume on the crown cannot sit under a hat: the hat yields" })),
+  ),
+  { id: "headband-needs-hairline", kind: "asset", when: { accessories: ["headband"] }, needs: "headband drawn over hairFront per hairstyle family (short / long / volume): 3 files per gender", why: "a headband sits on the hairline, which differs by hairstyle" },
+  // beard × face preset
+  { id: "beard-per-jaw", kind: "asset", when: { beard: ["circle", "van-dyke", "short", "corporate", "full", "long", "goatee"], preset: ["p02", "p03", "p05", "p07"] }, needs: "beard re-registered on the preset's jaw (angular / square / long): one file per jaw family, not per preset", why: "a beard follows the jawline: the master-registered beard floats on a wider or longer jaw" },
+  { id: "stubble-per-tone", kind: "asset", when: { beard: ["stubble", "heavy-stubble"] }, needs: "stubble rendered per skin-tone group (light / medium / deep): 3 files", why: "stubble is a skin-tone-dependent shadow, not an opaque layer" },
+  // build × garments
+  { id: "garments-per-build-v4", kind: "perBuild", keys: ["top", "bottom"], views: ["full"], why: "full-view garments follow the silhouette (6 builds); bust garments stay build-agnostic" },
+  { id: "accessory-straps-per-build", kind: "asset", when: { accessories: ["backpack", "towel"], view: "full" }, needs: "one file per build", why: "straps and draping follow the shoulders" },
+  // bottoms × tops
+  { id: "fitted-top-tucked-v4", kind: "variant", when: { top: FITTED_TOPS, bottom: ["leggings", "biker-shorts"], view: "full" }, variant: { top: "tucked" }, why: "fitted tops tucked into high-waist bottoms" },
+  { id: "oxford-tucked-in-chinos", kind: "variant", when: { top: "oxford", bottom: ["chinos", "jeans"], view: "full" }, variant: { top: "tucked" }, why: "art direction" },
+  { id: "long-top-over-waistband", kind: "hide", when: { top: ["hoodie", "crewneck", "windbreaker", "oversized-tee"], view: "full" }, hide: { layers: ["topTucked"] }, why: "loose tops are never tucked" },
+  // shoes × bottoms
+  { id: "boots-under-wide-leg", kind: "asset", when: { shoes: ["boots", "high"], bottom: ["wide-leg", "jeans", "chinos", "cargo", "track-pants"] }, needs: "hem drawn over the shoe (layer order shoes < bottom): no extra file", why: "long hems fall over high shoes" },
+  { id: "slides-with-short-bottoms", kind: "asset", when: { shoes: "slides", bottom: SHORT_BOTTOMS }, needs: "none: allowed combination; slides with long trousers allowed too (hem over the slide)", why: "kept for the QA combination matrix" },
+  // accessories occlusion
+  { id: "sunglasses-vs-glasses", kind: "exclude", when: { accessories: ["sunglasses", "glasses"] }, fix: { removeAccessories: ["glasses"] }, why: "one pair of eyewear: sunglasses win" },
+  { id: "headphones-vs-earbuds", kind: "exclude", when: { accessories: ["headphones", "earbuds"] }, fix: { removeAccessories: ["earbuds"] }, why: "one audio device: headphones win" },
+  { id: "headphones-hide-earrings-v4", kind: "hide", when: { accessories: ["headphones", "earrings"] }, hide: { accessories: ["earrings"] }, why: "over-ear cups cover the lobes" },
+  { id: "long-hair-hides-earrings-v4", kind: "hide", when: { hair: ["long", "box-braids", "locs", "shag"], accessories: ["earrings"] }, hide: { accessories: ["earrings"] }, why: "hair over the ears" },
+  { id: "zip-tops-hide-chain", kind: "hide", when: { top: ["hoodie", "quarter-zip", "track-jacket", "windbreaker", "crewneck", "oxford"], accessories: ["chain"] }, hide: { accessories: ["chain"] }, why: "closed neckline covers the chain" },
+  { id: "sleeves-hide-wrist", kind: "hide", when: { top: ["hoodie", "longsleeve", "crewneck", "quarter-zip", "track-jacket", "bomber", "windbreaker", "oxford"], accessories: ["watch"], view: "full" }, hide: { accessories: ["watch"] }, why: "long sleeves cover the wrist (bracelet: same, one rule each once promoted)" },
 ];
 
 export type Repair = { rule: string; key: keyof AvatarConfig; from: string; to: string };

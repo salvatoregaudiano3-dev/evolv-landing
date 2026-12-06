@@ -114,7 +114,7 @@ export type IdleClipInfo = {
 };
 
 export const RASTER_IDLE_CLIPS: readonly IdleClipInfo[] = [
-  { id: "breathing", label: "Breathing (whole figure, vertical scale)", status: "ready", rigs: ["upper"] },
+  { id: "breathing", label: "Breathing (whole figure lift, no scaling)", status: "ready", rigs: ["upper"] },
   { id: "weightShift", label: "Weight shift (whole figure, tiny sway around the bottom edge)", status: "ready", rigs: ["upper"] },
   { id: "blinkOverlay", label: "Blink via eyes-closed overlay windows", status: "ready", rigs: ["upper"], needs: "eyesClosed overlay for the look (RasterResult.blink); without it the clip does nothing" },
   { id: "headSway", label: "Subtle head sway", status: "planned", rigs: ["head"], needs: "Separate head layer per look/view (face + hair front cut from the body) with a neck pivot" },
@@ -122,8 +122,14 @@ export const RASTER_IDLE_CLIPS: readonly IdleClipInfo[] = [
 ];
 
 export type IdlePose = {
-  /** vertical scale of the figure around the bottom pivot (1 = rest) */
+  /**
+   * Legacy: vertical scale of the figure around the bottom pivot (1 = rest). sampleIdle keeps it at 1: on a
+   * flattened bust a non-uniform scale stretches the FACE too (AVATAR_STUDIO_V4.md §1.4). Still honoured by
+   * rasterIdleMatrices for callers that set it.
+   */
   breathScale: number;
+  /** breathing: vertical lift of the whole figure in canvas px (≤ 0 = up), no deformation */
+  breathLift: number;
   /** weight shift: horizontal offset (canvas px) and rotation (deg) around the bottom pivot */
   swayX: number;
   swayRot: number;
@@ -133,10 +139,17 @@ export type IdlePose = {
   blink: 0 | 1;
 };
 
-export const IDLE_REST: IdlePose = { breathScale: 1, swayX: 0, swayRot: 0, headRot: 0, blink: 0 };
+export const IDLE_REST: IdlePose = { breathScale: 1, breathLift: 0, swayX: 0, swayRot: 0, headRot: 0, blink: 0 };
+
+/**
+ * Breathing lift amplitude (canvas px, bust canvas 1024 × 1536): head and shoulders rise together by ≤ 3 px
+ * (≈ 1 pt on a 390 pt-wide phone showing the bust), a rigid move that never changes face proportions. A chest-only
+ * rise (shoulders up, head still) needs a split torso layer: planned with the head layer (headSway).
+ */
+export const BREATH_LIFT_PX = 3;
 
 /** Hard bounds of every idle channel (tests and renderers can rely on them). */
-export const IDLE_BOUNDS = { breathScale: [1, 1.006], swayX: [-1.2, 1.2], swayRot: [-0.25, 0.25], headRot: [-1.6, 1.6] } as const;
+export const IDLE_BOUNDS = { breathScale: [1, 1.006], breathLift: [-BREATH_LIFT_PX, 0], swayX: [-1.2, 1.2], swayRot: [-0.25, 0.25], headRot: [-1.6, 1.6] } as const;
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -204,7 +217,7 @@ export function sampleIdle(t: number, opts: IdleOptions = {}): IdlePose {
   const p: IdlePose = { ...IDLE_REST };
   // phase offset per seed so avatars side by side don't breathe in lockstep
   const ph = hash01(seed, -7) * 2 * Math.PI;
-  if (on.has("breathing")) p.breathScale = clamp(1 + 0.006 * ((1 - Math.cos((t * 2 * Math.PI) / 4.3 + ph)) / 2), 1, 1.006);
+  if (on.has("breathing")) p.breathLift = clamp(-BREATH_LIFT_PX * ((1 - Math.cos((t * 2 * Math.PI) / 4.3 + ph)) / 2), -BREATH_LIFT_PX, 0);
   if (on.has("weightShift")) {
     const s = 0.75 * Math.sin((t * 2 * Math.PI) / 11.5 + ph) + 0.25 * Math.sin((t * 2 * Math.PI) / 4.7 + 2 * ph);
     p.swayX = clamp(1.2 * s, -1.2, 1.2);
@@ -240,7 +253,7 @@ export function rasterIdleMatrices(
   opts: { pivot?: [number, number]; neck?: [number, number]; headLayer?: boolean } = {},
 ): Record<Rig, M6> {
   const [px, py] = opts.pivot ?? [canvas.w / 2, canvas.h];
-  const body = mul([1, 0, 0, 1, p.swayX, 0], aboutPt(px, py, mul(rot(p.swayRot), [1, 0, 0, p.breathScale, 0, 0])));
+  const body = mul([1, 0, 0, 1, p.swayX, p.breathLift ?? 0], aboutPt(px, py, mul(rot(p.swayRot), [1, 0, 0, p.breathScale, 0, 0])));
   const [nx, ny] = opts.neck ?? [canvas.w / 2, canvas.h * 0.55];
   const head = opts.headLayer ? mul(body, aboutPt(nx, ny, rot(p.headRot))) : body;
   return { root: [1, 0, 0, 1, 0, 0], upper: body, head, lidL: head, lidR: head };
