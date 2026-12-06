@@ -32,3 +32,5 @@ export function frame(view: ViewId, g: Gender): string {
 
 /** Static defaults (male framing) kept for consumers that don't know the gender. */
 export const VIEWS: Record<ViewId, string> = { full: frame("full", "m"), bust: frame("bust", "m"), face: frame("face", "m") };
+export * from "./evolution.ts";
+export * from "./transitions.ts";
