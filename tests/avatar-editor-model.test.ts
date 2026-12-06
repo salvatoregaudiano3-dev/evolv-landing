@@ -8,6 +8,7 @@ import {
   IDLE_BOUNDS,
   RASTER_MANIFEST,
   STUDIO_CATALOG,
+  STUDIO_COMPAT,
   STUDIO_TARGET,
   applyEditorOption,
   createRasterEngine,
@@ -195,4 +196,15 @@ test("applyEditorOption: accessories toggle, unknown option is a no-op, output a
   // a declared-but-not-promoted id cannot be stored (sanitize falls back): it is never offered as working
   assert.equal(applyEditorOption(DEFAULTS.m, "hair", "afro").hair, DEFAULTS.m.hair);
   assert.equal(applyEditorOption(DEFAULTS.m, "skin", "olive").skin, "#B07D58");
+});
+
+test("V4 compatibility matrix names only declared studio ids", () => {
+  const declared = (slot: string, id: string) => (slot === "preset" ? FACE_PRESETS.m.some((p) => p.id === id) : G.some((g) => studioOptions(slot as StudioSlot, g).some((o) => o.id === id)));
+  for (const r of STUDIO_COMPAT) {
+    const named: [string, string][] = [];
+    if ("when" in r) for (const [k, v] of Object.entries(r.when)) if (k !== "view" && k !== "gender") for (const x of [v].flat() as string[]) named.push([k, x]);
+    if (r.kind === "exclude") for (const a of r.fix.removeAccessories ?? []) named.push(["accessories", a]);
+    if (r.kind === "hide") for (const a of r.hide.accessories ?? []) named.push(["accessories", a]);
+    for (const [k, x] of named) assert.ok(declared(k, x), `${r.id}: ${k}:${x}`);
+  }
 });
