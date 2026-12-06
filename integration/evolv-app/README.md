@@ -95,7 +95,7 @@ test (see below) because it assumes full-canvas layers.
    the illustrated blink clip can become `ready`. Draw it at the eyelids' depth (just above `lidR` in `layerOrder`).
 3. **Per-gender views**: `views(gender?)` / `illustratedViews` per gender, so a full figure delivered for one base
    can be shown for it.
-4. **Evolution state**: the avatar's evolution (levels, unlocks, body changes driven by activity) has no port surface;
+4. **Evolution state**: the avatar's evolution (stage, posture, ambient, unlocks — never automatic body changes: build stays a user choice, see `AVATAR_EVOLUTION.md`) has no port surface;
    when the engine gains it, add a read-only `evolution` section (state in, look/overlay out) rather than writing
    it into `AvatarConfigV1` (schema v1 is binding).
 5. **Transitions**: a way to ask for a transition between two looks (`transition(from, to)` → layer diffs + timing)
