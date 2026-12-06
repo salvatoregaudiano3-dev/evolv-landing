@@ -31,7 +31,13 @@ Steps:
    TypeScript by hand. Above SPLIT_PARTS parts (or with --split-manifest) the per-gender data moves to
    public/avatar/raster/{g}/manifest.json, loaded on demand by the engine (loadRasterGender);
 7. consolidated QA report: scripts/avatar/reports/QA_REPORT.md (one row per asset: status, failures, metrics,
-   file sizes full/md/thumb, crop box, decoded bytes), rewritten on every build (deterministic).
+   file sizes full/md/thumb, crop box, decoded bytes), rewritten on every build (deterministic);
+8. versioning: the manifest carries `files` (every published URL, both tiers and thumbnails → 12 hex of the
+   sha256 of its bytes: the engine's cache-busting keys) and `assetVersion` (hash of that list: changes iff a
+   published byte changes). When it changes, an entry is prepended to scripts/avatar/reports/ASSET_CHANGELOG.md
+   (added / changed / removed URLs vs the previous manifest; no dates, so reruns stay byte-identical).
+Validation (CI): `python3 -I scripts/avatar/validate.py` after this script (tiers, thumbnails, boxes, anchors,
+ids, compat rules, budgets, hashes; see its docstring).
 Views: every row of parts.json has a view (default "bust"); canvas and anchors come from that view's master in
 masters.json (views.py). A full-body master is picked up as soon as masters.json lists it.
 Adding parts: drop the variants in art/avatar/inbox/ and run import_batch.py (validates, converts, appends the
@@ -40,7 +46,7 @@ in parts.json, this script.
 `--post` only reads art/avatar/layers/ and the masters: same sources → byte-identical outputs.
 Run from the repository root (`--config DIR` reads masters.json / parts.json / thresholds / reports from DIR).
 """
-import argparse, io, json, math, os, sys
+import argparse, hashlib, io, json, math, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
@@ -61,7 +67,11 @@ ALIGN = 4  # crop boxes on multiples of 4 canvas px = 3 md px: the md crop is th
 # 4/3 = 4 canvas px reach), so the crop must hold every md pixel that sees content plus that pixel's own taps.
 PAD = 12
 THUMB = 288
-LAYER_OF = {"hair": "hairFront", "beard": "beard", "top": "top", "top-reveal": "top", "eyes-closed": "eyesClosed"}
+# part kind (parts.json "part") → layer (asset-schema.ts RASTER_LAYER_ORDER). Kinds after eyes-closed are declared for the
+# roadmap: the manifest and validator accept them, extract_layer.py has no extraction for them yet (no art exists).
+LAYER_OF = {"hair": "hairFront", "beard": "beard", "top": "top", "top-reveal": "top", "eyes-closed": "eyesClosed",
+            "hair-back": "hairBack", "head": "head", "top-tucked": "topTucked", "bottom": "bottom", "shoes": "shoes",
+            "acc-head": "headAcc", "acc-body": "bodyAcc", "acc-back": "accBack", "acc-front": "accFront"}
 OVERLAY_KINDS = ("eyes-closed",)  # animation overlays (manifest "blinks"), not catalogue options
 THUMB_KEYS = ("hair", "beard", "top")
 # Above this many parts the per-gender manifest data leaves the JS bundle (public/avatar/raster/{g}/manifest.json,
@@ -236,12 +246,92 @@ def qa_report_md(rows):
     return "\n".join(out) + "\n"
 
 
+def file_hash(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()[:12]
+
+
+def published_files(manifest):
+    """Every URL the manifest publishes (both tiers of masters, parts, bases, overlays; thumbnails) → its public path."""
+    urls = []
+    for m in manifest["masters"].values():
+        urls += [v["src"] for v in m["views"].values()]
+    for p in manifest["parts"]:
+        urls += [p["src"]] + ([p["base"]] if p.get("base") else [])
+    urls += [b["src"] for b in manifest.get("blinks", [])]
+    out = {}
+    for u in urls:
+        out[u] = "public" + u
+        d, f = u.rsplit("/", 1)
+        out[f"{d}/md/{f}"] = f"public{d}/md/{f}"
+    for t in manifest["thumbs"].values():
+        for e in t.values():
+            out[e["src"]] = "public" + e["src"]
+    return out
+
+
+def version_files(manifest):
+    """Adds `files` (URL → content hash) and `assetVersion` to the manifest, in place."""
+    files = {u: file_hash(p) for u, p in sorted(published_files(manifest).items())}
+    manifest["files"] = files
+    manifest["assetVersion"] = hashlib.sha256("".join(f"{u}:{h}\n" for u, h in files.items()).encode()).hexdigest()[:12]
+    return manifest
+
+
+def read_manifest(path=MANIFEST_TS):
+    """The generated manifest as a dict (inline, or core + per-gender JSON when split); None if absent/unreadable."""
+    try:
+        text = open(path).read()
+        m = json.loads(text[text.index("= ") + 2 : text.rindex(";")])
+    except (OSError, ValueError):
+        return None
+    for g, url in (m.get("split") or {}).items():
+        try:
+            data = json.load(open("public" + url))
+        except (OSError, ValueError):
+            continue
+        m["parts"] = m.get("parts", []) + data.get("parts", [])
+        m["blinks"] = m.get("blinks", []) + data.get("blinks", [])
+        m.setdefault("thumbs", {})[g] = data.get("thumbs", {})
+        m.setdefault("files", {}).update(data.get("files", {}))
+    return m
+
+
+def changelog_entry(prev, cur):
+    """Markdown entry for a new assetVersion (None when nothing changed)."""
+    pf, cf = (prev or {}).get("files") or {}, cur["files"]
+    if prev and prev.get("assetVersion") == cur["assetVersion"]:
+        return None
+    added = sorted(set(cf) - set(pf))
+    removed = sorted(set(pf) - set(cf))
+    changed = sorted(u for u in set(cf) & set(pf) if cf[u] != pf[u])
+    head = f"## {cur['assetVersion']}" + (f" (previous {prev['assetVersion']})" if prev and prev.get("assetVersion") else " (first versioned manifest)")
+    lines = [head, "", f"{len(cf)} files: {len(added)} added, {len(changed)} changed, {len(removed)} removed.", ""]
+    for label, lst in (("added", added), ("changed", changed), ("removed", removed)):
+        if lst and (prev and prev.get("files")):
+            lines += [f"- {label}: " + ", ".join(f"`{u}`" for u in lst)]
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def write_changelog(entry, version, path):
+    head = "# Raster asset changelog\n\nGenerated by `scripts/avatar/build_parts.py` when the manifest `assetVersion` changes (newest first).\n\n"
+    old = open(path).read() if os.path.exists(path) else head
+    if f"## {version}" in old or entry is None:
+        return False
+    body = old[len(head):] if old.startswith(head) else old
+    with open(path, "w") as f:
+        f.write(head + entry + ("\n" + body if body.strip() else ""))
+    return True
+
+
 def write_manifest(manifest, split, path=MANIFEST_TS):
     """The TS manifest. With `split`, the per-gender data goes to public/avatar/raster/{g}/manifest.json and the
     TS file keeps the core (tiers, masters) plus the URL of each gender file."""
     if split:
-        core = {k: v for k, v in manifest.items() if k not in ("parts", "blinks", "thumbs")}
+        core = {k: v for k, v in manifest.items() if k not in ("parts", "blinks", "thumbs", "files")}
         core.update({"parts": [], "blinks": [], "thumbs": {}, "split": {}})
+        files = manifest.get("files", {})
+        core["files"] = {u: h for u, h in files.items() if not any(u.startswith(f"/avatar/raster/{g}/") for g in views.GENDERS)}
         for g in views.GENDERS:
             data = {
                 "version": manifest["version"],
@@ -250,6 +340,8 @@ def write_manifest(manifest, split, path=MANIFEST_TS):
                 "blinks": [b for b in manifest["blinks"] if b["gender"] == g],
                 "thumbs": manifest["thumbs"].get(g, {}),
             }
+            if files:
+                data["files"] = {u: h for u, h in files.items() if u.startswith(f"/avatar/raster/{g}/")}
             out = f"public/avatar/raster/{g}/manifest.json"
             os.makedirs(os.path.dirname(out), exist_ok=True)
             with open(out, "w") as f:
@@ -354,7 +446,10 @@ def main(argv=None):
             blink["qa"] = verdict
             blinks.append(blink)
         else:
-            entry = {"gender": g, "key": p["key"], "value": p["value"], "view": vn, "layer": LAYER_OF[p["part"]], "src": web(p["out"]), "box": boxes[p["out"]]}
+            entry = {"gender": g, "key": p["key"], "value": p["value"], "view": vn}
+            if p.get("build"):
+                entry["build"] = p["build"]
+            entry.update({"layer": LAYER_OF[p["part"]], "src": web(p["out"]), "box": boxes[p["out"]]})
             if p.get("baseOut"):
                 entry["base"] = web(p["baseOut"])
                 entry["baseBox"] = boxes[p["baseOut"]]
@@ -381,9 +476,13 @@ def main(argv=None):
         for g in views.GENDERS
     }
     manifest = {"version": MANIFEST_VERSION, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "masters": mast, "parts": entries, "blinks": blinks, "thumbs": thumbs}
+    version_files(manifest)
+    prev = read_manifest()
     split = a.split_manifest or len(entries) > SPLIT_PARTS
     write_manifest(manifest, split)
-    print("manifest →", MANIFEST_TS + (" (split per gender)" if split else ""))
+    print("manifest →", MANIFEST_TS + (" (split per gender)" if split else ""), "assetVersion", manifest["assetVersion"], f"({len(manifest['files'])} files)")
+    if write_changelog(changelog_entry(prev, manifest), manifest["assetVersion"], os.path.join(reports, "ASSET_CHANGELOG.md")):
+        print("changelog →", os.path.join(reports, "ASSET_CHANGELOG.md"))
 
     # 7. consolidated QA report
     with open(os.path.join(reports, "QA_REPORT.md"), "w") as f:
