@@ -26,13 +26,13 @@ export type EditorSlotId = StudioSlot | "preset";
 export type EditorSectionId = "face" | "hair" | "body" | "outfit" | "accessories";
 
 /** Colour slots that can be derived at runtime (V4-B), and the transform a renderer applies. */
-export type ColourSlot = "skin" | "hairColor" | "eyeColor";
-export type ColourTransform = { key: ColourSlot; from: string; to: string; method: string; region?: string };
+export type EditorColourSlot = "skin" | "hairColor" | "eyeColor";
+export type ColourTransform = { key: EditorColourSlot; from: string; to: string; method: string; region?: string };
 /**
  * V4-B hook: the transform the renderer will apply to draw `hex` for this look and view, or undefined when the
  * colour cannot be derived (then it needs a render). Only a declared transform makes a derived swatch "visual".
  */
-export type ColourHook = (g: Gender, key: ColourSlot, hex: string, view: RasterView, config: AvatarConfig) => ColourTransform | undefined;
+export type ColourHook = (g: Gender, key: EditorColourSlot, hex: string, view: RasterView, config: AvatarConfig) => ColourTransform | undefined;
 
 export type EditorOption = {
   id: string;
@@ -137,8 +137,8 @@ const SLOT_LABEL: Record<EditorSlotId, string> = {
   shoes: "Shoes",
   accessories: "Accessories",
 };
-const COLOUR_SLOTS: ColourSlot[] = ["skin", "hairColor", "eyeColor"];
-const isColour = (s: EditorSlotId): s is ColourSlot => (COLOUR_SLOTS as string[]).includes(s);
+const COLOUR_SLOTS: EditorColourSlot[] = ["skin", "hairColor", "eyeColor"];
+const isColour = (s: EditorSlotId): s is EditorColourSlot => (COLOUR_SLOTS as string[]).includes(s);
 const LONG_HAIR = new Set(["long", "shoulder", "locs", "box-braids", "braid", "half-up", "ponytail", "high-ponytail", "twists"]);
 /** Accessories drawn per body build in the full view (compat garments-per-build logic: they follow the silhouette). */
 const ACC_PER_BUILD = new Set(["backpack", "towel"]);
