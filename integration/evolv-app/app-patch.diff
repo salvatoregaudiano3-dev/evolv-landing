@@ -1,6 +1,8 @@
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/apps/mobile/src/avatar/customizer-state.test.ts app/apps/mobile/src/avatar/customizer-state.test.ts
---- pristine/apps/mobile/src/avatar/customizer-state.test.ts	1970-01-01 00:00:00.000000000 +0000
-+++ app/apps/mobile/src/avatar/customizer-state.test.ts	2026-12-06 09:32:38.808138901 +0000
+diff --git a/apps/mobile/src/avatar/customizer-state.test.ts b/apps/mobile/src/avatar/customizer-state.test.ts
+new file mode 100644
+index 0000000..48b9183
+--- /dev/null
++++ b/apps/mobile/src/avatar/customizer-state.test.ts
 @@ -0,0 +1,33 @@
 +/**
 + * The customisation state on the app's real engine port (adapter behind `@/avatar/engine`) and an in-memory
@@ -35,9 +37,11 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +    expect(plan.status).toBe("ok");
 +  });
 +});
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/apps/mobile/src/avatar/customizer-state.ts app/apps/mobile/src/avatar/customizer-state.ts
---- pristine/apps/mobile/src/avatar/customizer-state.ts	1970-01-01 00:00:00.000000000 +0000
-+++ app/apps/mobile/src/avatar/customizer-state.ts	2026-12-06 09:32:38.805604746 +0000
+diff --git a/apps/mobile/src/avatar/customizer-state.ts b/apps/mobile/src/avatar/customizer-state.ts
+new file mode 100644
+index 0000000..fb10057
+--- /dev/null
++++ b/apps/mobile/src/avatar/customizer-state.ts
 @@ -0,0 +1,326 @@
 +/**
 + * Avatar customisation state for the EVOLV app: framework-free, pure TypeScript (no React, no React Native,
@@ -365,9 +369,11 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +    },
 +  };
 +}
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/apps/mobile/src/avatar/useAvatarCustomizer.tsx app/apps/mobile/src/avatar/useAvatarCustomizer.tsx
---- pristine/apps/mobile/src/avatar/useAvatarCustomizer.tsx	1970-01-01 00:00:00.000000000 +0000
-+++ app/apps/mobile/src/avatar/useAvatarCustomizer.tsx	2026-12-06 09:32:38.808395734 +0000
+diff --git a/apps/mobile/src/avatar/useAvatarCustomizer.tsx b/apps/mobile/src/avatar/useAvatarCustomizer.tsx
+new file mode 100644
+index 0000000..67c9b2d
+--- /dev/null
++++ b/apps/mobile/src/avatar/useAvatarCustomizer.tsx
 @@ -0,0 +1,52 @@
 +/**
 + * useAvatarCustomizer — React binding of `state.ts` (implemented-untested: no device/simulator available;
@@ -421,9 +427,11 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +
 +  return { snapshot, customizer, loading: autoLoad && report === null, report };
 +}
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/apps/mobile/src/components/avatar/AvatarLayers.tsx app/apps/mobile/src/components/avatar/AvatarLayers.tsx
---- pristine/apps/mobile/src/components/avatar/AvatarLayers.tsx	1970-01-01 00:00:00.000000000 +0000
-+++ app/apps/mobile/src/components/avatar/AvatarLayers.tsx	2026-12-06 09:32:38.811332140 +0000
+diff --git a/apps/mobile/src/components/avatar/AvatarLayers.tsx b/apps/mobile/src/components/avatar/AvatarLayers.tsx
+new file mode 100644
+index 0000000..c860a21
+--- /dev/null
++++ b/apps/mobile/src/components/avatar/AvatarLayers.tsx
 @@ -0,0 +1,117 @@
 +/**
 + * AvatarLayers — reference React Native renderer of a `LayerPlan` (port v1).
@@ -542,10 +550,11 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +}
 +
 +const styles = StyleSheet.create({ layer: { position: "absolute" } });
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/INTEGRATION.md app/packages/avatar-engine/INTEGRATION.md
---- pristine/packages/avatar-engine/INTEGRATION.md	2026-12-06 03:47:58.993903467 +0000
-+++ app/packages/avatar-engine/INTEGRATION.md	2026-12-06 09:32:38.797361534 +0000
-@@ -11,12 +11,12 @@
+diff --git a/packages/avatar-engine/INTEGRATION.md b/packages/avatar-engine/INTEGRATION.md
+index f337889..a1dde62 100644
+--- a/packages/avatar-engine/INTEGRATION.md
++++ b/packages/avatar-engine/INTEGRATION.md
+@@ -11,12 +11,12 @@ vendor/                  verbatim snapshot of the engine (never edited by hand)
    tests/                 the engine's own unit tests
  scripts/import-engine.mjs   the only way to change vendor/
  src/port.ts              AvatarEnginePort: the ONLY surface the app may use
@@ -560,7 +569,7 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
  
  ## Importing an updated engine
  
-@@ -38,9 +38,9 @@
+@@ -38,9 +38,9 @@ npm run check -w @evolv/avatar-engine
  
  Then, in order:
  
@@ -572,7 +581,7 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
     (two tiers, full-canvas layers, 18 layer files…). Update them, or move them to the new adapter's test file.
  4. `tests/vendor.test.ts` runs the engine's own unit tests against `vendor/`. One is skipped by name
     (`UPSTREAM_SKIP`) because it reads the asset pipeline, which is not vendored. If new upstream tests need
-@@ -69,7 +69,7 @@
+@@ -69,7 +69,7 @@ options, to prove the suite follows the port and not the v03 snapshot.
  
  ## Writing the next adapter
  
@@ -581,9 +590,11 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
  (`tests/adapter-vNN.test.ts`), then point `createAvatarEngine` in `src/index.ts` at it. The signature in
  `src/public.d.ts` must stay in sync (`tests/public-entry.test.ts` checks it). The app does not change.
  
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/src/adapter-v03.ts app/packages/avatar-engine/src/adapter-v03.ts
---- pristine/packages/avatar-engine/src/adapter-v03.ts	2026-12-06 03:47:58.994319636 +0000
-+++ app/packages/avatar-engine/src/adapter-v03.ts	1970-01-01 00:00:00.000000000 +0000
+diff --git a/packages/avatar-engine/src/adapter-v03.ts b/packages/avatar-engine/src/adapter-v03.ts
+deleted file mode 100644
+index 02cc36c..0000000
+--- a/packages/avatar-engine/src/adapter-v03.ts
++++ /dev/null
 @@ -1,360 +0,0 @@
 -/**
 - * Adapter: binds the vendored engine snapshot (`vendor/`, landing branch `claude/evolv-avatar-25d-v03`)
@@ -945,10 +956,12 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 -    },
 -  };
 -}
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/src/adapter-v04.ts app/packages/avatar-engine/src/adapter-v04.ts
---- pristine/packages/avatar-engine/src/adapter-v04.ts	1970-01-01 00:00:00.000000000 +0000
-+++ app/packages/avatar-engine/src/adapter-v04.ts	2026-12-06 09:32:38.800619175 +0000
-@@ -0,0 +1,552 @@
+diff --git a/packages/avatar-engine/src/adapter-v04.ts b/packages/avatar-engine/src/adapter-v04.ts
+new file mode 100644
+index 0000000..c4bf824
+--- /dev/null
++++ b/packages/avatar-engine/src/adapter-v04.ts
+@@ -0,0 +1,569 @@
 +/**
 + * Adapter: binds the vendored engine snapshot (`vendor/`, landing branch `claude/evolv-avatar-25d-v03`, raster
 + * manifest v3) to `AvatarEnginePort`.
@@ -1275,10 +1288,27 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +    return out;
 +  }
 +
++  /**
++   * Substitution to a fixed point: replacing a non-illustrated choice can uncover another one (e.g. a top without art
++   * falls back to the master's tee, which no longer hides a chain without art: compat `hoodie-hides-chain`). Returns
++   * the drawable look and every choice it had to replace, so `illustratedLook` is idempotent.
++   */
++  function settle(c: AvatarConfig): { look: AvatarConfig; missing: NotIllustrated[] } {
++    const all = new Map<string, NotIllustrated>();
++    let look = c;
++    for (let i = 0; i < 8; i++) {
++      const drop = notIllustrated(look).filter((n) => !all.has(`${n.slot}|${n.value}`));
++      if (!drop.length) break;
++      for (const n of drop) all.set(`${n.slot}|${n.value}`, n);
++      look = lookFor(look, drop);
++    }
++    return { look, missing: [...all.values()] };
++  }
++
 +  const illustratedLook = (config: AvatarConfig): AvatarConfig => {
 +    const c = engine.sanitize(config).config;
 +    need(c.gender);
-+    return lookFor(c, notIllustrated(c));
++    return settle(c).look;
 +  };
 +
 +  /* ───────────── framing and tiers ───────────── */
@@ -1310,8 +1340,8 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +    if (!f) {
 +      return { status: "view-not-illustrated", view, gender, layers: [], notIllustrated: [], unresolved: [], reason: `No illustrated art exists for the "${view}" view for both bases in engine ${ADAPTER_ID} (illustrated views: ${illustratedViews.join(", ")}).` };
 +    }
-+    const missing = notIllustrated(c);
-+    const composed = R.composeRaster(lookFor(c, missing), ref(gender), rasterViewOf(view));
++    const { look, missing } = settle(c);
++    const composed = R.composeRaster(look, ref(gender), rasterViewOf(view));
 +    for (const m of composed.missing) missing.push({ slot: m.key as AvatarSlot, value: m.value, reason: "no-art" });
 +    const tier = pickTier(f, pixelRatio, opts);
 +    const layers: AvatarLayer<S>[] = [];
@@ -1382,7 +1412,7 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +
 +  /** Does every base have an accepted eyes-closed overlay for its illustrated look, in every illustrated view? */
 +  const blinkArt = (): boolean =>
-+    GENDERS.every((g) => R.rasterGenderLoaded(g) && RASTER_VIEWS.every((v) => !!R.rasterBlink(lookFor(ref(g), notIllustrated(ref(g))), v)));
++    GENDERS.every((g) => R.rasterGenderLoaded(g) && RASTER_VIEWS.every((v) => !!R.rasterBlink(settle(ref(g)).look, v)));
 +
 +  function clipInfo(c: engine.ClipInfo): AvatarClipInfo {
 +    const vector: ClipStatus = c.status === "ready" ? (vectorOn ? "ready" : "planned") : "planned";
@@ -1501,9 +1531,10 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +  }
 +  return port;
 +}
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/src/index.ts app/packages/avatar-engine/src/index.ts
---- pristine/packages/avatar-engine/src/index.ts	2026-12-06 03:47:58.994368759 +0000
-+++ app/packages/avatar-engine/src/index.ts	2026-12-06 03:53:40.061172798 +0000
+diff --git a/packages/avatar-engine/src/index.ts b/packages/avatar-engine/src/index.ts
+index 3dbab63..7e4e199 100644
+--- a/packages/avatar-engine/src/index.ts
++++ b/packages/avatar-engine/src/index.ts
 @@ -8,12 +8,12 @@
   * Type consumers resolve `src/public.d.ts` instead of this file (see package.json `exports`), so the vendored
   * sources are type-checked here, with their own compiler settings, and never by the consumer.
@@ -1519,9 +1550,10 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 -  return createAvatarEngineV03(options);
 +  return createAvatarEngineV04(options);
  }
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/src/port.ts app/packages/avatar-engine/src/port.ts
---- pristine/packages/avatar-engine/src/port.ts	2026-12-06 03:47:58.994413420 +0000
-+++ app/packages/avatar-engine/src/port.ts	2026-12-06 03:59:39.461755124 +0000
+diff --git a/packages/avatar-engine/src/port.ts b/packages/avatar-engine/src/port.ts
+index 16daf9b..0693a5a 100644
+--- a/packages/avatar-engine/src/port.ts
++++ b/packages/avatar-engine/src/port.ts
 @@ -4,7 +4,7 @@
   * The engine itself lives in the landing repository and is vendored verbatim under `vendor/`. It is still
   * changing (cropped layers, more resolution tiers, a manifest per gender, more parts, a full-figure view,
@@ -1531,9 +1563,11 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
   *
   * - no engine internals leak: ids of layers, rigs, tiers, clips and slots are plain strings / contract types;
   * - every layer carries its own box (`x, y, w, h`) on a canvas declared by the result, so full-canvas layers
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/tests/adapter-v03.test.ts app/packages/avatar-engine/tests/adapter-v03.test.ts
---- pristine/packages/avatar-engine/tests/adapter-v03.test.ts	2026-12-06 03:47:58.994522559 +0000
-+++ app/packages/avatar-engine/tests/adapter-v03.test.ts	1970-01-01 00:00:00.000000000 +0000
+diff --git a/packages/avatar-engine/tests/adapter-v03.test.ts b/packages/avatar-engine/tests/adapter-v03.test.ts
+deleted file mode 100644
+index 0309ad6..0000000
+--- a/packages/avatar-engine/tests/adapter-v03.test.ts
++++ /dev/null
 @@ -1,195 +0,0 @@
 -/**
 - * The vendored engine snapshot behind the port: the generic conformance suite, then what is specific to
@@ -1730,9 +1764,11 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 -    expect(port.resolveLayers(c, "full", 3).status).toBe("view-not-illustrated");
 -  });
 -});
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/tests/adapter-v04.test.ts app/packages/avatar-engine/tests/adapter-v04.test.ts
---- pristine/packages/avatar-engine/tests/adapter-v04.test.ts	1970-01-01 00:00:00.000000000 +0000
-+++ app/packages/avatar-engine/tests/adapter-v04.test.ts	2026-12-06 09:32:38.803223099 +0000
+diff --git a/packages/avatar-engine/tests/adapter-v04.test.ts b/packages/avatar-engine/tests/adapter-v04.test.ts
+new file mode 100644
+index 0000000..0766174
+--- /dev/null
++++ b/packages/avatar-engine/tests/adapter-v04.test.ts
 @@ -0,0 +1,233 @@
 +/**
 + * Adapter v04 (raster manifest v3) behind the port. Destination: `packages/avatar-engine/tests/adapter-v04.test.ts`.
@@ -1967,9 +2003,10 @@ diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pr
 +    expect(p.clips().find((c) => c.id === "breathing")).toMatchObject({ illustrated: "ready", vector: "planned" });
 +  });
 +});
-diff -ruN -x node_modules -x vendor -x skia-check -x '*.tsbuildinfo' -x .expo pristine/packages/avatar-engine/tests/conformance.ts app/packages/avatar-engine/tests/conformance.ts
---- pristine/packages/avatar-engine/tests/conformance.ts	2026-12-06 03:47:58.994604505 +0000
-+++ app/packages/avatar-engine/tests/conformance.ts	2026-12-06 03:59:39.464147810 +0000
+diff --git a/packages/avatar-engine/tests/conformance.ts b/packages/avatar-engine/tests/conformance.ts
+index dbf9617..ef0b2a9 100644
+--- a/packages/avatar-engine/tests/conformance.ts
++++ b/packages/avatar-engine/tests/conformance.ts
 @@ -8,7 +8,7 @@
   *
   * It checks the contract of the port, not the content of one engine version: nothing here names an option,

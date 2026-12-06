@@ -1,7 +1,7 @@
 # evolv-app integration kit (avatar engine, raster manifest v3)
 
 For the evolv-app session (Fable). Everything here was written in the landing repository and **proved on a
-scratch copy of `evolv-app` at `integration/redesign-v2` (a599345)**: nothing was committed or pushed to evolv-app.
+scratch copy of `evolv-app` at `integration/redesign-v2` (5105071)**: nothing was committed or pushed to evolv-app.
 No React Native code was rendered: there is no device or simulator here.
 
 Legend: **verified** = run here (Node 22, tsc 5.9, vitest 5.1); **implemented-untested** = compiles against the real
@@ -18,7 +18,7 @@ types, never executed on a device.
 | `.src/rn/useAvatarCustomizer.tsx` | `apps/mobile/src/avatar/useAvatarCustomizer.tsx` | implemented-untested (tsc only) |
 | `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` | implemented-untested (tsc only) |
 | `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`) | implemented-untested (tsc against Skia 2.14.0 types, installed with `--no-save` in the scratch copy) |
-| `app-patch.diff` | the whole change set above, excluding `vendor/` | applies with `patch -p1 --dry-run` on a clean a599345 |
+| `app-patch.diff` | the whole change set above, excluding `vendor/` and Skia | `git apply --check` clean on evolv-app 5105071 |
 
 `.src/` is a dot-folder on purpose: the landing's root `tsc` (`**/*.ts`) skips dot-folders, and these files import
 `@evolv/contracts`, `react-native` and the app's `vendor/`, which do not resolve in the landing.
@@ -26,41 +26,44 @@ types, never executed on a device.
 ## Steps
 
 ```
-# in evolv-app, on a branch
-node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 5b4fb17
-patch -p1 < <evolv-landing>/integration/evolv-app/app-patch.diff        # or copy the files of the table
-node apps/mobile/scripts/gen-avatar-assets.cjs                           # unchanged today: 28 files
+# in evolv-app, on a new branch from integration/redesign-v2 (verified at 5105071)
+node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 74d55a9
+git apply <evolv-landing>/integration/evolv-app/app-patch.diff
+node apps/mobile/scripts/gen-avatar-assets.cjs                           # 28 files, bundledAssets.ts unchanged
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
 npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 ```
 
-`--ref 5b4fb17` is the landing commit verified here (engine sources identical to 4730860; the vendored diff
-against 4915e42 is the engine of 4730860). Any later landing commit that touches `src/avatar-engine/**` or
-`public/avatar/raster/**` must be re-verified. Note: `npm run check -w @evolv/avatar-engine` (named in
-INTEGRATION.md) does not exist in `packages/avatar-engine/package.json`; use `typecheck` + `test`.
+`--ref 74d55a9` is the landing commit verified with this exact procedure (branch `claude/evolv-avatar-25d-v03`; later
+commits on that branch touch only docs, not the vendored `src/avatar-engine/**`, `public/avatar/raster/**`,
+`tests/avatar-engine.test.ts`). Any later commit that touches those paths must be re-verified. The import script
+still prints `next: npm run check -w @evolv/avatar-engine`: that script does not exist; use `typecheck` + `test`
+(run through `npm test`, which is `vitest run --dir tests`; a bare `npx vitest run` also collects
+`vendor/tests/*.test.ts`, a node:test file, and reports it as "no test suite").
 
 What the patch does besides adding files: points `createAvatarEngine` (`src/index.ts`) at `createAvatarEngineV04`;
 **retires `adapter-v03.ts` and its test** (still in git history); updates the v03 mentions in `INTEGRATION.md`,
-`port.ts` and `conformance.ts` comments. `public.d.ts` is unchanged (same signature). If you prefer to keep v03,
-drop the two deletions from the patch and remove its conformance run: after the import, v03 fails one conformance
-test (see below) because it assumes full-canvas layers.
+`port.ts` and `conformance.ts` comments. `public.d.ts` is unchanged (same signature). Keeping v03 is not an option
+with this engine: it fails 3 tests (below).
 
-## Results on the scratch copy (verified)
+## Results on a scratch copy of evolv-app 5105071 (verified, 2026-12-06)
 
-- import: 47 files, `SOURCE.json` = 5b4fb17; `tsc` of `tsconfig.json`, `tsconfig.strict.json`, `tests/consumer` pass.
-- `tests/adapter-v04.test.ts`: 116 tests, 112 passed, 4 skipped. The conformance suite (26 checks) runs 4 times: the
-  vendored engine with `fileExists` and `create` (26/26), and three synthetic manifests derived from the real one
-  (full figure + blinks, split per gender, `vector: false`): 3 skips = `fileExists` on synthetic files, 1 skip = the
-  optional vector check when the vector renderer is off. 12 snapshot-specific tests pass, including: every listed
-  asset's width/height equals the real WebP header, every raster image on disk is listed, layer boxes equal the
-  engine's `composeRaster`, decoded bytes equal the engine's `rasterDecodedBytes`.
-- whole package: 154 tests, 147 passed, 7 skipped (the 3 pre-existing skips + the 4 above).
-- **v03 after the import (before retiring it)**: `adapter-v03.test.ts` 38 tests, 37 passed, **1 failed**: conformance
-  "every illustrated view resolves to ordered layers inside the declared canvas" — expected `[1024, 1536]`, got
-  `[432, 336]`: v03 copies the cropped box into the layer but lists every file at the full canvas size, so
-  `pixelWidth/Height` and the asset sizes disagree (a real v03 bug against manifest v3, not only a snapshot expectation).
-  `vendor.test.ts`: 9 passed, 1 skipped (unchanged).
-- apps/mobile: `tsc` passes with the new files; vitest 9/9 (incl. the customizer state on the real port).
+- import at 74d55a9: 52 files; `tsc` of `tsconfig.json`, `tsconfig.strict.json`, `tests/consumer` pass.
+- **v03 after the import, before the patch: 38 tests, 35 passed, 3 failed** — (1) "every illustrated view resolves to
+  ordered layers inside the declared canvas": expected `[1024, 1536]`, got `[432, 336]` (v03 copies the cropped box but
+  lists every file at full-canvas size: a real bug against manifest v3); (2) "choices without accepted art are
+  reported…" and (3) "draws exactly what the engine's public studio draws… 300 random looks": v03 does not apply the
+  new compat/occlusion rules (an accessory hidden by a top reappears when the top is substituted).
+- **v04: `tests/adapter-v04.test.ts` 116 tests, 112 passed, 4 skipped, 0 failed.** The conformance suite (26 checks)
+  runs 4 times: the real vendored engine with `fileExists` and `create` (26/26), and three synthetic manifests derived
+  from the real one (full figure + blinks, split per gender, `vector: false`): skips = `fileExists` on synthetic files
+  (3) and the optional vector check when the vector renderer is off (1). The illustrated look is computed to a fixed
+  point (`settle()`), so `illustratedLook` is idempotent even when a substitution uncovers an occluded accessory.
+- independent QA (separate agent): every v04 layer's `pixelWidth/Height` equals the WebP header of its file, for both
+  tiers and every gender × illustrated option × view × stage width × pixel ratio: 1,596 layers, 0 mismatches.
+- whole package (`npm test -w @evolv/avatar-engine`): 4 files, 154 tests, 147 passed, 7 skipped, exit 0.
+- apps/mobile: `tsc` passes; vitest 10 files, 61/61 (includes the customizer state on the real port).
+- `app-patch.diff` (git format, 12 files) applies with `git apply --check` on a fresh clone of 5105071.
 
 ## Adapter v04 behaviour
 
