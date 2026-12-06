@@ -6,6 +6,11 @@ f "darkbrown" #3D2A1E): one master is tinted towards the other's colour and comp
 
   python3 -I scripts/avatar/tint_study.py            # → scripts/avatar/reports/tint_study.json (deterministic)
 
+Follow-up (Dec 2026): scripts/avatar/colour.py re-measures with masks and a second method (AVATAR_COLOUR.md).
+Note: the HSL/Lab "best case" numbers below tint towards the REAL target render's mean; with only the catalogue
+swatch as target (what a runtime/build tint has), the dark-hair tint errs 4–8 mean band ΔE because the two
+renders measure the same colour although their swatches differ (colour.py hair_validation).
+
 Methods (what a runtime tint can do):
   hsl       shift mean hue / saturation / lightness of the region to the target (CSS-filter-like)
   multiply  per-channel gain target / source mean (a multiply layer: what canvas/Skia tints do cheaply)
