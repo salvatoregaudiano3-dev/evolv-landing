@@ -1,0 +1,63 @@
+{
+  "_doc": "Thresholds of the V5 lab (scripts/avatar/v5_lab.py, AVATAR_PIPELINE.md section V5). ΔE = CIE76 on band means: pixels sorted by L*, split into `bands` equal-count luminance bands, ΔE between the mean Lab of the same band of the derived and the real render (colour.bands_lab, the metric of AVATAR_COLOUR.md §4). Verdicts: pass / review / fail; `missing-input` when a required file was not delivered (never a pass).",
+  "tone": {
+    "_doc": "T1 (head) and T2 (body): Lab LUT per luminance band learned from p01 at the master tone → p01~tone, applied to the skin of the other render. pass: meanDE ≤ meanDE and maxDE ≤ maxDE and clipPct ≤ clipPct (share of skin pixels out of sRGB gamut before clipping) and σL ratio derived/real within stdRatio; review: maxDE ≤ maxDE and clipPct ≤ clipPct (mean above, or σL ratio outside); fail otherwise.",
+    "bands": 5,
+    "lutBands": 8,
+    "meanDE": 2.3,
+    "maxDE": 4.0,
+    "clipPct": 0.5,
+    "stdRatio": [0.85, 1.15],
+    "tonesT1": ["fair", "deep"],
+    "toneT2": "deep"
+  },
+  "garment": {
+    "_doc": "T3: the in-between build's outfit derived by a thin-plate-spline warp (body anchors + silhouette edge points of the source base → the target base) of the nearer anchor build's outfit. pass: IoU ≥ iouPass and the other limits; review: iouReview ≤ IoU < iouPass with the other limits met; fail otherwise. grain = σ of high-pass L* (box radius 3) derived / real on opaque garment pixels. stretch = max |σ − 1| of the warp Jacobian's singular values over the source garment. uncovered = target underwear pixels covered by the real garment but not by the derived one, % of those pixels. outside = derived garment pixels outside the target silhouette (base ∪ real garment) dilated by outsideDilatePx, % of the derived garment.",
+    "pairs": {"slim": ["very-slim", "medium"], "full": ["medium", "very-full"]},
+    "iouPass": 0.97,
+    "iouReview": 0.94,
+    "grainRatio": 2.0,
+    "stretch": 0.08,
+    "uncoveredPct": 0.2,
+    "outsidePct": 1.0,
+    "outsideDilatePx": 3
+  },
+  "graft": {
+    "_doc": "T4: the V5 reference head grafted with each body's `head` affine. residualPx: RMS of the remaining shifts of face patches (eyes, mouth) after registration. scaleSpread: max |s / median(s) − 1| over the builds of one gender and view. headRatio: |(head height / figure height of the composite) / (same on the base itself) − 1|, heights from the silhouette (top → narrowest neck row; figure: top → ground, bust: top → canvas bottom). seam: excess ΔE across the head edge (band px on each side, 12 sectors along the jaw curve) of the composite over the same on the base itself. continuity: |w_head − w_body| / w_body where the jaw curve meets the neck edges (3 px above / below). leak: body pixels in the overlap band under the lowered jaw curve not covered by the head, % of the head area. pass: every limit met; review: residual, scale and head ratio met, seam / continuity / leak within reviewFactor × their limits; fail otherwise.",
+    "bustBuilds": ["very-slim", "medium", "very-full"],
+    "fullBuilds": ["very-slim", "medium", "full", "very-full"],
+    "residualPx": {"full": 1.0, "bust": 1.5},
+    "scaleSpread": 0.03,
+    "headRatio": 0.04,
+    "seamBandPx": 6,
+    "seamMeanDE": 3.0,
+    "seamMaxDE": 6.0,
+    "continuity": 0.06,
+    "leakPct": 0.5,
+    "reviewFactor": 1.5,
+    "hair": {"m": "shoulder", "f": "long"}
+  },
+  "hair": {
+    "_doc": "T5: Lab LUT per luminance band from the reference style (f long, brown) to its colour render, applied to another style (bob) and compared with the real render. pass: meanDE ≤ passDE; review: meanDE ≤ reviewDE; both need clipPct (burnt channels ≥ 255) ≤ clipPct and gamutPct (chroma reduced to stay in sRGB) ≤ gamutPct, else fail (HAIR_QA of AVATAR_COLOUR.md §3).",
+    "reference": {"f": "long"},
+    "control": {"f": "bob"},
+    "colours": ["platinum", "jet"],
+    "bands": 5,
+    "lutBands": 8,
+    "passDE": 2.3,
+    "reviewDE": 4.0,
+    "clipPct": 0.5,
+    "gamutPct": 5.0
+  },
+  "build": {
+    "_doc": "T6: one shared thin-plate-spline field moves the lower build halfway to the upper one (head, hands, feet pinned: rings of control points moved rigidly). pass: silhouette IoU with the real in-between base ≥ iou, max |σ − 1| outside the pinned regions ≤ stretch, max deviation of the field from the rigid move inside the pinned regions ≤ pinnedResidualPx; fail otherwise (a contact sheet is written for the visual review in every case).",
+    "pairs": {"slim": ["very-slim", "medium"], "full": ["medium", "very-full"]},
+    "iou": 0.95,
+    "stretch": 0.08,
+    "pinnedResidualPx": 1.0
+  },
+  "promotion": {
+    "_doc": "v5_lab.py --promote: a gender's V5 heads, bodies and V5 parts become `ok` only when T4 passes for both views of that gender on real (non-synthetic) inputs. T1/T2/T3/T5/T6 decide production counts (derived tones, hair colours, garments, gradual build), not the status of delivered renders.",
+    "requires": ["T4"]
+  }
+}

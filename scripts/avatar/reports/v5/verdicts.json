@@ -1,0 +1,261 @@
+{
+  "generatedBy": "scripts/avatar/v5_lab.py",
+  "thresholds": "scripts/avatar/v5_thresholds.json",
+  "synthetic": false,
+  "tests": {
+    "T1": {
+      "m": {
+        "fair": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_bust_face_p01~fair.png|webp",
+            "m_bust_face_p02~warm.png|webp",
+            "m_bust_face_p02~fair.png|webp"
+          ]
+        },
+        "deep": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_bust_face_p01~deep.png|webp",
+            "m_bust_face_p02~warm.png|webp",
+            "m_bust_face_p02~deep.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      },
+      "f": {
+        "fair": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_bust_face_p01~fair.png|webp",
+            "f_bust_face_p02~beige.png|webp",
+            "f_bust_face_p02~fair.png|webp"
+          ]
+        },
+        "deep": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_bust_face_p01~deep.png|webp",
+            "f_bust_face_p02~beige.png|webp",
+            "f_bust_face_p02~deep.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      }
+    },
+    "T2": {
+      "m": {
+        "verdict": "missing-input",
+        "missing": [
+          "m_bust_face_p01~warm.png|webp",
+          "m_bust_face_p01~deep.png|webp",
+          "m_full_base_medium.png|webp",
+          "m_full_base_medium~deep.png|webp"
+        ]
+      },
+      "f": {
+        "verdict": "missing-input",
+        "missing": [
+          "f_bust_face_p01~beige.png|webp",
+          "f_bust_face_p01~deep.png|webp",
+          "f_full_base_medium.png|webp",
+          "f_full_base_medium~deep.png|webp"
+        ]
+      }
+    },
+    "T3": {
+      "m": {
+        "slim": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_full_base_very-slim.png|webp",
+            "m_full_base_slim.png|webp",
+            "m_full_base_medium.png|webp",
+            "m_full_outfit-default_very-slim.png|webp",
+            "m_full_outfit-default_slim.png|webp",
+            "m_full_outfit-default_medium.png|webp"
+          ]
+        },
+        "full": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_full_base_medium.png|webp",
+            "m_full_base_full.png|webp",
+            "m_full_base_very-full.png|webp",
+            "m_full_outfit-default_medium.png|webp",
+            "m_full_outfit-default_full.png|webp",
+            "m_full_outfit-default_very-full.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      },
+      "f": {
+        "slim": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_full_base_very-slim.png|webp",
+            "f_full_base_slim.png|webp",
+            "f_full_base_medium.png|webp",
+            "f_full_outfit-default_very-slim.png|webp",
+            "f_full_outfit-default_slim.png|webp",
+            "f_full_outfit-default_medium.png|webp"
+          ]
+        },
+        "full": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_full_base_medium.png|webp",
+            "f_full_base_full.png|webp",
+            "f_full_base_very-full.png|webp",
+            "f_full_outfit-default_medium.png|webp",
+            "f_full_outfit-default_full.png|webp",
+            "f_full_outfit-default_very-full.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      }
+    },
+    "T4": {
+      "m": {
+        "bust": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_bust_base_very-slim.png|webp",
+            "m_bust_base_medium.png|webp",
+            "m_bust_base_very-full.png|webp"
+          ]
+        },
+        "full": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_full_base_very-slim.png|webp",
+            "m_full_base_medium.png|webp",
+            "m_full_base_full.png|webp",
+            "m_full_base_very-full.png|webp"
+          ]
+        },
+        "hair": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_hair_shoulder.png|webp",
+            "m_full_base_medium.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      },
+      "f": {
+        "bust": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_bust_base_very-slim.png|webp",
+            "f_bust_base_medium.png|webp",
+            "f_bust_base_very-full.png|webp"
+          ]
+        },
+        "full": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_full_base_very-slim.png|webp",
+            "f_full_base_medium.png|webp",
+            "f_full_base_full.png|webp",
+            "f_full_base_very-full.png|webp"
+          ]
+        },
+        "hair": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_hair_long.png|webp",
+            "f_full_base_medium.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      }
+    },
+    "T5": {
+      "m": {
+        "verdict": "not-planned",
+        "note": "the first lot validates hair colour on f only"
+      },
+      "f": {
+        "platinum": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_bust_hair_long.png|webp",
+            "f_bust_hair_long~platinum.png|webp",
+            "f_bust_hair_bob.png|webp",
+            "f_bust_hair_bob~platinum.png|webp"
+          ]
+        },
+        "jet": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_bust_hair_long.png|webp",
+            "f_bust_hair_long~jet.png|webp",
+            "f_bust_hair_bob.png|webp",
+            "f_bust_hair_bob~jet.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      }
+    },
+    "T6": {
+      "m": {
+        "slim": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_full_base_very-slim.png|webp",
+            "m_full_base_slim.png|webp",
+            "m_full_base_medium.png|webp"
+          ]
+        },
+        "full": {
+          "verdict": "missing-input",
+          "missing": [
+            "m_bust_face_p01~warm.png|webp",
+            "m_full_base_medium.png|webp",
+            "m_full_base_full.png|webp",
+            "m_full_base_very-full.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      },
+      "f": {
+        "slim": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_full_base_very-slim.png|webp",
+            "f_full_base_slim.png|webp",
+            "f_full_base_medium.png|webp"
+          ]
+        },
+        "full": {
+          "verdict": "missing-input",
+          "missing": [
+            "f_bust_face_p01~beige.png|webp",
+            "f_full_base_medium.png|webp",
+            "f_full_base_full.png|webp",
+            "f_full_base_very-full.png|webp"
+          ]
+        },
+        "verdict": "missing-input"
+      }
+    }
+  },
+  "promoted": []
+}

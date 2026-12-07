@@ -19,10 +19,13 @@ Errors (each fails CI):
   compat    asset rules (tank requires its reduced base; full-view garments per build) or a master's own look
             needing a compat repair
   budget    a file above FILE_BUDGETS for its class and tier (× FULL_VIEW_FACTOR in the full view)
+  v5        V5 heads / bodies (AVATAR_V5_CONTRACT §1): key = preset~tone (heads) / build or build~tone (bodies),
+            known tone / build / status, face or body anchors present, box on the grid and both tiers (as above),
+            `head` affine sane (6 numbers, no flip, scale > 0, |rotation| < 5°)
   hash      manifest `files` missing a published file, or a hash that does not match the bytes (stale manifest);
             a file under public/avatar/raster that the manifest does not publish (orphan)
 """
-import argparse, json, os, subprocess, sys
+import argparse, json, math, os, subprocess, sys
 
 from PIL import Image
 
@@ -30,6 +33,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import build_parts as B  # noqa: E402
 import qa  # noqa: E402
+import v5 as V5  # noqa: E402
 import views  # noqa: E402
 
 ALIGNMENT_METRICS = ("faceDiff", "scaleDev")
@@ -114,6 +118,55 @@ def validate(manifest, masters, schema, thresholds, reports, root=".", strict_qa
         for k, val in mm["depicts"].items():
             if not val.startswith("#") and val != "none" and not known(g, k, val):
                 err("id", f"{g} master depicts unknown {k}:{val}")
+
+    # V5 heads and bodies
+    head_status, body_status = ("ok", "experimental", "needs-fix", "derived"), ("ok", "experimental", "needs-fix")
+    body_anchors = {"bust": ("neck", "shoulderL", "shoulderR"), "full": ("neck", "shoulderL", "shoulderR", "waist", "wristL", "wristR", "kneeL", "kneeR", "ankleL", "ankleR", "ground")}
+    stats["heads"], stats["bodies"] = 0, 0
+    for g in views.GENDERS:
+        mm = manifest["masters"].get(g) or {}
+        for key, h in (mm.get("heads") or {}).items():
+            what = f"{g} head {key}"
+            stats["heads"] += 1
+            if key != f"{h.get('preset')}~{h.get('tone')}":
+                err("v5", f"{what}: key is not preset~tone ({h.get('preset')}~{h.get('tone')})")
+            if h.get("tone") not in V5.TONES:
+                err("v5", f"{what}: unknown tone {h.get('tone')}")
+            if h.get("status") not in head_status:
+                err("v5", f"{what}: status {h.get('status')} not in {head_status}")
+            miss = [k for k in ("eyeL", "eyeR", "top", "chin", "earL", "earR") if k not in (h.get("anchors") or {})]
+            if miss:
+                err("v5", f"{what}: missing anchors {', '.join(miss)}")
+            check_box(h["box"], "bust", what)
+            check_file(h["src"], h["box"], "bust", "part", "head")
+        for vn, v in mm.get("views", {}).items():
+            for key, b in (v.get("bodies") or {}).items():
+                what = f"{g} {vn} body {key}"
+                stats["bodies"] += 1
+                if b.get("build") not in V5.V5_BUILDS.get(g, ()):
+                    err("v5", f"{what}: unknown build {b.get('build')}")
+                if b.get("tone") not in V5.TONES:
+                    err("v5", f"{what}: unknown tone {b.get('tone')}")
+                if key not in (b.get("build"), f"{b.get('build')}~{b.get('tone')}"):
+                    err("v5", f"{what}: key is neither the build nor build~tone")
+                if b.get("status") not in body_status:
+                    err("v5", f"{what}: status {b.get('status')} not in {body_status}")
+                miss = [k for k in body_anchors.get(vn, ()) if k not in (b.get("anchors") or {})]
+                if miss:
+                    err("v5", f"{what}: missing anchors {', '.join(miss)}")
+                m = b.get("head")
+                if not (isinstance(m, list) and len(m) == 6 and all(isinstance(x, (int, float)) for x in m)):
+                    err("v5", f"{what}: head affine must be 6 numbers")
+                else:
+                    a_, b_, c_, d_ = m[:4]
+                    det = a_ * d_ - b_ * c_
+                    rot = math.degrees(math.atan2(b_, a_))
+                    if det <= 0:
+                        err("v5", f"{what}: head affine flips or collapses (det {det:.4g})")
+                    elif abs(rot) >= 5:
+                        err("v5", f"{what}: head affine rotation {rot:.2f}° (|rotation| < 5° expected)")
+                check_box(b["box"], vn, what)
+                check_file(b["src"], b["box"], vn, "base")
 
     # parts
     for p in manifest["parts"]:
