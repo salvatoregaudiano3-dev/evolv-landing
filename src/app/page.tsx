@@ -30,7 +30,7 @@ export default function Home() {
               index="01"
               eyebrow="Create your avatar"
               title={["Start with", "who you are."]}
-              body="Male or female base, build, skin, face shape, eyes, brows, nose, lips, hair, beard, clothing and accessories — every choice reshapes one layered character. It breathes and blinks. Saved on your device; export it as JSON."
+              body="Photoreal male or female base. Live today: eye colour, plus hairstyle, beard and top for the male look; more options appear as their artwork ships. Idle breathing. Saved on your device; export it as JSON."
               status="2.5D engine prototype"
             />
             <div className="mt-12 md:mt-16">
