@@ -91,6 +91,20 @@ Testo della landing corretto: elenca solo le opzioni funzionanti e non promette 
 - Timeline della landing: rimosso il passaggio di corporatura `lean`→`strong` legato ai livelli.
 - Modifiche E1–E8 al motore e alla pipeline: pianificate, non eseguite. E1 (figura intera 2:3) è da fare prima di importare il lotto 1.
 
+## 2026-12-07 — V5: infrastruttura e lotto di validazione (nessuna immagine reale ancora)
+
+- **Fatto e verificato con dati sintetici:**
+  - E1 (figura intera 2:3 → 1:2 senza deformare, scontorno dello sfondo piatto);
+  - testa e corpo indipendenti nel manifest, nel motore e nella pipeline (`AVATAR_V5_CONTRACT.md`);
+  - capi e capelli come livelli modulari per corporatura e gruppo testa;
+  - 8 corporature, migrazione degli id legacy, p08 "Full";
+  - laboratorio T1–T6 (`scripts/avatar/v5_lab.py`, soglie in `v5_thresholds.json`), promozione solo con lotto reale.
+- **Retrocompatibilità:** senza dati V5 il manifest e la composizione restano identici a V4 (test di identità). Le master originali non sono state toccate.
+- **Sicurezza dello studio pubblico:** gli asset `experimental` non compaiono; una figura intera nata solo da basi V5 resta chiusa finché un corpo non è promosso; le parti per corporatura V5 non si disegnano mai sulla master V4.
+- **Prova di integrazione:** lotto sintetico (maschio) → importer → `v5.py process` → `build_parts.py` → `validate.py` (0 errori) → motore TS. Pubblico: invariato. Laboratorio: busto e figura intera composti con l'affine della testa.
+- **Non verificato:** T1–T6 sulle immagini reali, rendering React Native / Skia su dispositivo, `app-patch.diff` del kit (non rigenerato).
+- **Lotto di validazione:** 53 immagini in 4 ondate con cancello G1: `AVATAR_V5_LAB_BRIEF.md`, prompt in `AVATAR_V5_LAB_PROMPTS.md`.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).
