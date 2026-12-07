@@ -11,317 +11,108 @@ import {
 } from "react";
 import { gsap, prefersReducedMotion } from "@/lib/gsap";
 import {
-  ACCESSORIES,
-  BEARDS,
-  BOTTOMS,
-  BROW_SHAPES,
-  BUILDS,
-  CLIPS,
   DEFAULTS,
-  EAR_SHAPES,
-  EXPRESSIONS,
-  EYE_COLORS,
-  EYE_SHAPES,
-  FACE_SHAPES,
-  GARMENT_COLORS,
-  HAIR_COLORS,
-  HAIR_STYLES,
-  LIP_SHAPES,
-  NOSE_SHAPES,
-  SHOES,
-  SKIN_TONES,
-  TOPS,
-  PUBLIC_KEYS,
-  RASTER_PARTS,
+  applyEditorOption,
   chooseTier,
-  composeRaster,
-  forGender,
-  frame,
   fromJSON,
-  masterLook,
-  optLabel,
-  publicLook,
-  publicOptions,
-  randomPublic,
-  randomize,
-  rasterFrame,
-  rasterHas,
-  rasterOptionSources,
-  rasterPlan,
-  rasterThumb,
   rasterTier,
-  sanitize,
   switchGender,
   toJSON,
-  toSvgString,
   type AvatarConfig,
+  type EditorModel,
+  type EditorOption,
+  type EditorSectionId,
+  type EditorSlot,
+  type EditorSlotId,
+  type EditorView,
   type Gender,
-  type Opt,
-  type Swatch,
-  type ViewId,
-  rasterHasView,
 } from "@/avatar-engine";
-import { AvatarSvg } from "./AvatarSvg";
 import { RasterAvatar } from "./RasterAvatar";
 import { decode, prefetch, whenIdle } from "./rasterCache";
+import { cropThumb, type Region } from "./cropThumb";
+import { ENG, hasDerivedEyes, studioModel } from "./studioEngine";
 
 export const STORAGE_KEY = "evolv.avatar.v1";
-const RENDER_KEY = "evolv.avatar.render";
-/** "dev" = internal studio (Vector renderer, every option, QA-flagged parts). Set with ?studio=dev, cleared with ?studio=public. */
+/** "dev" = internal studio (planned options, engine status). Set with ?studio=dev, cleared with ?studio=public. */
 const STUDIO_KEY = "evolv.avatar.studio";
-type RenderMode = "illustrated" | "vector";
+const UNDO_DEPTH = 30;
 
-const SLOT_LABEL: Partial<Record<Key, string>> = {
-  skin: "skin tone",
-  face: "face shape",
-  ears: "ears",
-  eyes: "eye shape",
-  eyeColor: "eye colour",
-  brows: "brows",
-  nose: "nose",
-  lips: "lips",
-  hair: "hairstyle",
-  hairColor: "hair colour",
-  beard: "facial hair",
-  top: "top",
-  topColor: "top colour",
-  expression: "expression",
-  accessories: "accessories",
+/** Short tab names (mobile chips); the panel shows the model's full slot label. */
+const TAB_LABEL: Record<EditorSlotId, string> = {
+  preset: "Face",
+  skin: "Skin",
+  eyeColor: "Eyes",
+  face: "Face shape",
+  eyes: "Eye shape",
+  brows: "Brows",
+  nose: "Nose",
+  lips: "Lips",
+  hair: "Hair",
+  hairColor: "Hair colour",
+  beard: "Beard",
+  build: "Build",
+  top: "Top",
+  bottom: "Bottom",
+  shoes: "Shoes",
+  accessories: "Extras",
 };
+/** Camera each section frames when one of its slots is opened. */
+const SECTION_VIEW: Record<EditorSectionId, EditorView> = {
+  face: "face",
+  hair: "bust",
+  body: "full",
+  outfit: "bust",
+  accessories: "bust",
+};
+const VIEW_LABEL: Record<EditorView, string> = { face: "Face", bust: "Bust", full: "Full" };
 
-type Key = keyof AvatarConfig;
-type Section =
-  | {
-      kind: "options";
-      title: string;
-      key: Key;
-      list: Opt[];
-      view: ViewId;
-      patch?: Partial<AvatarConfig>;
+type Tab = { slot: EditorSlot; section: EditorSectionId; sectionLabel: string };
+
+/** Slots the studio offers as tabs: public = only slots with working options; dev = every slot. */
+function tabsOf(m: EditorModel, dev: boolean): Tab[] {
+  return m.sections.flatMap((s) =>
+    s.slots
+      .filter((sl) => dev || sl.working.length > 0)
+      .map((slot) => ({ slot, section: s.id, sectionLabel: s.label })),
+  );
+}
+
+/**
+ * What the stage draws: the master's look, plus the user's choice in every slot where that choice is a working
+ * option of the editor model. Anything else (an imported value, an option that needs art) stays the master, so
+ * the stage never shows a pick that the art cannot draw.
+ */
+function lookOf(c: AvatarConfig, m: EditorModel): AvatarConfig {
+  let out = ENG.masterLook(c, DEFAULTS[c.gender]);
+  for (const s of m.sections)
+    for (const sl of s.slots) {
+      if (sl.kind === "multi") {
+        const ok = new Set(sl.working.map((o) => o.id));
+        out = { ...out, accessories: [...new Set([...out.accessories, ...c.accessories.filter((a) => ok.has(a))])] };
+        continue;
+      }
+      const pick = sl.working.find((o) => o.selected);
+      if (pick) out = { ...out, ...pick.patch };
     }
-  | { kind: "colors"; title: string; key: Key; list: Swatch[] }
-  | {
-      kind: "multi";
-      title: string;
-      key: "accessories";
-      list: Opt[];
-      view: ViewId;
-    };
-type Category = {
-  id: string;
-  label: string;
-  view: ViewId;
-  sections: (g: Gender) => Section[];
-  only?: Gender;
-};
-/** What an options panel is drawn from: the live state for the current base, a frozen copy for the other. */
-type PanelState = {
-  g: Gender;
-  cfg: AvatarConfig;
-  look: AvatarConfig;
-  thumbCfg: AvatarConfig;
-};
+  return out;
+}
 
-const CATEGORIES: Category[] = [
-  {
-    id: "body",
-    label: "Body",
-    view: "full",
-    sections: () => [
-      {
-        kind: "options",
-        title: "Build",
-        key: "build",
-        list: BUILDS,
-        view: "full",
-      },
-      { kind: "colors", title: "Skin tone", key: "skin", list: SKIN_TONES },
-    ],
-  },
-  {
-    id: "face",
-    label: "Face",
-    view: "face",
-    sections: () => [
-      {
-        kind: "options",
-        title: "Face shape",
-        key: "face",
-        list: FACE_SHAPES,
-        view: "face",
-        patch: { beard: "none" },
-      },
-      {
-        kind: "options",
-        title: "Ears",
-        key: "ears",
-        list: EAR_SHAPES,
-        view: "face",
-        patch: { hair: "buzz" },
-      },
-      {
-        kind: "options",
-        title: "Nose",
-        key: "nose",
-        list: NOSE_SHAPES,
-        view: "face",
-      },
-      {
-        kind: "options",
-        title: "Lips",
-        key: "lips",
-        list: LIP_SHAPES,
-        view: "face",
-        patch: { beard: "none" },
-      },
-      {
-        kind: "options",
-        title: "Expression",
-        key: "expression",
-        list: EXPRESSIONS,
-        view: "face",
-      },
-    ],
-  },
-  {
-    id: "eyes",
-    label: "Eyes",
-    view: "face",
-    sections: () => [
-      {
-        kind: "options",
-        title: "Eye shape",
-        key: "eyes",
-        list: EYE_SHAPES,
-        view: "face",
-      },
-      {
-        kind: "colors",
-        title: "Eye colour",
-        key: "eyeColor",
-        list: EYE_COLORS,
-      },
-      {
-        kind: "options",
-        title: "Brows",
-        key: "brows",
-        list: BROW_SHAPES,
-        view: "face",
-      },
-    ],
-  },
-  {
-    id: "hair",
-    label: "Hair",
-    view: "bust",
-    sections: (g) => [
-      {
-        kind: "options",
-        title: "Hairstyle",
-        key: "hair",
-        list: forGender(HAIR_STYLES, g),
-        view: "bust",
-        patch: { beard: "none", accessories: [] },
-      },
-      {
-        kind: "colors",
-        title: "Hair colour",
-        key: "hairColor",
-        list: HAIR_COLORS,
-      },
-    ],
-  },
-  {
-    id: "beard",
-    label: "Beard",
-    view: "face",
-    only: "m",
-    sections: () => [
-      {
-        kind: "options",
-        title: "Facial hair",
-        key: "beard",
-        list: BEARDS,
-        view: "face",
-      },
-    ],
-  },
-  {
-    id: "top",
-    label: "Top",
-    view: "bust",
-    sections: (g) => [
-      {
-        kind: "options",
-        title: "Top",
-        key: "top",
-        list: forGender(TOPS, g),
-        view: "bust",
-        patch: { accessories: [] },
-      },
-      {
-        kind: "colors",
-        title: "Top colour",
-        key: "topColor",
-        list: GARMENT_COLORS,
-      },
-    ],
-  },
-  {
-    id: "bottom",
-    label: "Bottom",
-    view: "full",
-    sections: (g) => [
-      {
-        kind: "options",
-        title: "Bottom",
-        key: "bottom",
-        list: forGender(BOTTOMS, g),
-        view: "full",
-      },
-      {
-        kind: "colors",
-        title: "Bottom colour",
-        key: "bottomColor",
-        list: GARMENT_COLORS,
-      },
-    ],
-  },
-  {
-    id: "shoes",
-    label: "Shoes",
-    view: "full",
-    sections: (g) => [
-      {
-        kind: "options",
-        title: "Shoes",
-        key: "shoes",
-        list: forGender(SHOES, g),
-        view: "full",
-      },
-      {
-        kind: "colors",
-        title: "Shoe colour",
-        key: "shoesColor",
-        list: GARMENT_COLORS,
-      },
-    ],
-  },
-  {
-    id: "extras",
-    label: "Extras",
-    view: "bust",
-    sections: (g) => [
-      {
-        kind: "multi",
-        title: "Accessories",
-        key: "accessories",
-        list: forGender(ACCESSORIES, g),
-        view: "bust",
-      },
-    ],
-  },
-];
+/** Square region of the bust canvas a client-side thumbnail shows for a slot (from the master's anchors). */
+function regionOf(slot: EditorSlotId, g: Gender): Region {
+  const a = ENG.RASTER_MASTERS[g].anchors;
+  const ex = (a.eyeL[0] + a.eyeR[0]) / 2;
+  const ey = (a.eyeL[1] + a.eyeR[1]) / 2;
+  const d = a.eyeR[0] - a.eyeL[0];
+  const ear = a.earR[0] - a.earL[0];
+  let [cx, cy, side] = [ex, (a.top[1] + a.chin[1]) / 2, (a.chin[1] - a.top[1]) * 1.15];
+  if (slot === "eyeColor" || slot === "eyes") [cx, cy, side] = [ex, ey, d * 1.45];
+  else if (slot === "brows") [cx, cy, side] = [ex, ey - d * 0.2, d * 1.6];
+  else if (slot === "nose" || slot === "lips") [cx, cy, side] = [ex, (ey + a.chin[1]) / 2, ear * 0.9];
+  else if (slot === "hair" || slot === "hairColor") [cx, cy, side] = [ex, a.top[1] + ear * 0.6, ear * 1.55];
+  else if (slot === "beard") [cx, cy, side] = [a.mouth[0], a.mouth[1], ear * 1.15];
+  else if (!["preset", "skin", "face"].includes(slot)) [cx, cy, side] = [a.neck[0], a.neck[1] + ear * 0.5, ear * 2.4];
+  return [cx - side / 2, cy - side / 2, side];
+}
 
 /* ─────────────── small building blocks ─────────────── */
 
@@ -331,12 +122,14 @@ function Segmented<T extends string>({
   items,
   label,
   disabled = [],
+  why,
 }: {
   value: T;
   onChange: (v: T) => void;
   items: [T, string][];
   label: string;
   disabled?: T[];
+  why?: string;
 }) {
   return (
     <div
@@ -350,9 +143,9 @@ function Segmented<T extends string>({
           role="radio"
           aria-checked={value === v}
           disabled={disabled.includes(v)}
-          title={disabled.includes(v) ? "Not illustrated yet" : undefined}
+          title={disabled.includes(v) ? (why ?? "Not illustrated yet") : undefined}
           onClick={() => onChange(v)}
-          className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-35 ${value === v ? "bg-ivory text-ink" : "text-ivory-dim hover:text-ivory"}`}
+          className={`min-h-11 rounded-full px-3.5 text-[12px] font-semibold transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-35 ${value === v ? "bg-ivory text-ink" : "text-ivory-dim hover:text-ivory"}`}
         >
           {l}
         </button>
@@ -361,59 +154,84 @@ function Segmented<T extends string>({
   );
 }
 
-function Swatches({
-  list,
-  value,
-  onChange,
-  label,
-}: {
-  list: Swatch[];
-  value: string;
-  onChange: (v: string) => void;
-  label: string;
-}) {
-  const custom = !list.some((s) => s.hex.toLowerCase() === value.toLowerCase());
+/**
+ * Static thumbnail of an illustrated option (288 px WebP generated by build_parts.py), or a client-side crop of the
+ * option's composed look. Native lazy loading, placeholder colour, fade-in once decoded. One <img> per tile.
+ */
+function Thumb({ src, color }: { src?: string; color?: string }) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={label}
-      className="flex flex-wrap items-center gap-2.5"
+    <span
+      className="absolute inset-0"
+      style={
+        color
+          ? { background: `radial-gradient(60% 60% at 50% 40%, ${color}55, transparent 78%)` }
+          : undefined
+      }
     >
-      {list.map((s) => {
-        const active = s.hex.toLowerCase() === value.toLowerCase();
-        return (
-          <button
-            key={s.id}
-            role="radio"
-            aria-checked={active}
-            aria-label={s.label}
-            title={s.label}
-            onClick={() => onChange(s.hex)}
-            className={`size-9 rounded-full transition-transform duration-300 active:scale-90 md:size-10 ${active ? "ring-2 ring-ivory ring-offset-[3px] ring-offset-coal" : "ring-1 ring-ivory/10"}`}
-            style={{
-              background: `radial-gradient(circle at 35% 30%, rgba(255,255,255,.32), transparent 48%), ${s.hex}`,
-            }}
-          />
-        );
-      })}
-      <label
-        className={`relative grid size-9 cursor-pointer place-items-center rounded-full md:size-10 ${custom ? "ring-2 ring-ivory ring-offset-[3px] ring-offset-coal" : "ring-1 ring-ivory/20"}`}
-        style={{
-          background: custom
-            ? value
-            : "conic-gradient(from 0deg, #d24b4b, #d2b24b, #5fd24b, #4bc6d2, #5a4bd2, #d24bb0, #d24b4b)",
-        }}
-        title="Custom colour"
-      >
-        <span className="sr-only">Custom {label.toLowerCase()}</span>
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value.toUpperCase())}
-          className="absolute inset-0 cursor-pointer opacity-0"
+      {src && (
+        // eslint-disable-next-line @next/next/no-img-element -- static / blob thumbnail, lazy, no optimisation needed
+        <img
+          src={src}
+          alt=""
+          width={288}
+          height={288}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          ref={(el) => {
+            if (el?.complete && el.naturalWidth) el.dataset.loaded = "1";
+          }}
+          onLoad={(e) => {
+            e.currentTarget.dataset.loaded = "1";
+          }}
+          className="h-full w-full object-cover opacity-0 transition-opacity duration-500 data-[loaded]:opacity-100"
         />
-      </label>
-    </div>
+      )}
+    </span>
+  );
+}
+
+/** Thumbnail rendered client-side from the option's layer plan, once the tile nears the viewport. */
+function CropThumb({ config, slot, color }: { config: AvatarConfig; slot: EditorSlotId; color?: string }) {
+  const box = useRef<HTMLSpanElement>(null);
+  const [near, setNear] = useState(false);
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "120px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const g = config.gender;
+  const layers = useMemo(
+    () =>
+      ENG.composeRaster(config, DEFAULTS[g], "bust").layers.map((l) => ({
+        ...l,
+        src: rasterTier(l.src, "md"),
+      })),
+    [config, g],
+  );
+  useEffect(() => {
+    if (!near) return;
+    let live = true;
+    cropThumb(layers, regionOf(slot, g)).then((u) => live && u && setUrl(u));
+    return () => {
+      live = false;
+    };
+  }, [near, layers, slot, g]);
+  return (
+    <span ref={box} className="absolute inset-0" data-thumb="crop">
+      <Thumb src={url} color={color} />
+    </span>
   );
 }
 
@@ -422,17 +240,14 @@ function Tile({
   onClick,
   label,
   children,
-  badge,
-  qa,
+  swatch,
   onIntent,
 }: {
   active: boolean;
   onClick: () => void;
   label: string;
   children: React.ReactNode;
-  badge?: boolean;
-  /** dev studio: QA failures of the part behind this option */
-  qa?: string;
+  swatch?: string;
   onIntent?: () => void;
 }) {
   return (
@@ -443,8 +258,8 @@ function Tile({
       onFocus={onIntent}
       aria-pressed={active}
       aria-label={label}
-      // tiles scrolled out of their row skip style, layout and paint
-      className={`group flex w-[84px] shrink-0 flex-col [contain-intrinsic-size:84px_112px] [content-visibility:auto] md:[contain-intrinsic-size:92px_120px] items-center gap-1.5 rounded-2xl border p-1.5 transition-all duration-300 active:scale-95 md:w-[92px] ${
+      data-option
+      className={`group flex min-h-11 w-full min-w-11 flex-col items-center gap-1 rounded-2xl border p-1 transition-all duration-300 [contain-intrinsic-size:80px_104px] [content-visibility:auto] active:scale-95 ${
         active
           ? "border-ivory/70 bg-ivory/[0.07]"
           : "border-ivory/[0.07] bg-ivory/[0.02] hover:border-ivory/25"
@@ -452,21 +267,12 @@ function Tile({
     >
       <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-[radial-gradient(70%_70%_at_50%_30%,#2a2a2e,#141416)]">
         {children}
-        {badge && (
+        {swatch && (
           <span
-            title="Illustrated"
-            className="absolute right-1 top-1 rounded-full bg-ember/90 px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-ink"
-          >
-            Art
-          </span>
-        )}
-        {qa && (
-          <span
-            title={`Needs correction: ${qa}`}
-            className="absolute left-1 top-1 rounded-full bg-[#e08a7a] px-1.5 py-px text-[9px] font-bold uppercase tracking-wide text-ink"
-          >
-            QA
-          </span>
+            aria-hidden
+            className="absolute bottom-1 right-1 size-3.5 rounded-full ring-1 ring-ivory/40"
+            style={{ background: swatch }}
+          />
         )}
       </div>
       <span
@@ -478,291 +284,219 @@ function Tile({
   );
 }
 
-/**
- * Static thumbnail of an illustrated option (288 px WebP generated from the assets by build_parts.py).
- * Native lazy loading (only tiles near the viewport fetch), placeholder = the image's average colour,
- * fade-in once decoded. One <img> per tile: no SVG nodes.
- */
-function RasterThumb({ src, color }: { src: string; color: string }) {
-  return (
-    <span
-      className="absolute inset-0"
-      style={{
-        background: `radial-gradient(60% 60% at 50% 40%, ${color}55, transparent 78%)`,
-      }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- static 288 px asset, lazy, no optimisation needed */}
-      <img
-        src={src}
-        alt=""
-        width={288}
-        height={288}
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        ref={(el) => {
-          if (el?.complete && el.naturalWidth) el.dataset.loaded = "1";
-        }}
-        onLoad={(e) => {
-          e.currentTarget.dataset.loaded = "1";
-        }}
-        className="h-full w-full object-cover opacity-0 transition-opacity duration-500 data-[loaded]:opacity-100"
-      />
-    </span>
-  );
-}
-
-/** Serialised vector thumbnails, shared across tiles and re-renders (dev studio only). */
-const vectorThumbs = new Map<string, string>();
-
-/**
- * Serialisation queue: a category opens with dozens of vector thumbnails, and serialising them all in one
- * pass blocked the main thread for 0.5–0.8 s. Jobs run in order, at most ~6 ms per frame.
- */
-const thumbJobs: (() => void)[] = [];
-let pumping = false;
-function scheduleThumb(job: () => void) {
-  thumbJobs.push(job);
-  if (pumping) return;
-  pumping = true;
-  const pump = () => {
-    const end = performance.now() + 6;
-    while (thumbJobs.length && performance.now() < end) thumbJobs.shift()!();
-    if (thumbJobs.length) requestAnimationFrame(() => setTimeout(pump, 0));
-    else pumping = false;
-  };
-  requestAnimationFrame(() => setTimeout(pump, 0));
-}
-
-/**
- * Dev studio: a vector option rendered once to an SVG image (data URL) when the tile first nears the
- * viewport. The browser rasterises it like any image: one <img> node instead of a live SVG tree.
- */
-function VectorThumb({
-  config,
-  viewBox,
+/** One slot of the editor model: working options as thumbnails; planned ones apart (dev) or only counted (public). */
+function SlotPanel({
+  tab,
+  g,
+  dev,
+  thumbCfg,
+  hidden,
+  onPick,
+  onIntent,
 }: {
-  config: AvatarConfig;
-  viewBox: string;
+  tab: Tab;
+  g: Gender;
+  dev: boolean;
+  thumbCfg: AvatarConfig;
+  hidden: boolean;
+  onPick: (slot: EditorSlotId, o: EditorOption) => void;
+  onIntent: (slot: EditorSlotId, o: EditorOption) => void;
 }) {
-  const ref = useRef<HTMLImageElement>(null);
-  const [near, setNear] = useState(false);
-  const key = `${viewBox}|${JSON.stringify(config)}`;
-  const [made, setMade] = useState<{ key: string; url: string } | null>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) {
-          setNear(true);
-          io.disconnect();
-        }
-      },
-      { rootMargin: "160px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!near || vectorThumbs.has(key)) return;
-    let live = true;
-    scheduleThumb(() => {
-      if (!live) return;
-      const url = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(toSvgString(config, viewBox, { width: 192, height: 192, lod: "low" }))}`;
-      vectorThumbs.set(key, url);
-      if (vectorThumbs.size > 300)
-        vectorThumbs.delete(vectorThumbs.keys().next().value as string);
-      setMade({ key, url });
-    });
-    return () => {
-      live = false;
-    };
-  }, [near, key, config, viewBox]);
-  // cached → immediately; otherwise the last image stays until the new one is serialised (no blank flash)
-  const src = near ? (vectorThumbs.get(key) ?? made?.url) : undefined;
+  const { slot } = tab;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- generated SVG data URL
-    <img
-      ref={ref}
-      src={src}
-      alt=""
-      width={192}
-      height={192}
-      decoding="async"
-      draggable={false}
-      className="h-full w-full"
-    />
+    <div
+      hidden={hidden}
+      role="tabpanel"
+      aria-label={`${TAB_LABEL[slot.id]} options`}
+      data-slot={slot.id}
+      className="card flex flex-col gap-4 p-4 md:p-6"
+    >
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-[14px] font-semibold text-ivory">
+          <span className="text-mute">{tab.sectionLabel} · </span>
+          {slot.label}
+        </h3>
+        {slot.working.length > 0 && (
+          <span className="text-[11px] text-mute">{slot.working.length} illustrated</span>
+        )}
+      </div>
+      {slot.working.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 min-[380px]:grid-cols-4 md:grid-cols-5" data-testid="working-options">
+          {slot.working.map((o) => {
+            const [k, v] = o.thumbnail ? [o.thumbnail.slice(0, o.thumbnail.indexOf(":")), o.thumbnail.slice(o.thumbnail.indexOf(":") + 1)] : [];
+            const t = k ? ENG.rasterThumb(g, k as keyof AvatarConfig, v as string) : undefined;
+            return (
+              <Tile
+                key={o.id}
+                active={o.selected}
+                label={o.label}
+                swatch={o.swatch}
+                onClick={() => onPick(slot.id, o)}
+                onIntent={() => onIntent(slot.id, o)}
+              >
+                {t ? (
+                  <Thumb src={t.src} color={t.color} />
+                ) : (
+                  <CropThumb
+                    config={applyEditorOption(thumbCfg, slot.id, o.id)}
+                    slot={slot.id}
+                    color={o.swatch}
+                  />
+                )}
+              </Tile>
+            );
+          })}
+        </div>
+      )}
+      {slot.fixed && (dev || slot.working.length === 0) && (
+        <p className="text-[12px] text-ivory-dim" data-testid="fixed-option">
+          Only illustrated look so far: <span className="text-ivory">{slot.fixed.label}</span>
+        </p>
+      )}
+      {slot.planned.length > 0 &&
+        (dev ? (
+          <details className="group rounded-2xl border border-ivory/[0.07] p-3" data-testid="planned-group">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-ivory-dim">
+              Coming with new art ({slot.planned.length})
+              <span className="text-mute group-open:hidden">+</span>
+            </summary>
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {slot.planned.map((o) => (
+                <li key={o.id} className="flex items-start gap-2 text-[11px]">
+                  <button
+                    disabled
+                    aria-disabled
+                    data-planned
+                    title={o.reason}
+                    className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-dashed border-ivory/10 px-2.5 text-ivory-dim opacity-60"
+                  >
+                    {o.swatch && <span className="size-3 rounded-full" style={{ background: o.swatch }} />}
+                    {o.label}
+                  </button>
+                  <span className="break-all pt-1 font-mono text-[10px] leading-snug text-mute">
+                    {o.availability} · {o.requires.join(", ") || o.reason}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          <p className="text-[12px] text-mute" data-testid="planned-count">
+            {slot.planned.length} more {slot.planned.length === 1 ? "option is" : "options are"} coming with new art.
+          </p>
+        ))}
+    </div>
   );
-}
-
-/** Square thumbnail framing around a named view. */
-function thumbBox(view: ViewId, g: Gender): string {
-  const [x, y, w, h] = frame(view, g).split(" ").map(Number);
-  const s = Math.max(w, h * (view === "full" ? 0.62 : 1));
-  const cy = view === "full" ? y + h * 0.42 : y + h / 2;
-  const side = view === "full" ? s * 1.15 : s;
-  return `${(x + w / 2 - side / 2).toFixed(1)} ${(cy - side / 2).toFixed(1)} ${side.toFixed(1)} ${side.toFixed(1)}`;
 }
 
 /* ─────────────── main ─────────────── */
 
-/** EVOLV 2.5D avatar configurator: every option re-composes the vector rig (no pre-rendered images). */
+/**
+ * EVOLV avatar studio (V4): every control is driven by the engine's editor model (editorModel): a slot offers only
+ * the options that visibly change the illustrated stage; the rest is listed apart as "coming with new art" (dev)
+ * or only counted (public).
+ */
 export function Customizer() {
   const [cfg, setCfg] = useState<AvatarConfig>(DEFAULTS.m);
-  const [catId, setCatId] = useState("body");
-  const [view, setView] = useState<ViewId>("full");
+  const [past, setPast] = useState<AvatarConfig[]>([]);
+  const [slotId, setSlotId] = useState<EditorSlotId | null>(null);
+  const [view, setView] = useState<EditorView>("bust");
   const [motion, setMotion] = useState(true);
-  const [render, setRender] = useState<RenderMode>("illustrated");
   const [dev, setDev] = useState(false);
   const [stagePx, setStagePx] = useState(0);
-  const [note, setNote] = useState<{
-    tone: "ok" | "warn" | "err";
-    text: string;
-  } | null>(null);
+  const [note, setNote] = useState<{ tone: "ok" | "warn" | "err"; text: string } | null>(null);
   const [paste, setPaste] = useState(false);
   const [moving, setMoving] = useState(false);
   const [pasteText, setPasteText] = useState("");
   const loaded = useRef(false);
-  const stageSvg = useRef<SVGSVGElement>(null);
   const figure = useRef<HTMLDivElement>(null);
   const camera = useRef<HTMLDivElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const g = cfg.gender;
-  // Public studio: only the illustrated options that really work (master look + parts that passed QA).
-  // Dev studio (?studio=dev): every option, the Vector renderer and QA-flagged parts.
-  const sectionsOf = useCallback(
-    (c: Category, gg: Gender = g): Section[] =>
-      dev
-        ? c.sections(gg)
-        : c.sections(gg).flatMap((s) => {
-            if (s.kind !== "options" || !PUBLIC_KEYS.includes(s.key)) return [];
-            const vals = publicOptions(gg, s.key);
-            const list = s.list.filter((o) => vals.includes(o.id));
-            return list.length >= 2 ? [{ ...s, list }] : [];
-          }),
-    [dev, g],
-  );
-  const catsFor = useCallback(
-    (gg: Gender) =>
-      CATEGORIES.filter(
-        (c) => (!c.only || c.only === gg) && sectionsOf(c, gg).length > 0,
-      ),
-    [sectionsOf],
-  );
-  const cats = useMemo(() => catsFor(g), [g, catsFor]);
-  const cat: Category | undefined = cats.find((c) => c.id === catId) ?? cats[0];
-  // The options panel renders as interruptible background work so the camera move stays smooth.
-  const panelId = useDeferredValue(cat?.id);
-  const panelCat = cats.find((c) => c.id === panelId) ?? cat;
-  // Panels already opened stay mounted (hidden): a thumbnail <img> is created, fetched and decoded once per
-  // session. Re-creating them on every tab switch made Chromium decode them again each time and its
-  // decoded-image cache grew by ~0.16 MB per change without bound (measured over 1,000 changes).
-  // Both bases keep their panels: switching Male/Female hides the other base's panels instead of unmounting
-  // them, so switching back does not create (and decode) their thumbnails again. A hidden base's panels are
-  // drawn from the state it had when the user left it (`kept`), so nothing in them changes while hidden.
+  const views = useMemo(() => ENG.rasterHasView(g, "full"), [g]);
+  // Full body is framed only once a full master exists; until then the camera stays on the bust.
+  const stageView: EditorView = view === "full" && !views ? "bust" : view;
+  const model = useMemo(() => studioModel(cfg, stageView), [cfg, stageView]);
+  const fullInfo = model.views.find((v) => v.view === "full");
+  const look = useMemo(() => lookOf(cfg, model), [cfg, model]);
+  const tabs = useMemo(() => tabsOf(model, dev), [model, dev]);
+  const tab = tabs.find((t) => t.slot.id === slotId) ?? tabs[0];
+  // Thumbnails follow the look one beat later: the stage updates first, crops re-compose in the background.
+  const deferredLook = useDeferredValue(look);
+  const thumbCfg = deferredLook.gender === g ? deferredLook : look;
+
+  // Panels already opened stay mounted (hidden): a thumbnail <img> is created, fetched and decoded once per session
+  // (re-creating them made Chromium decode them again each time, growing its decoded-image cache). The other base's
+  // panels stay mounted too, drawn from the state they had when the user left that base (`kept`).
+  type Snap = { tabs: Tab[]; thumbCfg: AvatarConfig };
+  const live = useMemo<Snap>(() => ({ tabs, thumbCfg }), [tabs, thumbCfg]);
   const [visited, setVisited] = useState<string[]>([]);
-  const [kept, setKept] = useState<Partial<Record<Gender, PanelState>>>({});
-  // Thumbnails follow the config one beat later: the big stage updates first, previews re-compose in the background.
-  // Never the other base's config: right after a Male/Female switch the deferred value is still the old base,
-  // and previews built from it would be serialised (dev) for nothing.
-  const deferredCfg = useDeferredValue(cfg);
-  const thumbCfg = deferredCfg.gender === cfg.gender ? deferredCfg : cfg;
-  const illustrated = !dev || render === "illustrated";
-  // What the illustrated stage shows: in the public studio, choices without a working illustration fall back to the master.
-  const look = useMemo(
-    () => (dev ? cfg : publicLook(cfg, DEFAULTS[cfg.gender])),
-    [dev, cfg],
-  );
-  // When the base changes (Male/Female, an import, a restore), freeze the state the previous base's panels
-  // were drawn from: they stay mounted and unchanged until the user comes back.
-  const live = useMemo<PanelState>(
-    () => ({ g, cfg, look, thumbCfg }),
-    [g, cfg, look, thumbCfg],
-  );
-  const [lastLive, setLastLive] = useState(live);
-  if (lastLive !== live) {
-    if (lastLive.g !== g) setKept((k) => ({ ...k, [lastLive.g]: lastLive }));
-    setLastLive(live);
+  const [kept, setKept] = useState<Partial<Record<Gender, Snap>>>({});
+  const [last, setLast] = useState({ g, live });
+  if (last.live !== live || last.g !== g) {
+    if (last.g !== g) setKept((k) => ({ ...k, [last.g]: last.live }));
+    setLast({ g, live });
   }
-  // Full-body framing is illustrated only once a full master exists for this base (rasterHasView); until then
-  // the illustrated stage stays on the bust.
-  const hasFull = rasterHasView(g, "full");
-  const stageView: ViewId =
-    illustrated && view === "full" && !hasFull ? "bust" : view;
-  const rasterView = stageView === "full" && hasFull ? "full" : "bust";
-  const target = illustrated ? rasterFrame(stageView, g) : frame(view, g);
+  const openKey = tab ? `${g}:${tab.slot.id}` : "";
+  if (openKey && !visited.includes(openKey)) setVisited((v) => [...v, openKey]);
+
+  const rasterView = stageView === "full" ? "full" : "bust";
+  const target = ENG.rasterFrame(stageView, g);
   const raster = useMemo(
-    () => composeRaster(look, DEFAULTS[look.gender], rasterView),
+    () => ENG.composeRaster(look, DEFAULTS[look.gender], rasterView),
     [look, rasterView],
   );
   // Resolution tier: the smallest image that still covers the stage at this device pixel ratio and framing.
-  const tier = stagePx
-    ? chooseTier(stagePx, Number(target.split(" ")[2]), raster.canvas.w)
-    : "full";
+  const tier = stagePx ? chooseTier(stagePx, Number(target.split(" ")[2]), raster.canvas.w) : "full";
   const tiered = useMemo(
-    () => ({
-      ...raster,
-      layers: raster.layers.map((l) => ({
-        ...l,
-        src: rasterTier(l.src, tier),
-      })),
-    }),
+    () => ({ ...raster, layers: raster.layers.map((l) => ({ ...l, src: rasterTier(l.src, tier) })) }),
     [raster, tier],
   );
-  // The stage keeps showing the previous layers until the new ones are decoded (off the main thread), so a
-  // swap never paints a blank layer and never decodes a 1024×1536 bitmap inside a frame.
-  // Nothing is drawn (or fetched) until the stage has measured itself: the first image is already the right tier.
-  const [shown, setShown] = useState({
-    g,
-    raster: { ...tiered, layers: [] as typeof tiered.layers },
-  });
+  // The stage keeps the previous layers until the new ones are decoded (off the main thread): a swap never paints
+  // a blank layer. Nothing is drawn (or fetched) until the stage has measured itself.
+  const [shown, setShown] = useState({ g, raster: { ...tiered, layers: [] as typeof tiered.layers } });
   useEffect(() => {
-    if (!illustrated || !stagePx) return;
-    let live = true;
-    Promise.all(tiered.layers.map((l) => decode(l.src))).then(
-      () => live && setShown({ g, raster: tiered }),
-    );
+    if (!stagePx) return;
+    let alive = true;
+    Promise.all(tiered.layers.map((l) => decode(l.src))).then(() => alive && setShown({ g, raster: tiered }));
     return () => {
-      live = false;
+      alive = false;
     };
-  }, [illustrated, tiered, g, stagePx]);
-  // a gender switch (or a stale state after Vector mode) never shows the other base: draw the new one directly
+  }, [tiered, g, stagePx]);
   const stageRaster = shown.g === g || !stagePx ? shown.raster : tiered;
-  // Prefetch (network only) the illustrated options of the category being browsed, once the main thread is idle.
-  // Nothing else is preloaded: other categories load when opened, decoding starts on tile intent.
-  const browsing = useMemo(
-    () =>
-      panelCat
-        ? sectionsOf(panelCat).flatMap((s) =>
-            s.kind === "options" ? [s.key] : [],
-          )
-        : [],
-    [panelCat, sectionsOf],
-  );
+
+  // Prefetch (network only) the working options of the open slot once the main thread is idle.
   useEffect(() => {
-    if (!illustrated || !stagePx) return;
+    if (!stagePx || !tab) return;
+    const sl = tab.slot;
     return whenIdle(() => {
-      for (const k of browsing)
-        for (const src of rasterPlan(look, DEFAULTS[look.gender], k, rasterView)
-          .soon)
-          prefetch(rasterTier(src, tier));
+      for (const o of sl.working)
+        for (const l of ENG.composeRaster(applyEditorOption(look, sl.id, o.id), DEFAULTS[g], rasterView).layers)
+          prefetch(rasterTier(l.src, tier));
     });
-  }, [illustrated, browsing, look, tier, stagePx, rasterView]);
+  }, [tab, look, g, tier, stagePx, rasterView]);
+  const intent = useCallback(
+    (slot: EditorSlotId, o: EditorOption) => {
+      for (const l of ENG.composeRaster(applyEditorOption(look, slot, o.id), DEFAULTS[g], rasterView).layers)
+        void decode(rasterTier(l.src, tier));
+    },
+    [look, g, rasterView, tier],
+  );
+
   // stage size in device pixels (drives the resolution tier)
   useEffect(() => {
     const el = figure.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) =>
-      setStagePx(Math.round(e.contentRect.width * window.devicePixelRatio)),
-    );
+    const ro = new ResizeObserver(([e]) => setStagePx(Math.round(e.contentRect.width * window.devicePixelRatio)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
   // Restore the saved avatar after hydration (server always renders the default).
   useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    let isDev = q.get("studio") === "dev";
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -770,29 +504,15 @@ export function Customizer() {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time restore from storage after hydration
         if ("config" in r) setCfg(r.config);
       }
-      const rm = localStorage.getItem(RENDER_KEY);
-      if (rm === "vector" || rm === "illustrated") setRender(rm);
-      const q = new URLSearchParams(window.location.search).get("studio");
-      if (q === "dev") localStorage.setItem(STUDIO_KEY, "dev");
-      else if (q === "public") localStorage.removeItem(STUDIO_KEY);
-      setDev(localStorage.getItem(STUDIO_KEY) === "dev");
+      if (q.get("studio") === "dev") localStorage.setItem(STUDIO_KEY, "dev");
+      else if (q.get("studio") === "public") localStorage.removeItem(STUDIO_KEY);
+      isDev = localStorage.getItem(STUDIO_KEY) === "dev";
     } catch {
-      /* storage unavailable (private mode): stay on defaults (public studio unless ?studio=dev) */
-      setDev(
-        new URLSearchParams(window.location.search).get("studio") === "dev",
-      );
+      /* storage unavailable (private mode): stay on defaults */
     }
+    setDev(isDev);
     loaded.current = true;
   }, []);
-
-  useEffect(() => {
-    if (!loaded.current) return;
-    try {
-      localStorage.setItem(RENDER_KEY, render);
-    } catch {
-      /* ignore */
-    }
-  }, [render]);
 
   // Autosave (debounced).
   useEffect(() => {
@@ -807,20 +527,15 @@ export function Customizer() {
     return () => clearTimeout(t);
   }, [cfg]);
 
-  // Camera move between framings. The final viewBox is set at once (one crisp repaint), then a
-  // compositor-only CSS transform animates from the previous framing to identity: no per-frame SVG repaint.
-  const renderKind: RenderMode = illustrated ? "illustrated" : "vector";
+  // Camera move between framings: the final viewBox is set at once, then a compositor-only CSS transform animates
+  // from the previous framing to identity.
   const prevBox = useRef(target);
-  const prevRender = useRef(renderKind);
   useLayoutEffect(() => {
     const cam = camera.current;
     if (!cam || prevBox.current === target) return;
     const from = prevBox.current;
     prevBox.current = target;
-    // Raster and vector framings live in different coordinate spaces: switching renderer is a cut, not a zoom.
-    const switched = prevRender.current !== renderKind;
-    prevRender.current = renderKind;
-    if (switched || prefersReducedMotion()) return;
+    if (prefersReducedMotion()) return;
     const { width: W, height: H } = cam.getBoundingClientRect();
     const [ax, ay, aw, ah] = from.split(" ").map(Number);
     const [bx, by, bw, bh] = target.split(" ").map(Number);
@@ -828,12 +543,7 @@ export function Customizer() {
     const sB = Math.min(W / bw, H / bh);
     const tw = gsap.fromTo(
       cam,
-      {
-        x: (bx + bw / 2 - (ax + aw / 2)) * sA,
-        y: (by + bh / 2 - (ay + ah / 2)) * sA,
-        scale: sA / sB,
-        transformOrigin: "50% 50%",
-      },
+      { x: (bx + bw / 2 - (ax + aw / 2)) * sA, y: (by + bh / 2 - (ay + ah / 2)) * sA, scale: sA / sB, transformOrigin: "50% 50%" },
       {
         x: 0,
         y: 0,
@@ -851,7 +561,7 @@ export function Customizer() {
       tw.kill();
       gsap.set(cam, { clearProps: "transform" });
     };
-  }, [target, renderKind]);
+  }, [target]);
 
   // Soft settle when the look changes.
   const first = useRef(true);
@@ -861,47 +571,57 @@ export function Customizer() {
       return;
     }
     if (!figure.current || prefersReducedMotion()) return;
-    gsap.fromTo(
-      figure.current,
-      { opacity: 0.82, scale: 0.992 },
-      {
-        opacity: 1,
-        scale: 1,
-        duration: 0.45,
-        ease: "power2.out",
-        overwrite: true,
-      },
-    );
-  }, [cfg]);
+    gsap.fromTo(figure.current, { opacity: 0.82, scale: 0.992 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power2.out", overwrite: true });
+  }, [look]);
 
-  const set = useCallback(
-    <K extends Key>(k: K, v: AvatarConfig[K]) =>
-      setCfg((c) => ({ ...c, [k]: v })),
-    [],
+  /** Every change goes through here (undo history). */
+  const commit = useCallback(
+    (next: AvatarConfig) => {
+      if (toJSON(next) === toJSON(cfg)) return;
+      setPast((p) => [...p.slice(-(UNDO_DEPTH - 1)), cfg]);
+      setCfg(next);
+    },
+    [cfg],
   );
-
-  // the panel being left stays mounted (see `visited`)
-  const keepPanel = () => {
-    if (panelCat)
-      setVisited((v) =>
-        v.includes(`${g}:${panelCat.id}`) ? v : [...v, `${g}:${panelCat.id}`],
-      );
+  const undo = () => {
+    const prev = past[past.length - 1];
+    if (!prev) return;
+    setPast(past.slice(0, -1));
+    setCfg(prev);
   };
 
-  const pickCategory = (c: Category) => {
-    keepPanel();
-    setCatId(c.id);
-    setView(c.view);
+  const pick = useCallback(
+    (slot: EditorSlotId, o: EditorOption) => {
+      if (!o.selectable) return;
+      if (o.selected && slot !== "accessories") return;
+      commit(applyEditorOption(cfg, slot, o.id));
+    },
+    [cfg, commit],
+  );
+
+  const pickTab = (t: Tab) => {
+    setSlotId(t.slot.id);
+    setView(SECTION_VIEW[t.section]);
   };
 
   const pickGender = (v: Gender) => {
     if (v === g) return;
-    keepPanel();
-    setCfg((c) => switchGender(c, v));
+    commit(switchGender(cfg, v));
   };
 
-  const flash = (tone: "ok" | "warn" | "err", text: string) =>
-    setNote({ tone, text });
+  const flash = (tone: "ok" | "warn" | "err", text: string) => setNote({ tone, text });
+
+  /** Random look among the working options of the model (one per slot). */
+  const randomize = () => {
+    let next = ENG.masterLook(cfg, DEFAULTS[g]);
+    for (const s of model.sections)
+      for (const sl of s.slots)
+        if (sl.kind !== "multi" && sl.working.length > 1) {
+          const o = sl.working[Math.floor(Math.random() * sl.working.length)];
+          next = applyEditorOption(next, sl.id, o.id);
+        }
+    commit(next);
+  };
 
   const doExport = () => {
     const blob = new Blob([toJSON(cfg)], { type: "application/json" });
@@ -917,12 +637,10 @@ export function Customizer() {
   const applyImport = (text: string) => {
     const r = fromJSON(text);
     if ("error" in r) return flash("err", r.error);
-    setCfg(r.config);
+    commit(r.config);
     flash(
       r.warnings.length ? "warn" : "ok",
-      r.warnings.length
-        ? `Imported with ${r.warnings.length} fix(es): ${r.warnings.slice(0, 2).join("; ")}`
-        : "Avatar imported",
+      r.warnings.length ? `Imported with ${r.warnings.length} fix(es): ${r.warnings.slice(0, 2).join("; ")}` : "Avatar imported",
     );
   };
 
@@ -930,101 +648,20 @@ export function Customizer() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    if (f.size > 64_000)
-      return flash("err", "File too large for an avatar JSON");
+    if (f.size > 64_000) return flash("err", "File too large for an avatar JSON");
     applyImport(await f.text());
   };
 
-  // `ps` is the live state for the current base, or the frozen state of the other base's hidden panels.
-  const renderSection = (s: Section, ps: PanelState) => {
-    const { g, cfg, look, thumbCfg } = ps;
-    if (s.kind === "colors") {
-      return (
-        <Swatches
-          list={s.list}
-          value={cfg[s.key] as string}
-          onChange={(v) => set(s.key, v as never)}
-          label={s.title}
-        />
-      );
-    }
-    const multi = s.kind === "multi";
-    return (
-      <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-        {s.list.map((o) => {
-          const shownCfg = illustrated ? look : cfg;
-          const active = multi
-            ? cfg.accessories.includes(o.id)
-            : shownCfg[s.key] === o.id;
-          const preview: AvatarConfig = multi
-            ? { ...thumbCfg, accessories: [o.id] }
-            : sanitize({
-                ...thumbCfg,
-                ...(s.kind === "options" ? s.patch : {}),
-                [s.key]: o.id,
-              }).config;
-          const onClick = () =>
-            multi
-              ? set(
-                  "accessories",
-                  active
-                    ? cfg.accessories.filter((a) => a !== o.id)
-                    : [...cfg.accessories, o.id],
-                )
-              : set(s.key, o.id as never);
-          const tv = multi ? (o.id === "watch" ? "full" : "bust") : s.view;
-          const thumb =
-            illustrated && !multi ? rasterThumb(g, s.key, o.id) : undefined;
-          const flagged =
-            dev && !multi
-              ? RASTER_PARTS.find(
-                  (p) =>
-                    p.gender === g &&
-                    p.key === s.key &&
-                    p.value === o.id &&
-                    p.qa.status !== "ok",
-                )
-              : undefined;
-          return (
-            <Tile
-              key={o.id}
-              active={active}
-              onClick={onClick}
-              label={optLabel(o, g)}
-              badge={
-                dev &&
-                illustrated &&
-                !multi &&
-                rasterHas(g, s.key, o.id, DEFAULTS[g])
-              }
-              qa={flagged?.qa.failures.join("; ")}
-              onIntent={
-                illustrated && !multi
-                  ? () =>
-                      rasterOptionSources(g, s.key, o.id).forEach(
-                        (src) => void decode(rasterTier(src, tier)),
-                      )
-                  : undefined
-              }
-            >
-              {thumb ? (
-                <RasterThumb src={thumb.src} color={thumb.color} />
-              ) : (
-                <VectorThumb config={preview} viewBox={thumbBox(tv, g)} />
-              )}
-            </Tile>
-          );
-        })}
-      </div>
-    );
-  };
-
-  const ready = CLIPS.filter((c) => c.status === "ready");
-  const planned = CLIPS.filter((c) => c.status === "planned");
+  // config values the stage cannot draw (dev note): the user's choice differs from what the look shows
+  const notDrawn = model.sections.flatMap((s) =>
+    s.slots.filter((sl) => sl.kind !== "multi" && sl.id !== "preset" && sl.inView && String(cfg[sl.id as keyof AvatarConfig]) !== String(look[sl.id as keyof AvatarConfig])).map((sl) => sl.label.toLowerCase()),
+  );
+  const blinkOn = !!stageRaster.blink;
 
   return (
     <div
       data-testid="avatar-studio"
+      data-editor="v4"
       className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-6"
     >
       {/* ── stage ── */}
@@ -1043,156 +680,78 @@ export function Customizer() {
             label="Camera"
             value={stageView}
             onChange={setView}
-            disabled={illustrated && !hasFull ? ["full"] : []}
-            items={
-              dev || hasFull
-                ? [
-                    ["face", "Face"],
-                    ["bust", "Bust"],
-                    ["full", "Full"],
-                  ]
-                : [
-                    ["face", "Face"],
-                    ["bust", "Bust"],
-                  ]
-            }
+            disabled={model.views.filter((v) => !v.available).map((v) => v.view)}
+            why={fullInfo && !fullInfo.available ? `Needs a full-body master (${fullInfo.requires.join(", ")})` : undefined}
+            items={model.views.map((v) => [v.view, VIEW_LABEL[v.view]])}
           />
         </div>
         <div className="card relative aspect-[4/5] overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(55%_50%_at_50%_38%,rgba(200,162,122,0.16),transparent_72%)]" />
           <div className="absolute inset-x-0 bottom-0 h-1/3 bg-[linear-gradient(to_top,rgba(243,238,229,0.05),transparent)]" />
           <div ref={figure} className="absolute inset-0">
-            <div
-              ref={camera}
-              className="absolute inset-0 will-change-transform"
-            >
-              {illustrated ? (
-                <RasterAvatar
-                  layers={stageRaster.layers}
-                  canvas={stageRaster.canvas}
-                  viewBox={target}
-                  animate={motion && !moving}
-                  className="h-full w-full"
-                  title={`${g === "m" ? "Male" : "Female"} illustrated avatar, ${stageView} view`}
-                  overflowVisible
-                  blink={
-                    stageRaster.blink && {
-                      ...stageRaster.blink,
-                      src: rasterTier(stageRaster.blink.src, tier),
-                    }
-                  }
-                />
-              ) : (
-                <AvatarSvg
-                  svgRef={stageSvg}
-                  config={cfg}
-                  viewBox={target}
-                  animate={motion && !moving}
-                  className="h-full w-full"
-                  title={`${g === "m" ? "Male" : "Female"} avatar, ${view} view`}
-                  overflowVisible
-                />
-              )}
+            <div ref={camera} className="absolute inset-0 will-change-transform">
+              <RasterAvatar
+                layers={stageRaster.layers}
+                canvas={stageRaster.canvas}
+                viewBox={target}
+                animate={motion && !moving}
+                className="h-full w-full"
+                title={`${g === "m" ? "Male" : "Female"} illustrated avatar, ${stageView} view`}
+                overflowVisible
+                blink={stageRaster.blink && { ...stageRaster.blink, src: rasterTier(stageRaster.blink.src, tier) }}
+              />
             </div>
           </div>
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
-          {dev ? (
-            <Segmented
-              label="Renderer"
-              value={render}
-              onChange={setRender}
-              items={[
-                ["illustrated", "Illustrated"],
-                ["vector", "Vector"],
-              ]}
-            />
-          ) : (
-            <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-mute">
-              Illustrated
-            </span>
-          )}
+          <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-mute">Illustrated</span>
           <button
             onClick={() => setMotion((m) => !m)}
             aria-pressed={motion}
-            className="shrink-0 rounded-full bg-ivory/[0.04] px-3 py-1.5 text-[11px] font-medium text-ivory-dim ring-1 ring-ivory/10 transition active:scale-95"
+            className="min-h-11 shrink-0 rounded-full bg-ivory/[0.04] px-3 text-[11px] font-medium text-ivory-dim ring-1 ring-ivory/10 transition active:scale-95"
           >
             {motion ? "Idle motion on" : "Idle motion off"}
           </button>
         </div>
 
-        <div
-          className="mt-2 text-[11px] leading-relaxed text-mute"
-          data-testid="render-note"
-        >
-          {!dev ? (
-            <p>
-              {cats.length
-                ? "AI-illustrated · bust · front view. More looks are being illustrated."
-                : "AI-illustrated master · bust · front view. More illustrated looks are on the way."}
+        <div className="mt-2 flex flex-col gap-1 text-[11px] leading-relaxed text-mute" data-testid="render-note">
+          <p>
+            AI-illustrated · {VIEW_LABEL[stageView].toLowerCase()} · front view. {model.counts.working} illustrated
+            options for this base; more arrive with new art. No 360° turn: side and back views are not drawn.
+          </p>
+          {fullInfo && !fullInfo.available && (
+            <p data-testid="view-note">
+              Full body is off until a full-body master exists ({fullInfo.requires.join(", ")}).
             </p>
-          ) : illustrated ? (
-            raster.missing.length ? (
-              <p>
-                AI-illustrated master · bust only. Not illustrated yet, shown as
-                the master:{" "}
-                <span className="text-ember">
-                  {[
-                    ...new Set(
-                      raster.missing.map((m) => SLOT_LABEL[m.key] ?? m.key),
-                    ),
-                  ].join(", ")}
-                </span>
-                .{" "}
-                <button
-                  onClick={() =>
-                    setCfg((c) => masterLook(c, DEFAULTS[c.gender]))
-                  }
-                  className="text-ivory-dim underline underline-offset-4 hover:text-ivory"
-                >
-                  Use master look
-                </button>{" "}
-                or switch to Vector to preview every option.
-              </p>
-            ) : (
-              <p>
-                AI-illustrated master · bust only · front view. Full body, blink
-                and other options arrive with the next images.
-              </p>
-            )
-          ) : (
-            <p className="uppercase tracking-[0.14em]">
-              2.5D vector prototype · front view only
+          )}
+          {dev && notDrawn.length > 0 && (
+            <p>
+              Not illustrated yet, shown as the master: <span className="text-ember">{[...new Set(notDrawn)].join(", ")}</span>.
             </p>
           )}
         </div>
 
-        <div className="mt-3 grid grid-cols-4 gap-2">
-          <button
-            onClick={() =>
-              setCfg(dev ? randomize(g) : randomPublic(cfg, DEFAULTS[g]))
-            }
-            className="btn-chip"
-          >
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <button onClick={undo} disabled={!past.length} className="btn-chip min-h-11 disabled:opacity-35">
+            Undo
+          </button>
+          <button onClick={randomize} className="btn-chip min-h-11">
             Randomize
           </button>
           <button
-            onClick={() => (
-              setCfg(dev ? DEFAULTS[g] : masterLook(DEFAULTS[g], DEFAULTS[g])),
-              flash("ok", "Reset to default")
-            )}
-            className="btn-chip"
+            onClick={() => (commit(ENG.masterLook(DEFAULTS[g], DEFAULTS[g])), flash("ok", "Reset to default"))}
+            className="btn-chip min-h-11"
           >
             Reset
           </button>
-          <button onClick={doExport} className="btn-chip">
+          <button onClick={doExport} className="btn-chip min-h-11">
             Export
           </button>
-          <button
-            onClick={() => fileInput.current?.click()}
-            className="btn-chip"
-          >
+          <button onClick={() => fileInput.current?.click()} className="btn-chip min-h-11">
             Import
+          </button>
+          <button onClick={() => setPaste((p) => !p)} className="btn-chip min-h-11">
+            {paste ? "Close" : "Paste JSON"}
           </button>
           <input
             ref={fileInput}
@@ -1203,29 +762,13 @@ export function Customizer() {
             data-testid="import-file"
           />
         </div>
-        <div className="mt-2 flex items-center justify-between gap-3 text-[12px]">
-          <p
-            role="status"
-            aria-live="polite"
-            className={
-              note
-                ? note.tone === "err"
-                  ? "text-[#e08a7a]"
-                  : note.tone === "warn"
-                    ? "text-ember"
-                    : "text-ivory-dim"
-                : "text-mute"
-            }
-          >
-            {note?.text ?? "Saved automatically on this device."}
-          </p>
-          <button
-            onClick={() => setPaste((p) => !p)}
-            className="shrink-0 text-ivory-dim underline-offset-4 hover:text-ivory hover:underline"
-          >
-            {paste ? "Close" : "Paste JSON"}
-          </button>
-        </div>
+        <p
+          role="status"
+          aria-live="polite"
+          className={`mt-2 text-[12px] ${note ? (note.tone === "err" ? "text-[#e08a7a]" : note.tone === "warn" ? "text-ember" : "text-ivory-dim") : "text-mute"}`}
+        >
+          {note?.text ?? "Saved automatically on this device."}
+        </p>
         {paste && (
           <div className="mt-2 flex flex-col gap-2">
             <textarea
@@ -1236,93 +779,89 @@ export function Customizer() {
               aria-label="Avatar JSON"
               className="w-full rounded-2xl border border-ivory/10 bg-coal p-3 font-mono text-[11px] text-ivory outline-none focus:border-ivory/30"
             />
-            <button
-              onClick={() => applyImport(pasteText)}
-              className="btn-chip self-end px-5"
-            >
+            <button onClick={() => applyImport(pasteText)} className="btn-chip min-h-11 self-end px-5">
               Apply JSON
             </button>
           </div>
         )}
       </div>
 
-      {/* ── controls ── */}
+      {/* ── controls (editor model) ── */}
       <div className="flex min-w-0 flex-col gap-4">
         <div
           className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:px-0"
           role="tablist"
-          aria-label="Customisation categories"
+          aria-label="Customisation"
         >
-          {cats.map((c) => (
-            <button
-              key={c.id}
-              role="tab"
-              aria-selected={c.id === cat?.id}
-              onClick={() => pickCategory(c)}
-              className={`shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold transition-all duration-300 ${
-                c.id === cat?.id
-                  ? "border-ivory/50 bg-ivory text-ink"
-                  : "border-ivory/[0.08] bg-ivory/[0.02] text-ivory-dim hover:text-ivory"
-              }`}
-            >
-              {c.label}
-            </button>
+          {tabs.map((t, i) => (
+            <span key={t.slot.id} className="flex shrink-0 items-center gap-2">
+              {(i === 0 || tabs[i - 1].section !== t.section) && tabs.length > 3 && (
+                <span aria-hidden className="pl-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-mute">
+                  {t.sectionLabel}
+                </span>
+              )}
+              <button
+                role="tab"
+                aria-selected={t.slot.id === tab?.slot.id}
+                onClick={() => pickTab(t)}
+                className={`min-h-11 shrink-0 rounded-full border px-4 text-[13px] font-semibold transition-all duration-300 ${
+                  t.slot.id === tab?.slot.id
+                    ? "border-ivory/50 bg-ivory text-ink"
+                    : t.slot.working.length
+                      ? "border-ivory/[0.08] bg-ivory/[0.02] text-ivory-dim hover:text-ivory"
+                      : "border-dashed border-ivory/[0.08] text-mute"
+                }`}
+              >
+                {TAB_LABEL[t.slot.id]}
+              </button>
+            </span>
           ))}
         </div>
 
         {(["m", "f"] as Gender[]).flatMap((pg) => {
-          // current base: live state; other base: the state it was left in (nothing kept yet → nothing drawn)
-          const ps = pg === g ? live : kept[pg];
-          if (!ps) return [];
-          return catsFor(pg)
-            .filter(
-              (c) =>
-                (pg === g && c.id === panelCat?.id) ||
-                visited.includes(`${pg}:${c.id}`),
-            )
-            .map((c) => (
-              <div
-                key={`${pg}:${c.id}`}
-                hidden={pg !== g || c.id !== panelCat?.id}
-                className="card flex flex-col gap-6 p-4 md:p-6"
-                role="tabpanel"
-                aria-label={`${c.label} options`}
-              >
-                {sectionsOf(c, pg).map((s) => (
-                  <section key={s.title}>
-                    <h3 className="mb-3 text-[14px] font-semibold text-ivory">
-                      {s.title}
-                    </h3>
-                    {renderSection(s, ps)}
-                  </section>
-                ))}
-              </div>
+          const snap = pg === g ? live : kept[pg];
+          if (!snap) return [];
+          return snap.tabs
+            .filter((t) => visited.includes(`${pg}:${t.slot.id}`) || (pg === g && t.slot.id === tab?.slot.id))
+            .map((t) => (
+              <SlotPanel
+                key={`${pg}:${t.slot.id}`}
+                tab={t}
+                g={pg}
+                dev={dev}
+                thumbCfg={snap.thumbCfg}
+                hidden={pg !== g || t.slot.id !== tab?.slot.id}
+                onPick={pick}
+                onIntent={intent}
+              />
             ));
         })}
-        {!panelCat && (
-          <div
-            className="card p-5 text-[13px] text-ivory-dim"
-            data-testid="no-options"
-          >
-            This base has no illustrated options yet. New looks appear here as
-            soon as their artwork passes review.
+        {!tab && (
+          <div className="card p-5 text-[13px] text-ivory-dim" data-testid="no-options">
+            This base has no illustrated options to choose yet: what you see is its master illustration. New looks
+            appear here as soon as their artwork passes review ({model.counts.planned} are planned).
           </div>
         )}
 
         {dev && (
-          <details className="card group p-4 text-[13px] text-ivory-dim md:p-5">
-            <summary className="cursor-pointer list-none font-semibold text-ivory">
-              Engine status{" "}
-              <span className="ml-1 text-mute group-open:hidden">+</span>
+          <details className="card group p-4 text-[13px] text-ivory-dim md:p-5" data-testid="engine-status">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold text-ivory">
+              Engine status <span className="ml-1 text-mute group-open:hidden">+</span>
             </summary>
             <p className="mt-3">
-              Live now: {ready.map((c) => c.label).join(", ")}. Planned (need
-              new art): {planned.map((c) => c.label.toLowerCase()).join(", ")}.
+              Editor model ({model.view} view, face edited by {model.faceModel}): {model.counts.working} working,{" "}
+              {model.counts.fixed} fixed, {model.counts.planned} planned options.
             </p>
             <p className="mt-2">
-              Every option re-composes layered vector parts on a shared rig — no
-              image per combination. Side and back views are not drawn yet, so
-              there is no 360° turn.
+              Eye colours:{" "}
+              {hasDerivedEyes(g)
+                ? "derived iris layers loaded (colour.ts DERIVED_COLOUR_LAYERS)."
+                : "no derived iris layers in the manifest for this base."}
+            </p>
+            <p className="mt-2">
+              Idle motion: breathing is a rigid lift of the whole figure (no scaling). Blink:{" "}
+              {blinkOn ? "on (eyes-closed overlay of this look)." : "off — no eyes-closed overlay exists for this look yet."}{" "}
+              Head sway needs a separate head layer (planned). No 360° turn.
             </p>
           </details>
         )}
