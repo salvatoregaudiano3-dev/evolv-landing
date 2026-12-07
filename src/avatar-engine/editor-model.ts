@@ -294,13 +294,17 @@ function buildSlot(c: AvatarConfig, slot: EditorSlotId, view: EditorView, o: Edi
     const tr = transformsOf(next, rv, o.colour);
     // a part that exists but failed QA is not drawn by the studio: treat it as missing
     const key: keyof AvatarConfig = slot === "preset" ? "face" : (slot as keyof AvatarConfig);
-    const rejected = slot !== "preset" && e.RASTER_PARTS.some((p) => p.gender === g && p.view === rv && p.key === key && p.value === cd.id && p.qa.status !== "ok");
+    // a per-build part counts only where it can be drawn: in V5 composition, for the chosen build (contract §2.5)
+    const usable = (p: (typeof e.RASTER_PARTS)[number]) => !p.build || (!!r.v5?.active && p.build === next.build);
+    // lab engine ({ experimental: true }): V5 parts held back only for the lab verdict count as accepted
+    const okQa = (p: (typeof e.RASTER_PARTS)[number]) => p.qa.status === "ok" || (e.experimental && p.qa.failures.length > 0 && p.qa.failures.every((f) => f.startsWith("experimental (V5)")));
+    const rejected = slot !== "preset" && e.RASTER_PARTS.some((p) => p.gender === g && p.view === rv && p.key === key && p.value === cd.id && !okQa(p) && usable(p));
     const missingKeys = slot === "preset" ? [...FACE_FEATURE_KEYS] : [key];
     let drawn = !rejected && !r.missing.some((m) => (missingKeys as string[]).includes(m.key as string));
     if (isColour(slot) && !drawn && o.colour?.(g, slot, cd.swatch as string, rv, next)) drawn = true;
     if (slot === "accessories") {
       // drawn only with a QA-accepted part; it works when toggling it changes the plan (a covered one does not)
-      drawn = e.RASTER_PARTS.some((p) => p.gender === g && p.view === rv && p.key === "accessories" && p.value === cd.id && p.qa.status === "ok");
+      drawn = e.RASTER_PARTS.some((p) => p.gender === g && p.view === rv && p.key === "accessories" && p.value === cd.id && okQa(p) && usable(p));
       if (!drawn) return { ...row, reason: rejected ? "rejected by QA" : "not illustrated yet" };
       const without = { ...c, accessories: c.accessories.filter((a) => a !== cd.id) };
       const withIt = { ...c, accessories: [...new Set([...c.accessories, cd.id])] };

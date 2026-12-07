@@ -529,6 +529,16 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   const partFor = (g: Gender, key: keyof AvatarConfig, value: string, view: RasterView = "bust", build?: string) =>
     (build ? byOption.get(`${g}|${view}|${key}|${value}@${build}`) : undefined) ?? byOption.get(`${g}|${view}|${key}|${value}`);
 
+  /**
+   * V4 path in a view that has V5 bodies (any status): per-build parts belong to those bodies (drawn on a minimal
+   * base, registered on a V5 body) and never go on the V4 master; only build-agnostic parts exist for it.
+   */
+  const viewHasBodies = (g: Gender, view: RasterView) => !!MASTERS[g].views[view]?.bodies;
+  const v4Part = (g: Gender, key: keyof AvatarConfig, value: string, view: RasterView, build?: string): RasterPart | undefined =>
+    viewHasBodies(g, view) ? byOption.get(`${g}|${view}|${key}|${value}`) : partFor(g, key, value, view, build);
+  const v4Exists = (g: Gender, view: RasterView, key: keyof AvatarConfig, value: string): boolean =>
+    viewHasBodies(g, view) ? byOption.has(`${g}|${view}|${key}|${value}`) : anyBuild.has(`${g}|${view}|${key}|${value}`);
+
   /** Content hash of a published file (any tier or thumbnail URL), when the manifest carries hashes. */
   const rasterFileHash = (url: string): string | undefined => files.get(url);
   /**
@@ -631,7 +641,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   function rasterHas(g: Gender, key: keyof AvatarConfig, value: string, base: AvatarConfig, view: RasterView = "bust"): boolean {
     const keys = KEYS[view];
     if (!keys.includes(key) && key !== "accessories") return false;
-    const exists = anyBuild.has(`${g}|${view}|${key}|${value}`);
+    const exists = v4Exists(g, view, key, value);
     if (key === "accessories") return !ACCESSORY_IDS[view].includes(value) || exists;
     const m = MASTERS[g];
     const shown = (m.depicts[key] as string | undefined) ?? (base[key] as string);
@@ -787,11 +797,11 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
       const val = c[key] as string;
       if (rasterHas(c.gender, key, val, reference, view)) {
         // a garment variant chosen by a compat rule (top tucked into leggings), when its art exists
-        const variant = key === "top" && compat.variants.top ? partFor(c.gender, key, `${val}~${compat.variants.top}`, view, c.build) : undefined;
-        const p = variant ?? partFor(c.gender, key, val, view, c.build);
+        const variant = key === "top" && compat.variants.top ? v4Part(c.gender, key, `${val}~${compat.variants.top}`, view, c.build) : undefined;
+        const p = variant ?? v4Part(c.gender, key, val, view, c.build);
         if (p && hiddenLayers.has(p.layer)) continue;
         // drawn only for other builds (garments-per-build): not illustrated for this body
-        if (!p && anyBuild.has(`${c.gender}|${view}|${key}|${val}`)) missing.push({ key, value: val });
+        if (!p && v4Exists(c.gender, view, key, val)) missing.push({ key, value: val });
         if (p) {
           layers.push(partLayer(p, p.src, p.box));
           if (p.base) {
@@ -805,9 +815,9 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
       if (compat.hiddenAccessories.includes(a)) continue; // occluded: not drawn, and not "missing" either
       if (!rasterHas(c.gender, "accessories", a, reference, view)) missing.push({ key: "accessories", value: a });
       else {
-        const p = partFor(c.gender, "accessories", a, view, c.build);
+        const p = v4Part(c.gender, "accessories", a, view, c.build);
         if (p && !hiddenLayers.has(p.layer)) layers.push(partLayer(p, p.src, p.box));
-        else if (!p && anyBuild.has(`${c.gender}|${view}|accessories|${a}`)) missing.push({ key: "accessories", value: a });
+        else if (!p && v4Exists(c.gender, view, "accessories", a)) missing.push({ key: "accessories", value: a });
       }
     }
     layers.sort((a, b) => rasterLayerZ(a.id) - rasterLayerZ(b.id));

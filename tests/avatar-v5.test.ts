@@ -129,7 +129,11 @@ function stripV5(m: RasterManifest): RasterManifest {
   const out = structuredClone(m);
   for (const g of Object.keys(out.masters)) {
     delete out.masters[g].heads;
-    for (const v of Object.values(out.masters[g].views)) delete v.bodies;
+    for (const [name, v] of Object.entries(out.masters[g].views)) {
+      // per-build parts of a view with V5 bodies belong to those bodies: without V5 they do not exist for the V4 master
+      if (v.bodies) out.parts = out.parts.filter((p) => !(p.gender === g && (p.view ?? "bust") === name && p.build));
+      delete v.bodies;
+    }
   }
   return out;
 }
