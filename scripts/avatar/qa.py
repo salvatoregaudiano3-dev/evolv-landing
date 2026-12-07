@@ -229,7 +229,7 @@ def check_part(p, masters, rep=None, thresholds=None):
     """QA of one parts.json row against the master of its view (masters.json, views.view_of)."""
     thresholds = thresholds or json.load(open(THRESHOLDS))
     v = views.view_of(masters, p["gender"], views.part_view(p))
-    master = rgba(v["base"])
+    master = rgba(v.get("baseFull", v["base"]))  # wide bust: the uncropped base (build_parts.prepare_masters)
     base = rgba(source_of(p["baseOut"])) if p.get("baseOut") else master
     composed = over(base, rgba(source_of(p["out"])))
     m = metrics(p["part"], master, composed, v["anchors"], rep)

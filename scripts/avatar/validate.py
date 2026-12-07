@@ -72,8 +72,16 @@ def validate(manifest, masters, schema, thresholds, reports, root=".", strict_qa
 
     def check_file(u, box, vn, klass, layer=None):
         """Both tiers exist with the right pixel size; within budget."""
-        factor = schema["fullViewFactor"] if vn == "full" else 1
         bclass = B_CLASS(klass, layer)
+        cv = canvas_of(g, vn)
+        # budgets were measured on the legacy bust (schema budgetCanvas): full view × fullViewFactor; on a wide bust the
+        # classes that can span the canvas (bases, wide garments) × its width ratio (asset-schema.ts budgetFactor)
+        if vn == "full":
+            factor = schema["fullViewFactor"]
+        elif cv and bclass in ("base", "baseReveal", "partBody"):
+            factor = max(1, cv[0] / schema.get("budgetCanvas", [1024, 1536])[0])
+        else:
+            factor = 1
         for tier, url, scale in (("full", u, 1.0), ("md", md_url(u), B.MD_SCALE)):
             p = pub(url)
             if not os.path.exists(p):
@@ -112,9 +120,9 @@ def validate(manifest, masters, schema, thresholds, reports, root=".", strict_qa
             if not src:
                 err("id", f"{g} view {vn} not in masters.json")
                 continue
-            if list(v["canvas"]) != list(src["canvas"]) or v["anchors"] != src["anchors"]:
+            if list(v["canvas"]) != list(src["canvas"]) or v["anchors"] != src["anchors"] or v.get("origin") != src.get("origin"):
                 err("anchor", f"{g} {vn} master canvas/anchors differ from masters.json (regenerate the manifest)")
-            check_file(v["src"], [0, 0, *v["canvas"]], vn, "base")
+            check_file(v["src"], v.get("box") or [0, 0, *v["canvas"]], vn, "base")  # wide bust: base cropped to its content
         for k, val in mm["depicts"].items():
             if not val.startswith("#") and val != "none" and not known(g, k, val):
                 err("id", f"{g} master depicts unknown {k}:{val}")

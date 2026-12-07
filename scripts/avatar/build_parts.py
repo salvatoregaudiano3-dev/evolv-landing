@@ -52,6 +52,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 import align as A
+import bust_canvas as BC
 import extract_layer as X
 import masking
 import qa
@@ -62,8 +63,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPORTS = os.path.join(HERE, "reports")
 MANIFEST_TS = "src/avatar-engine/raster-manifest.ts"
 MANIFEST_VERSION = 3
-CANVAS = (1024, 1536)  # bust canvas (the manifest's `tiers`); each view carries its own canvas in masters.json
-MD = (768, 1152)
+# bust canvas (the manifest's `tiers`): read from masters.json at run time (prepare_masters), 1024 x 1536 legacy or
+# 1536 x 1536 wide (bust_canvas.py); each view carries its own canvas in masters.json
+CANVAS = BC.HEAD_SPACE
+MD = BC.md_canvas(CANVAS)
 MD_SCALE = MD[0] / CANVAS[0]  # 0.75
 ALIGN = 4  # crop boxes on multiples of 4 canvas px = 3 md px: the md crop is the same box, exactly
 # Transparent margin kept around the content. The md tier is computed on the full canvas (Lanczos, 3 lobes ×
@@ -469,14 +472,37 @@ def publish_v5(masters, codec, promoted):
     return heads, bodies, rows
 
 
-def masters_manifest(masters, v5_heads, v5_bodies):
+def prepare_masters(masters):
+    """Bust canvas of this run from masters.json, and the uncropped base path of every WIDE view: a wide base is
+    published cropped to its content (smart cropping: its 256 px side margins are mostly transparent), so the
+    full-canvas copy the thumbnails and QA read lives with the other uncropped layers (qa.source_of). Legacy views:
+    nothing changes (their base stays full canvas, byte-identical outputs)."""
+    global CANVAS, MD
+    CANVAS = BC.bust_canvas(masters)
+    MD = BC.md_canvas(CANVAS)
+    for g in views.GENDERS:
+        for v in masters[g]["views"].values():
+            if BC.is_wide(v):
+                v["baseFull"] = qa.source_of(v["base"])
+    return masters
+
+
+def base_full(v):
+    """Full-canvas base image of a view (the published file for legacy views, the uncropped source for wide ones)."""
+    return v.get("baseFull", v["base"])
+
+
+def masters_manifest(masters, v5_heads, v5_bodies, base_boxes=None):
     """The manifest's `masters`: views of each gender and, only when V5 data exists, heads and per-view bodies
     (AVATAR_V5_CONTRACT §1): without V5 data the manifest stays byte-identical."""
     mast = {
         g: {
             "depicts": masters[g]["depicts"],
             # "v5": a view registered from a V5 base (no V4 master): the engine opens it only with allowed bodies
-            "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"], **({"v5": True} if v.get("v5") else {})}
+            # "origin" / "box": wide bust only (head-space origin, crop box of the published base)
+            "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"], **({"v5": True} if v.get("v5") else {}),
+                           **({"origin": list(v["origin"])} if v.get("origin") else {}),
+                           **({"box": base_boxes[(g, vn)]} if base_boxes and (g, vn) in base_boxes else {})}
                       for vn, v in masters[g]["views"].items()},
         }
         for g in views.GENDERS
@@ -503,7 +529,7 @@ def main(argv=None):
     ap.add_argument("--split-manifest", action="store_true", help=f"per-gender manifest JSON even below {SPLIT_PARTS} parts")
     a = ap.parse_args(argv)
     reports = os.path.join(a.config, "reports")
-    masters = views.load(a.config)
+    masters = prepare_masters(views.load(a.config))
     parts = json.load(open(os.path.join(a.config, "parts.json")))
     thresholds_file = os.path.join(a.config, "qa_thresholds.json")
     wanted = set(a.variants.split(",")) if a.variants else None
@@ -516,18 +542,18 @@ def main(argv=None):
     if not a.only and not a.post and wanted is None and any(os.path.isdir(os.path.join(d, g)) for d in (V5.SRC_DIR, V5.LAB_DIR) for g in views.GENDERS):
         res = V5.process(".", a.config)
         print(f"V5 process: {len(res['written'])} file(s) written, {len(res['pending'])} pending")
-        masters = views.load(a.config)
+        masters = prepare_masters(views.load(a.config))
         parts = json.load(open(os.path.join(a.config, "parts.json")))
     # 1-2. bases and extraction
     for g in views.GENDERS:  # a view registered from a V5 base (v5.process) has no other step that writes its base
         for vn, v in masters[g]["views"].items():
             if v.get("v5") and (a.post or a.only or wanted is not None):
-                export_base(v["master"], v["base"])
+                export_base(v["master"], base_full(v))
     if not a.only and not a.post and wanted is None:
         for g in views.GENDERS:
             for vn, v in masters[g]["views"].items():
-                export_base(v["master"], v["base"])
-                print(f"base {g} {vn} → {v['base']}")
+                export_base(v["master"], base_full(v))
+                print(f"base {g} {vn} → {base_full(v)}")
     for p in parts:
         if a.post or p.get("v5") or (a.only and a.only not in p["variant"]) or (wanted is not None and p["variant"] not in wanted):
             continue  # V5 rows are extracted by v5.process (step 0)
@@ -550,9 +576,14 @@ def main(argv=None):
         print("extracted", json.dumps(rep))
 
     # 3. crops + tiers
+    base_boxes = {}
     for g in views.GENDERS:
-        for v in masters[g]["views"].values():
-            write_md(v["base"])
+        for vn, v in masters[g]["views"].items():
+            if BC.is_wide(v):  # smart cropping of the wide base: transparent side margins trimmed on the 4 px grid
+                base_boxes[(g, vn)], _ = export_cropped(base_full(v), v["base"], "lossy")
+                print(f"crop base {g} {vn} box {base_boxes[(g, vn)]} (canvas {v['canvas']})")
+            else:
+                write_md(v["base"])
     boxes = {}
     for p in parts:
         for out in [p["out"]] + ([p["baseOut"]] if p.get("baseOut") else []):
@@ -570,7 +601,7 @@ def main(argv=None):
     for g in views.GENDERS:
         v = views.view_of(masters, g)
         anc = v["anchors"]
-        base = Image.open(v["base"]).convert("RGBA")
+        base = Image.open(base_full(v)).convert("RGBA")
         depicts = masters[g]["depicts"]
         for key in THUMB_KEYS:  # the master's own look for each slot
             if depicts[key] == "none":
@@ -589,7 +620,7 @@ def main(argv=None):
         if v5row and (f"{p['key']}:{p['value']}" in thumbs[g] or p.get("build") not in (None, V5.DEFAULT_BUILD)):
             pass  # V5 rows never replace a thumbnail; the default build illustrates an option that has none
         elif not overlay and (vn == "bust" or (g, p["key"], p["value"]) not in bust_options):
-            b = Image.open(qa.source_of(p["baseOut"]) if p.get("baseOut") else v["base"]).convert("RGBA")
+            b = Image.open(qa.source_of(p["baseOut"]) if p.get("baseOut") else base_full(v)).convert("RGBA")
             composed = Image.alpha_composite(b, Image.open(qa.source_of(p["out"])).convert("RGBA"))
             out = thumb_path(g, p["key"], p["value"])
             thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, THUMB_OF_KIND.get(p["part"], p["key"]), anc, out)}
@@ -632,7 +663,7 @@ def main(argv=None):
         })
 
     # 6. manifest
-    mast = masters_manifest(masters, v5_heads, v5_bodies)
+    mast = masters_manifest(masters, v5_heads, v5_bodies, base_boxes)
     manifest = {"version": MANIFEST_VERSION, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "masters": mast, "parts": entries, "blinks": blinks, "thumbs": thumbs}
     if derived:
         manifest["derived"] = derived

@@ -64,6 +64,9 @@ def validate(masters):
             w, h = v["canvas"]
             if w % 4 or h % 4:
                 errs.append(f"{g}.{name}: canvas {w}x{h} must be a multiple of 4 (md tier = x 0.75, exact)")
+            o = v.get("origin")  # wide bust (bust_canvas.py): where the 1024 x 1536 head space sits on the canvas
+            if o is not None and (len(o) != 2 or o[0] % 4 or o[1] % 4 or o[0] < 0 or o[1] < 0 or o[0] + 1024 > w or o[1] + 1536 > h):
+                errs.append(f"{g}.{name}: origin {o} must be on the 4 px grid with the 1024x1536 head space inside the {w}x{h} canvas")
             a = v["anchors"]
             miss = [k for k in REQUIRED[name] if k not in a]
             if miss:

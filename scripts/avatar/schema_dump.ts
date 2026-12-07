@@ -25,6 +25,7 @@ console.log(
     slots: S.ASSET_SLOTS,
     budgets: S.FILE_BUDGETS,
     fullViewFactor: S.FULL_VIEW_FACTOR,
+    budgetCanvas: S.BUDGET_CANVAS,
     catalogue: S.catalogueOptionIds(),
     planned: S.PLANNED_IDS,
     rules: COMPAT_RULES,

@@ -59,6 +59,7 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import align as A  # noqa: E402
+import bust_canvas as BC  # noqa: E402
 import masking  # noqa: E402
 import v5 as V5  # noqa: E402
 import views  # noqa: E402
@@ -69,8 +70,18 @@ NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[
 # What unblocks each kind: masking.STATUS and AVATAR_PIPELINE.md §5.
 MASTER = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_master(?:_(?P<tone>[a-z]+))?\.(?P<ext>png|webp)$")
 STAGED_SLOTS = {"hairback": "hair-back", "expression": "expression"}
-# Canvas of a view before its master exists (bust: the approved masters; full: AVATAR_AI_ASSET_LIST §19).
-VIEW_CANVAS = {"bust": (1024, 1536), "full": (1024, 2048)}
+# Canvas of a view before its master exists: the targets new art is generated on (bust 1536 x 1536 since Dec 2026,
+# bust_canvas.py; full: AVATAR_AI_ASSET_LIST §19). Once a master exists its masters.json canvas wins (view_canvas).
+VIEW_CANVAS = {"bust": BC.WIDE, "full": (1024, 2048)}
+
+
+def view_canvas(masters, view):
+    """Canvas files of a view are imported on: the master's (masters.json), else the target VIEW_CANVAS."""
+    if masters is not None:
+        for g in views.GENDERS:
+            if views.has_view(masters, g, view):
+                return tuple(views.view_of(masters, g, view)["canvas"])
+    return VIEW_CANVAS[view]
 KIND_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "eyesclosed": "eyes-closed", "face": "head", "acc": "acc", "bottom": "bottom", "shoes": "shoes"}
 # config key of a slot (catalogue check, parts.json "key"); eyes-closed is an overlay, not a catalogue option
 KEY_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "face": "face", "acc": "accessories", "bottom": "bottom", "shoes": "shoes", "body": "build"}
@@ -131,7 +142,7 @@ def stage_kind(f, masters, ids=None):
     m = MASTER.match(f)
     if m and m["g"] in views.GENDERS and m["view"] in VIEW_CANVAS:
         if m["tone"]:
-            return ("master-tone", f"skin-tone base ({m['tone']}): {masking.STATUS['master-tone']['blocked']}", VIEW_CANVAS[m["view"]], False)
+            return ("master-tone", f"skin-tone base ({m['tone']}): {masking.STATUS['master-tone']['blocked']}", view_canvas(masters, m["view"]), False)
         if views.has_view(masters, m["g"], m["view"]):
             return None  # replacing an existing master is a manual, reviewed decision: fall through to a rejection
         return ("master-view", f"{m['view']} master: {masking.STATUS['master-view']['blocked']} (AVATAR_AI_ASSET_LIST §19)", VIEW_CANVAS[m["view"]], False)
@@ -139,7 +150,7 @@ def stage_kind(f, masters, ids=None):
     if not m or m["g"] not in views.GENDERS or m["view"] not in VIEW_CANVAS:
         return None
     g, view, slot, value = m["g"], m["view"], m["slot"], m["value"]
-    canvas = VIEW_CANVAS[view]
+    canvas = view_canvas(masters, view)
     if slot in FULL_ONLY and view == "bust":
         return None  # not visible in the bust view: rejected by the normal path
     base_value = value.split("~")[0]
@@ -298,6 +309,10 @@ def inspect(path, canvas, need_alpha=True):
             rgba, warn = fit
             if warn:
                 warnings.append(warn)
+    if rgba is None and (cw, ch) == BC.WIDE and (w, h) == BC.HEAD_SPACE:
+        # legacy 1024 x 1536 delivery on the wide bust: the same head pixels, placed in the head space (+256 px)
+        rgba = BC.pad_to_canvas(im, (cw, ch), BC.WIDE_ORIGIN)
+        warnings.append(f"legacy {w}x{h} placed on the {cw}x{ch} bust at x+{BC.WIDE_ORIGIN[0]} (transparent sides: regenerate below the jaw for wide builds)")
     if rgba is None:
         if (w, h) != (cw, ch):
             if abs(w / h - cw / ch) > 0.005:
@@ -391,7 +406,7 @@ def plan(inbox, masters, parts, ids, variants_dir, aligner=None):
         if v is not None and v.get("kind") == "hair" and not v5_reference_available(v["g"], names.values()):
             v = None  # no V5 head reference yet: the V4 hair path (extraction vs the master)
         if v is not None:
-            plan_v5(it, inbox, src, v, ids)
+            plan_v5(it, inbox, src, v, ids, masters)
             continue
         st = stage_kind(f, masters, ids)
         if st:
@@ -525,7 +540,7 @@ def v5_reference_available(g, batch_names):
         any(os.path.splitext(n)[0] == ref for n in batch_names)
 
 
-def plan_v5(it, inbox, src, v, ids):
+def plan_v5(it, inbox, src, v, ids, masters=None):
     """A V5 lot file (v5.parse_name): checked, then stored losslessly under art/avatar/v5/{g}/ (lab-only inputs:
     art/avatar/lab/{g}/); v5.process() builds heads, bodies and parts from there."""
     if "error" in v:
@@ -544,7 +559,7 @@ def plan_v5(it, inbox, src, v, ids):
             v = {**v, "lab": True}
             it["warnings"].append(f"hair:{v['value']} is declared but not saveable yet: lab-only layer (art/avatar/lab/)")
     try:
-        rgba, warns = inspect(os.path.join(inbox, src), VIEW_CANVAS[v["view"]])
+        rgba, warns = inspect(os.path.join(inbox, src), view_canvas(masters, v["view"]))
     except ValueError as e:
         it["reasons"].append(str(e))
         return
