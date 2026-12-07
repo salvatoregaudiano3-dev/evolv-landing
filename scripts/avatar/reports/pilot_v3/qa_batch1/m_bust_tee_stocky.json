@@ -1,0 +1,29 @@
+{
+ "fails": [
+  "seamDE 11.3"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 11.45,
+  "blotchPct": 0.55,
+  "blotchWorstDE": 23.2,
+  "chromaNoise": 1.5,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.037,
+  "guideSilhouetteIoU": 0.9304,
+  "offHuePct": 1.57,
+  "seamDE": 11.3,
+  "seamLine": 3.3,
+  "skinDE": 3.25,
+  "widths": {
+   "chest": 1023,
+   "lower": 1024,
+   "neck": 516,
+   "shoulder": 1024
+  }
+ },
+ "name": "m_bust_tee_stocky",
+ "reviews": [
+  "seamLine 3.3"
+ ],
+ "status": "fail"
+}

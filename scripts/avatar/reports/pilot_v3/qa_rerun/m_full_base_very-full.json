@@ -1,0 +1,28 @@
+{
+ "fails": [
+  "seamLine 12.2"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 3.78,
+  "blotchWorstDE": 26.6,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.001,
+  "guideSilhouetteIoU": 0.8811,
+  "offHuePct": 0.14,
+  "seamDE": 0.0,
+  "seamLine": 12.2,
+  "skinDE": 3.99,
+  "widths": {
+   "hip": 580,
+   "shoulder": 530,
+   "waist": 641
+  }
+ },
+ "name": "m_full_base_very-full",
+ "reviews": [
+  "blotchPct 3.78"
+ ],
+ "status": "fail"
+}

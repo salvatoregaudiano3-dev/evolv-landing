@@ -341,6 +341,66 @@ def skin_family(lab, ref_lab):
     return (h > 15) & (h < 95) & (C > 8) & (lab[..., 0] > ref_lab[0] - 22)
 
 
+def _ridge(L, band, off=9):
+    """Thin-line strength on `band` pixels: how much brighter (or darker) than BOTH the pixels `off` above and below."""
+    up = np.roll(L, off, 0)
+    dn = np.roll(L, -off, 0)
+    pale = np.minimum(L - up, L - dn)
+    dark = np.minimum(up - L, dn - L)
+    return np.where(band, np.maximum(pale, dark), 0.0)
+
+
+def seam_line(lab, src_lab, ed, al, ref_lab=None, seg=32, band_px=10):
+    """Thin pale/dark line along the top edge of the edit (V3 batch 1: a pale stripe under the jaw that seamDE, a
+    jump between two strips, did not see). Ridge of L (L*) in a band of `band_px` around the edge, light-smoothed
+    along x, worst 32-px segment, minus the same measure on the master (a natural crease is not a seam)."""
+    H, W = ed.shape
+    top = ed & ~np.roll(ed, 1, 0)
+    band = np.zeros_like(ed)
+    for d in range(-band_px // 2, band_px // 2 + 1):
+        band |= np.roll(top, d, 0)
+    band &= (al > 250) & np.roll(al > 250, 9, 0) & np.roll(al > 250, -9, 0)
+    yy = np.mgrid[0:H, 0:W][0]
+    band &= (yy > 20) & (yy < H - 20)
+    if ref_lab is not None:  # skin on both sides (a beard, a collar or hair against skin is an edge, not a seam)
+        sk = skin_family(lab, ref_lab)
+        band &= sk & np.roll(sk, 9, 0) & np.roll(sk, -9, 0)
+    Lg = blur(lab[..., 0], 1.5)
+    Ls = blur(src_lab[..., 0], 1.5)
+    rg, rs = _ridge(Lg, band), _ridge(Ls, band)
+    worst = 0.0
+    for x0 in range(0, W - seg + 1, seg // 2):
+        b = band[:, x0:x0 + seg]
+        if b.sum() < seg * 2:
+            continue
+        # per column, the strongest line pixel in the band; segment score = median over columns
+        cg = rg[:, x0:x0 + seg].max(0)
+        cs = rs[:, x0:x0 + seg].max(0)
+        ok = b.any(0)
+        if ok.sum() < seg // 2:
+            continue
+        worst = max(worst, float(np.median(cg[ok]) - np.median(cs[ok])))
+    return round(worst, 1)
+
+
+def _blotch(lab, fam, ref_lab, block):
+    worst, bad, tot = 0.0, 0, 0
+    H, W = fam.shape
+    for y in range(0, H - block + 1, block):
+        for x in range(0, W - block + 1, block):
+            s = fam[y:y + block, x:x + block]
+            if s.mean() < 0.6:
+                continue
+            tot += 1
+            med = np.median(lab[y:y + block, x:x + block][s], 0)
+            # chroma distance, plus lightness only beyond ±15 L* (the neck is naturally in shadow under the jaw: the
+            # V3 batch-1 formula flagged 33 % of the male master's own neck)
+            de = float(np.hypot(med[1] - ref_lab[1], med[2] - ref_lab[2]) + 0.5 * max(0.0, abs(med[0] - ref_lab[0]) - 15))
+            worst = max(worst, de)
+            bad += de > 12
+    return 100.0 * bad / max(tot, 1), worst
+
+
 def artifacts(img, src_grey, edited, ref_lab, block=24):
     """Local checks on the edited area of an RGBA float image (all measured against the master itself).
 
@@ -362,19 +422,14 @@ def artifacts(img, src_grey, edited, ref_lab, block=24):
     ed = (edited > 0.5) & (al > 250)
     fam = skin_family(lab, ref_lab) & ed
     m = {}
-    worst, bad, tot = 0.0, 0, 0
-    for y in range(0, H - block + 1, block):
-        for x in range(0, W - block + 1, block):
-            s = fam[y:y + block, x:x + block]
-            if s.mean() < 0.6:
-                continue
-            tot += 1
-            med = np.median(lab[y:y + block, x:x + block][s], 0)
-            de = float(np.sqrt(0.25 * (med[0] - ref_lab[0]) ** 2 + (med[1] - ref_lab[1]) ** 2 + (med[2] - ref_lab[2]) ** 2))
-            worst = max(worst, de)
-            bad += de > 12
-    m["blotchPct"] = round(100.0 * bad / max(tot, 1), 2)
+    pct, worst = _blotch(lab, fam, ref_lab, block)
+    # the same count on the master's own pixels (the male neck is darker and stubbled: 12 % of its own skin blocks
+    # read as "blotches"); the check reports the excess over the master
+    fam0 = skin_family(src_lab, ref_lab) & ed
+    pct0, _ = _blotch(src_lab, fam0, ref_lab, block)
+    m["blotchPct"] = round(max(0.0, pct - pct0), 2)
     m["blotchWorstDE"] = round(worst, 1)
+    m["_blotchMasterPct"] = round(pct0, 2)
     h = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
     hr = float(np.degrees(np.arctan2(ref_lab[2], ref_lab[1])))
     C = np.hypot(lab[..., 1], lab[..., 2])
@@ -409,6 +464,7 @@ def artifacts(img, src_grey, edited, ref_lab, block=24):
         de0 = float(np.linalg.norm(np.median(sa.reshape(-1, 3), 0) - np.median(sb.reshape(-1, 3), 0)))
         seam = max(seam, de - de0)
     m["seamDE"] = round(seam, 1)
+    m["seamLine"] = seam_line(lab, src_lab, ed, al, ref_lab)
     grey = (np.abs(rgb - LG.GREY).max(-1) < 4) & ed
     m["greyResiduePct"] = round(float(100.0 * grey.sum() / max(ed.sum(), 1)), 3)
     return m
@@ -419,6 +475,7 @@ ARTIFACT_THRESHOLDS = {  # review / fail; calibrated on injected defects (AVATAR
     "offHuePct": (3.0, 8.0),
     "chromaNoise": (1.8, 2.6),
     "seamDE": (5.0, 9.0),
+    "seamLine": (3.0, 5.5),
     "greyResiduePct": (0.2, 1.0),
 }
 
@@ -451,8 +508,10 @@ def inject_defects(img, edited, kind, seed=0):
         w = np.exp(-(((yy - cy) / 30.0) ** 2 + ((xx - cx) / 45.0) ** 2))[..., None] * ed[..., None]
         out[..., :3] = out[..., :3] * (1 - 0.55 * w) + np.array([190, 180, 70], np.float32) * 0.55 * w
     elif kind == "seam":
-        top = ys.min()
-        band = (np.arange(H)[:, None] >= top) & (np.arange(H)[:, None] < top + 70) & ed
+        # a colour step along the real (per-column) top of the edit, 40 px deep
+        col_top = np.where(ed.any(0), ed.argmax(0), H)
+        rows = np.arange(H)[:, None]
+        band = (rows >= col_top[None, :]) & (rows < col_top[None, :] + 40) & ed
         out[..., :3] = np.where(band[..., None], out[..., :3] * np.array([1.12, 0.97, 0.85], np.float32), out[..., :3])
     elif kind == "grey":
         i = rng.integers(len(ys))

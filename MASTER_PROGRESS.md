@@ -131,6 +131,20 @@ Testo della landing corretto: elenca solo le opzioni funzionanti e non promette 
 - **MPFB2:** prova reale riuscita (Blender senza schermo, 10 corpi, mappe di profondità, normali e sagoma, circa 8 s per corpo). Il plus-size morbido è credibile. Collo e spalle vanno allineati alla master maschile. ControlNet non ancora provata.
 - **Licenze:** i termini di Kaggle gratuito risultano limitare l'uso a scopi personali e non commerciali [Probabile, da verificare sul sito]. I pesi BiRefNet sono in zona grigia (dataset DIS5K). Tutto il resto è compatibile con l'uso commerciale.
 
+## 2026-12-07 — Pilota V3: geometria MPFB2 + SDXL sulle master (validazione)
+
+Documento: `AVATAR_PILOT_V3.md`. Fogli: `scripts/avatar/reports/pilot_v3/`. Codice: `scripts/avatar/pilot_v3.py`, `hybrid.py`, `mpfb/calibrate.py`, `mpfb/export_guides.py`; guide in `art/avatar/guides/`.
+
+- **Nessuna immagine pronta per la produzione.** Controlli automatici: 0 superate, 2 da rivedere, 22 bocciate su 24, soprattutto per la cucitura testa-collo.
+- **Corporature:** 16 corpi MPFB2 tarati sul catalogo V5 (75 % delle misure entro ±2 %). A figura intera si distinguono; **nel busto no**, perché la tela 1024 px taglia spalle e petto di tutte. Serve una tua decisione sul contratto del busto.
+- **ControlNet** depth SDXL (due modelli) provata in A/B: peggiora il risultato, spenta. La geometria MPFB2 entra con una "partenza a colori".
+- **Identità:** viso identico alla master in tutte le 24 prove.
+- **Figure intere:** sfondo e alfa risolti nel secondo giro; restano dettagli di abbigliamento e collo.
+- **Controlli artefatti:** ricalibrati (`blotchPct` relativo alla master, nuovo `seamLine`), provati con difetti iniettati.
+- **Alfa:** chiave grigia nostra al posto di BiRefNet; MediaPipe (Apache-2.0) come riserva.
+- **Kaggle e Colab: non approvati** (fonti ufficiali irraggiungibili da qui).
+- **Composizione modulare:** con il trasferimento dei capi tra corporature, il catalogo passerebbe da ≈ 625 a ≈ 470 [ipotesi, non provato su figura intera].
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

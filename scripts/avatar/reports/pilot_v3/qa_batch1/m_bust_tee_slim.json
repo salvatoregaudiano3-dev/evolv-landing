@@ -1,0 +1,30 @@
+{
+ "fails": [
+  "seamDE 10.8"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 9.93,
+  "blotchPct": 2.74,
+  "blotchWorstDE": 29.3,
+  "chromaNoise": 1.55,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.002,
+  "guideSilhouetteIoU": 0.9321,
+  "offHuePct": 3.04,
+  "seamDE": 10.8,
+  "seamLine": 2.6,
+  "skinDE": 2.09,
+  "widths": {
+   "chest": 1024,
+   "lower": 1024,
+   "neck": 417,
+   "shoulder": 1013
+  }
+ },
+ "name": "m_bust_tee_slim",
+ "reviews": [
+  "blotchPct 2.74",
+  "offHuePct 3.04"
+ ],
+ "status": "fail"
+}

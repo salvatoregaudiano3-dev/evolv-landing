@@ -1,0 +1,30 @@
+{
+ "fails": [
+  "seamLine 6.0"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 1.49,
+  "blotchWorstDE": 13.9,
+  "chromaNoise": 0.99,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9802,
+  "offHuePct": 0.65,
+  "seamDE": 5.2,
+  "seamLine": 6.0,
+  "skinDE": 3.4,
+  "widths": {
+   "chest": 1024,
+   "lower": 1024,
+   "neck": 841,
+   "shoulder": 1024
+  }
+ },
+ "name": "f_bust_tee_very-full",
+ "reviews": [
+  "blotchPct 1.49",
+  "seamDE 5.2"
+ ],
+ "status": "fail"
+}

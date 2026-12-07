@@ -1,0 +1,27 @@
+{
+ "fails": [
+  "seamDE 10.4"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 15.06,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 23.9,
+  "chromaNoise": 1.46,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.001,
+  "guideSilhouetteIoU": 0.8971,
+  "offHuePct": 0.64,
+  "seamDE": 10.4,
+  "seamLine": 2.8,
+  "skinDE": 2.0,
+  "widths": {
+   "chest": 1024,
+   "lower": 959,
+   "neck": 604,
+   "shoulder": 1024
+  }
+ },
+ "name": "m_bust_tee_muscular",
+ "reviews": [],
+ "status": "fail"
+}

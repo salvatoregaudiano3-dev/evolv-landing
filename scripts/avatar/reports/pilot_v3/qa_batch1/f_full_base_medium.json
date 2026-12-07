@@ -1,0 +1,27 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 10.4,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.001,
+  "guideSilhouetteIoU": 0.369,
+  "offHuePct": 6.07,
+  "seamDE": 3.1,
+  "seamLine": 3.6,
+  "skinDE": 4.06,
+  "widths": {
+   "hip": 749,
+   "shoulder": 877,
+   "waist": 818
+  }
+ },
+ "name": "f_full_base_medium",
+ "reviews": [
+  "offHuePct 6.07",
+  "seamLine 3.6"
+ ],
+ "status": "review"
+}

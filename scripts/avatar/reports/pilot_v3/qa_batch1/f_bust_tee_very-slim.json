@@ -1,0 +1,27 @@
+{
+ "fails": [
+  "seamLine 7.3"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.62,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 9.3,
+  "chromaNoise": 0.98,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9419,
+  "offHuePct": 0.24,
+  "seamDE": 4.2,
+  "seamLine": 7.3,
+  "skinDE": 0.82,
+  "widths": {
+   "chest": 1024,
+   "lower": 1024,
+   "neck": 371,
+   "shoulder": 1007
+  }
+ },
+ "name": "f_bust_tee_very-slim",
+ "reviews": [],
+ "status": "fail"
+}

@@ -1,0 +1,27 @@
+{
+ "fails": [
+  "seamLine 6.0"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.56,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 10.2,
+  "chromaNoise": 0.93,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9797,
+  "offHuePct": 0.39,
+  "seamDE": 3.8,
+  "seamLine": 6.0,
+  "skinDE": 1.93,
+  "widths": {
+   "chest": 1024,
+   "lower": 1024,
+   "neck": 506,
+   "shoulder": 1024
+  }
+ },
+ "name": "f_bust_tee_medium",
+ "reviews": [],
+ "status": "fail"
+}

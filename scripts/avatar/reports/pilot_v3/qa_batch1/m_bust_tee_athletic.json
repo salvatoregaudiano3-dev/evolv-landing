@@ -1,0 +1,27 @@
+{
+ "fails": [
+  "seamDE 10.0"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 12.82,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 27.2,
+  "chromaNoise": 1.48,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.046,
+  "guideSilhouetteIoU": 0.9251,
+  "offHuePct": 1.49,
+  "seamDE": 10.0,
+  "seamLine": 2.8,
+  "skinDE": 2.51,
+  "widths": {
+   "chest": 1023,
+   "lower": 1024,
+   "neck": 464,
+   "shoulder": 1017
+  }
+ },
+ "name": "m_bust_tee_athletic",
+ "reviews": [],
+ "status": "fail"
+}

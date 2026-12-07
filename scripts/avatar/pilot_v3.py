@@ -24,7 +24,8 @@ import hybrid as HY  # noqa: E402
 import localgen as LG  # noqa: E402
 import pilot as P  # noqa: E402
 
-VERSION = 4
+VERSION = 5
+FINISH_VERSION = 2  # finish-only changes (alpha clip to the guide) re-run the finish, not the generation
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILDS = {"m": ["very-slim", "slim", "medium", "athletic", "muscular", "stocky", "full", "very-full"],
           "f": ["very-slim", "slim", "medium", "athletic", "muscular", "curvy", "full", "very-full"]}
@@ -68,6 +69,31 @@ def guide_paths(gd, g, b, view):
     return stem + f"_{view}_depth.png", stem + f"_{view}_mask.png", stem + ".json"
 
 
+def jaw_mask(a, an, depth, margin=48):
+    """V3 mask: below the jawline itself (not a wide face ellipse: the master's under-chin shadow left between the
+    ellipse and the jaw made a visible stripe, measured seamDE 10–12), limited to the body silhouette + `margin` px
+    (the backdrop stays exact grey: no invented backdrop, the grey-key alpha works).
+    Protected: the face ellipse above the mouth, and below it an ellipse hugging the jaw (85 % width, ends at the
+    chin); the identity core is far inside it."""
+    H, W = a.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W]
+    cx, cy, rx, ry = LG.face_ellipse(an)
+    mouth_y, chin_y = an["mouth"][1], an["chin"][1]
+    upper = (((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 < 1) & (yy <= mouth_y)
+    jy0 = mouth_y
+    jry = chin_y - jy0 + 2
+    jrx = 0.85 * rx
+    lower = (((xx - cx) / jrx) ** 2 + ((yy - jy0) / jry) ** 2 < 1) & (yy > mouth_y)
+    protect = upper | lower | ((yy < mouth_y) & (a[..., 3] > 127))  # hair and ears above the mouth line stay
+    body = (depth > 0.04) | (a[..., 3] > 127)
+    body = np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(2 * (margin // 2) + 1))
+                      .filter(ImageFilter.MaxFilter(2 * (margin // 2) + 1))) > 0
+    side = np.abs(xx - cx) > jrx
+    m = (yy > mouth_y) & ~protect & body & ~(side & (yy < chin_y - 10))
+    # the protected area grows by the inpaint growth (12) + feather: keep the core box clear by construction
+    return m
+
+
 def bust_setup(job, src, an, gd):
     """Warp the master by the MPFB build/medium width ratio, re-map the build's depth onto the warped silhouette."""
     g, b = job["g"], job["build"]
@@ -81,7 +107,7 @@ def bust_setup(job, src, an, gd):
     depth = HY.load_depth(dp)
     # re-map from inside the jaw (outside the mask) with a long fade: no step in the guide where the mask begins
     aligned, iou = HY.align_guide(depth, gmask, a[..., 3], y_from=int(head_y - 80), y_blend=120)
-    mask = LG.build_mask({"below": head_y + 40, "jaw": True}, a, an)
+    mask = jaw_mask(a, an, aligned)
     bust_setup.garment = garment_layout_bust(a, an)
     return a, aligned, mask, {"profile": prof, "guideIoU": iou}
 
@@ -134,6 +160,10 @@ def full_setup(job, src, an, gd):
     # keep the hair outline: grow the protected head area by the inpaint growth so the mask stops at the hair edge
     keep = np.asarray(Image.fromarray(((~mask) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(25))) > 0
     mask = mask & ~(keep & (yy < cut_f - 40))
+    body = (aligned > 0.04) | (a[..., 3] > 127)
+    body = np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(25))
+                      .filter(ImageFilter.MaxFilter(25))) > 0
+    mask = mask & body  # the backdrop stays exact grey (V3 batch 1: the model invented a backdrop shape)
     full_setup.garment = garment_layout_full(aligned > 0.04, A)
     return a, aligned, mask, {"scale": round(s, 4), "offset": [round(float(t[0]), 1), round(float(t[1]), 1)],
                                "anchors": {k: [round(v[0], 1), round(v[1], 1)] for k, v in an_f.items()}, "guideIoU": iou}
@@ -318,7 +348,7 @@ class PilotV3:
         HY.release()
         for job in self.jobs:
             key = job["name"] + ":fin"
-            if self.state["done"].get(key) == VERSION or not os.path.exists(os.path.join(self.work, "gen", job["name"] + ".png")):
+            if self.state["done"].get(key) == FINISH_VERSION or not os.path.exists(os.path.join(self.work, "gen", job["name"] + ".png")):
                 continue
             base = os.path.join(self.work, "gen", job["name"])
             res = np.asarray(Image.open(base + ".png").convert("RGB")).astype(np.float32)
@@ -345,6 +375,13 @@ class PilotV3:
             # 3. alpha: own grey key where edited (BiRefNet only for comparison), the source alpha where not
             keep = soft <= 0
             alpha = HY.key_alpha(res2, keep=keep, keep_alpha=a[..., 3])
+            # the figure cannot be far outside the calibrated body (aligned MPFB guide) or the master: backdrop
+            # shapes the model paints in the mask margin (V3 rerun: pale patches beside the shoulders) are cut,
+            # with a 10-px ramp starting 14 px outside
+            from scipy.ndimage import distance_transform_edt
+            gm = np.asarray(Image.open(base + "_guide.png").convert("L")) > 10
+            dout = distance_transform_edt(~(gm | (a[..., 3] > 127)))
+            alpha = np.where(keep, alpha, alpha * np.clip((24 - dout) / 10, 0, 1))
             if job["view"] == "bust":  # the canvas bottom cuts through the body: it is not an edge of the figure
                 alpha[-4:] = alpha[-5]
             cmp = {}
@@ -360,7 +397,7 @@ class PilotV3:
             rgba[keep] = a.astype(np.uint8)[keep]  # never-masked pixels: the source, bit for bit
             P.atomic_save(Image.fromarray(rgba, "RGBA"), os.path.join(self.work, "rgba", job["name"] + ".png"))
             self.state["params"][job["name"]].update({"seamOffsetMean": round(seam_off, 2), **cmp})
-            self.state["done"][key] = VERSION
+            self.state["done"][key] = FINISH_VERSION
             self.save()
             self.log(f"finished {job['name']} {cmp}")
 
@@ -438,7 +475,7 @@ class PilotV3:
                 rows_n = (len(tiles) + cols - 1) // cols
                 tw, th = tiles[0].size
                 sheet = Image.new("RGB", (tw * cols, th * rows_n + 30), (255, 255, 255))
-                ImageDraw.Draw(sheet).text((8, 8), f"EVOLV pilota V3 — {g.upper()} — {title} (SDXL {self.steps} passi + ControlNet depth + guida MPFB2)", fill=(0, 0, 0))
+                ImageDraw.Draw(sheet).text((8, 8), f"EVOLV pilota V3 — {g.upper()} — {title} (SDXL {self.steps} passi, partenza a colori dalla guida MPFB2{' + ControlNet ' + self.controlnet if self.controlnet else ', senza ControlNet'})", fill=(0, 0, 0))
                 for i, t in enumerate(tiles):
                     sheet.paste(t, ((i % cols) * tw, 30 + (i // cols) * th))
                 sheet.save(os.path.join(self.work, "sheets", f"{g}_{kind}.jpg"), quality=90)

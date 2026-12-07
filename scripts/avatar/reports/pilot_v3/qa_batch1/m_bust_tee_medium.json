@@ -1,0 +1,29 @@
+{
+ "fails": [
+  "seamDE 10.6"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 11.46,
+  "blotchPct": 1.55,
+  "blotchWorstDE": 27.1,
+  "chromaNoise": 1.4,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.936,
+  "offHuePct": 3.0,
+  "seamDE": 10.6,
+  "seamLine": 2.5,
+  "skinDE": 2.22,
+  "widths": {
+   "chest": 1024,
+   "lower": 1024,
+   "neck": 424,
+   "shoulder": 1015
+  }
+ },
+ "name": "m_bust_tee_medium",
+ "reviews": [
+  "blotchPct 1.55"
+ ],
+ "status": "fail"
+}

@@ -1,0 +1,30 @@
+{
+ "fails": [
+  "blotchPct 7.1"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 11.89,
+  "blotchPct": 7.1,
+  "blotchWorstDE": 26.1,
+  "chromaNoise": 1.47,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.035,
+  "guideSilhouetteIoU": 0.9542,
+  "offHuePct": 3.36,
+  "seamDE": 7.8,
+  "seamLine": 1.4,
+  "skinDE": 2.1,
+  "widths": {
+   "chest": 1023,
+   "lower": 1023,
+   "neck": 564,
+   "shoulder": 1023
+  }
+ },
+ "name": "m_bust_tee_very-full",
+ "reviews": [
+  "offHuePct 3.36",
+  "seamDE 7.8"
+ ],
+ "status": "fail"
+}

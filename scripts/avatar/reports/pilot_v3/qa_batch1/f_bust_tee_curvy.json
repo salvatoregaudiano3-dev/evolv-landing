@@ -1,0 +1,29 @@
+{
+ "fails": [
+  "seamLine 5.7"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 1.14,
+  "blotchWorstDE": 17.8,
+  "chromaNoise": 1.03,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9839,
+  "offHuePct": 1.09,
+  "seamDE": 3.7,
+  "seamLine": 5.7,
+  "skinDE": 2.68,
+  "widths": {
+   "chest": 1024,
+   "lower": 1024,
+   "neck": 507,
+   "shoulder": 1024
+  }
+ },
+ "name": "f_bust_tee_curvy",
+ "reviews": [
+  "blotchPct 1.14"
+ ],
+ "status": "fail"
+}

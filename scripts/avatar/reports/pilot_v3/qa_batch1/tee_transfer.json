@@ -1,0 +1,72 @@
+{
+ "f_athletic": {
+  "controlPoints": 416,
+  "garmentIoU": 0.942,
+  "silhouetteIoU": 0.9881
+ },
+ "f_curvy": {
+  "controlPoints": 431,
+  "garmentIoU": 0.9612,
+  "silhouetteIoU": 0.9853
+ },
+ "f_full": {
+  "controlPoints": 410,
+  "garmentIoU": 0.9404,
+  "silhouetteIoU": 0.9913
+ },
+ "f_muscular": {
+  "controlPoints": 398,
+  "garmentIoU": 0.9237,
+  "silhouetteIoU": 0.9886
+ },
+ "f_slim": {
+  "controlPoints": 403,
+  "garmentIoU": 0.9137,
+  "silhouetteIoU": 0.9373
+ },
+ "f_very-full": {
+  "controlPoints": 369,
+  "garmentIoU": 0.9274,
+  "silhouetteIoU": 0.9888
+ },
+ "f_very-slim": {
+  "controlPoints": 375,
+  "garmentIoU": 0.8664,
+  "silhouetteIoU": 0.9024
+ },
+ "m_athletic": {
+  "controlPoints": 506,
+  "garmentIoU": 0.9517,
+  "silhouetteIoU": 0.9808
+ },
+ "m_full": {
+  "controlPoints": 463,
+  "garmentIoU": 0.9273,
+  "silhouetteIoU": 0.9792
+ },
+ "m_muscular": {
+  "controlPoints": 460,
+  "garmentIoU": 0.9052,
+  "silhouetteIoU": 0.9471
+ },
+ "m_slim": {
+  "controlPoints": 499,
+  "garmentIoU": 0.939,
+  "silhouetteIoU": 0.9567
+ },
+ "m_stocky": {
+  "controlPoints": 466,
+  "garmentIoU": 0.9321,
+  "silhouetteIoU": 0.975
+ },
+ "m_very-full": {
+  "controlPoints": 464,
+  "garmentIoU": 0.9324,
+  "silhouetteIoU": 0.9889
+ },
+ "m_very-slim": {
+  "controlPoints": 488,
+  "garmentIoU": 0.9236,
+  "silhouetteIoU": 0.9521
+ }
+}

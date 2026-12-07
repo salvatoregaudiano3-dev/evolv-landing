@@ -1,0 +1,27 @@
+{
+ "fails": [
+  "seamLine 5.8"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 10.6,
+  "chromaNoise": 1.02,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9791,
+  "offHuePct": 0.39,
+  "seamDE": 3.3,
+  "seamLine": 5.8,
+  "skinDE": 1.3,
+  "widths": {
+   "chest": 1024,
+   "lower": 1024,
+   "neck": 649,
+   "shoulder": 1024
+  }
+ },
+ "name": "f_bust_tee_muscular",
+ "reviews": [],
+ "status": "fail"
+}
