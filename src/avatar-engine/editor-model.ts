@@ -187,12 +187,16 @@ function requiresFor(c: AvatarConfig, slot: EditorSlotId, id: string, view: Rast
   const out: string[] = [];
   if (!viewOk) out.push(`${g}_${view}_master`);
   const tone = toneOf(c, e);
+  // V5 (AVATAR_V5_CONTRACT.md): heads live on the bust canvas for every view; a view draws them on a body base
+  const bodies = e.rasterHasBodies(g, view);
+  const needBody = (build: string, t: string) => (e.RASTER_MASTERS[g].views[view]?.bodies?.[`${build}~${t}`] ? [] : [`${g}_${view}_base_${build}~${t}`]);
   switch (slot) {
     case "preset":
-      out.push(headAssetId(g, id, tone, view), `engine:preset-head-layer`);
+      out.push(headAssetId(g, id, tone, "bust"), ...needBody(c.build, tone));
       break;
     case "skin":
-      out.push(view === "bust" ? `${g}_bust_master_${id}` : `${g}_full_master_${id}`);
+      if (bodies) out.push(headAssetId(g, presetOf(c)?.id ?? "p01", id, "bust"), ...needBody(c.build, id));
+      else out.push(view === "bust" ? `${g}_bust_master_${id}` : `${g}_full_master_${id}`);
       break;
     case "eyeColor":
       out.push(`colour:eyeColor:${id}`);
@@ -224,7 +228,7 @@ function requiresFor(c: AvatarConfig, slot: EditorSlotId, id: string, view: Rast
       out.push(`${g}_full_shoes_${id}`);
       break;
     case "build":
-      out.push(`${g}_full_body_${id}`);
+      out.push(`${g}_${view}_base_${id}~${tone}`);
       break;
     case "accessories":
       out.push(view === "full" && ACC_PER_BUILD.has(id) ? `${g}_full_acc_${id}~${c.build}` : `${g}_${view}_acc_${id}`);
@@ -258,15 +262,19 @@ function candidates(c: AvatarConfig, slot: EditorSlotId): Candidate[] {
   });
 }
 
-/** Where a slot is evaluated: the requested view if it shows it, else the closest view that does. */
-function evalView(slot: EditorSlotId, view: EditorView): { inView: boolean; at: EditorView } {
+/**
+ * Where a slot is evaluated: the requested view if it shows it, else the closest view that does. V5: a bust with
+ * body bases (per build) shows the build too, so the build is evaluated (and offered) there.
+ */
+function evalView(slot: EditorSlotId, view: EditorView, g: Gender, e: RasterEngine): { inView: boolean; at: EditorView } {
+  if (slot === "build" && view !== "full" && e.rasterHasBodies(g, "bust")) return { inView: view === "bust", at: "bust" };
   if (SLOT_VIEWS[view].includes(slot)) return { inView: true, at: view };
   return { inView: false, at: SLOT_VIEWS.bust.includes(slot) ? "bust" : "full" };
 }
 
 function buildSlot(c: AvatarConfig, slot: EditorSlotId, view: EditorView, o: EditorOptions, e: RasterEngine, reference: AvatarConfig): EditorSlot {
   const g = c.gender;
-  const { inView, at } = evalView(slot, view);
+  const { inView, at } = evalView(slot, view, g, e);
   const rv = rasterViewOf(at);
   const viewOk = e.rasterHasView(g, rv);
   const kind: EditorSlot["kind"] = slot === "preset" ? "preset" : slot === "accessories" ? "multi" : isColour(slot) ? "swatch" : "single";

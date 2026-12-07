@@ -3,6 +3,12 @@
 import { memo, useEffect, useRef } from "react";
 import { BREATH_LIFT_PX, rasterBlinkWindows, rasterLayerZ, type RasterLayer } from "@/avatar-engine";
 
+/**
+ * SVG transform of a layer: V5 head-group layers carry an affine (bust px → view px, AVATAR_V5_CONTRACT.md §2) that
+ * applies after the image is placed at its box; every other layer has none (attribute omitted).
+ */
+const matrixOf = (l: RasterLayer): string | undefined => (l.transform ? `matrix(${l.transform.join(" ")})` : undefined);
+
 type Props = {
   layers: RasterLayer[];
   canvas: { w: number; h: number };
@@ -106,9 +112,9 @@ function RasterAvatarInner({ layers, canvas, viewBox, animate = false, className
     >
       {drawn.map((l) =>
         l === blink ? (
-          <image key={`blink:${l.src}`} ref={lids} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} data-layer={l.id} opacity={0} preserveAspectRatio="none" />
+          <image key={`blink:${l.src}`} ref={lids} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} transform={matrixOf(l)} data-layer={l.id} opacity={0} preserveAspectRatio="none" />
         ) : (
-          <image key={`${l.id}:${l.src}`} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} data-layer={l.id} preserveAspectRatio="none" />
+          <image key={`${l.id}:${l.src}`} href={l.src} x={l.x} y={l.y} width={l.w} height={l.h} transform={matrixOf(l)} data-layer={l.id} preserveAspectRatio="none" />
         ),
       )}
     </svg>
