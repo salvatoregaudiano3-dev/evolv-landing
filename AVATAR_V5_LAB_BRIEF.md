@@ -51,7 +51,7 @@ Le ondate 2, 3 e 4 sono indipendenti tra loro: dopo G1 si possono produrre in pa
 
 ## 4. Soglie di accettazione oggettive
 
-Valori in `scripts/avatar/v5_thresholds.json`. Ogni test dà uno di quattro esiti:
+Valori in `scripts/avatar/v5_thresholds.json` (fa fede il file: questa tabella lo riassume). Per T4 la zona `review` vale per ogni misura fino a 1,5 × la soglia (`reviewFactor`). Ogni test dà uno di quattro esiti:
 - `pass`;
 - `review` (zona grigia: decide la revisione a vista);
 - `fail`;
@@ -60,14 +60,14 @@ Valori in `scripts/avatar/v5_thresholds.json`. Ogni test dà uno di quattro esit
 | Test | Misura | pass | review | fail |
 |---|---|---|---|---|
 | **Ingresso** (ogni file) | tela 2:3 (busto) o 1:2 / 2:3 (figura intera); alfa o sfondo piatto scontornabile; registrazione sul riferimento; QA geometrico V4 | tutte le soglie | — | rifiuto con motivo |
-| **T1** tono testa | ΔE medio per fascia di luminanza, derivato contro reale, sulla pelle del viso | ≤ 2,3 su ogni fascia, nessuna oltre 4,0, bruciati ≤ 0,5 %, σL in [0,85, 1,15] | peggior fascia 2,3–4,0, nessun bruciato | altrimenti |
+| **T1** tono testa | ΔE medio per fascia di luminanza, derivato contro reale, sulla pelle del viso | media delle 5 fasce ≤ 2,3, nessuna fascia oltre 4,0, fuori gamut ≤ 0,5 %, rapporto σL in [0,85, 1,15] | nessuna fascia oltre 4,0 e fuori gamut ≤ 0,5 %, ma media oltre 2,3 o σL fuori intervallo | altrimenti |
 | **T2** tono corpo | idem, sulla pelle del corpo (braccia, gambe, collo) | idem | idem | idem |
 | **T3** capi tra corporature | sovrapposizione dell'alfa del capo, derivato contro reale | ≥ 0,97 | 0,94–0,97 | < 0,94 |
 | | grana del tessuto (rapporto) | ≤ 2,0 | — | > 2,0 |
 | | deformazione locale (valori singolari della jacobiana) | entro ±8 % | — | oltre |
 | | intimo della base scoperto | ≤ 0,2 % | — | oltre |
 | | capo fuori dalla silhouette (+3 px) | ≤ 1 % | — | oltre |
-| **T4** testa innestata | residuo di registrazione del volto (RMS) | ≤ 1,0 px (figura intera), ≤ 1,5 px (busto) | — | oltre |
+| **T4** testa innestata | residuo di registrazione del volto (RMS) | ≤ 1,0 px (figura intera), ≤ 1,5 px (busto) | fino a 1,5 × ogni soglia T4 | oltre |
 | | coerenza della scala dell'innesto tra corporature | ±3 % | — | oltre |
 | | rapporto testa / altezza, innesto contro testa propria della base | ±4 % | — | oltre |
 | | giunzione del collo (fascia di 6 px) | ΔE medio ≤ 3,0, massimo ≤ 6,0 | — | oltre |

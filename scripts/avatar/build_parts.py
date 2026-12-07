@@ -475,7 +475,9 @@ def masters_manifest(masters, v5_heads, v5_bodies):
     mast = {
         g: {
             "depicts": masters[g]["depicts"],
-            "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"]} for vn, v in masters[g]["views"].items()},
+            # "v5": a view registered from a V5 base (no V4 master): the engine opens it only with allowed bodies
+            "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"], **({"v5": True} if v.get("v5") else {})}
+                      for vn, v in masters[g]["views"].items()},
         }
         for g in views.GENDERS
     }

@@ -66,6 +66,11 @@ export type RasterViewInfo = {
   anchors: RasterAnchors & Partial<RasterBodyAnchors>;
   /** V5 (AVATAR_V5_CONTRACT.md §1): body bases of this view, by build id or `${build}~${tone}`. Absent = V4 view. */
   bodies?: Record<string, RasterBody>;
+  /**
+   * V5 only (manifest `"v5": true`): the view has no V4 master; `src` is a V5 body base that still carries its own
+   * generated head. It exists for this engine only while it has allowed bodies, and is drawn only in V5 mode.
+   */
+  v5Only?: boolean;
 };
 
 /**
@@ -270,7 +275,7 @@ export type RasterManifest = {
       /** V5 (AVATAR_V5_CONTRACT.md §1): head layers by `${preset}~${tone}` on the bust canvas */
       heads?: Record<string, ManifestHead>;
       /** `bodies` (V5): body bases of the view by build id or `${build}~${tone}` */
-      views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]>; bodies?: Record<string, ManifestBody> }>;
+      views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]>; bodies?: Record<string, ManifestBody>; v5?: boolean }>;
     }
   >;
   /** `box` / `baseBox`: [x, y, w, h] of the cropped file on its view's canvas; the md file is the same box × 0.75 */
@@ -320,7 +325,7 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
             }),
           )
         : undefined;
-      views[asView(name)] = { view: asView(name), canvas: { w: v.canvas[0], h: v.canvas[1] }, src: v.src, anchors, ...(bodies ? { bodies } : {}) };
+      views[asView(name)] = { view: asView(name), canvas: { w: v.canvas[0], h: v.canvas[1] }, src: v.src, anchors, ...(bodies ? { bodies } : {}), ...(v.v5 ? { v5Only: true } : {}) };
     }
     const heads = m.heads
       ? Object.fromEntries(Object.entries(m.heads).map(([key, h]): [string, RasterHead] => [key, { key, preset: h.preset, tone: h.tone, src: h.src, box: asBox(h.box), status: asStatus(h.status), anchors: asPts(h.anchors) }]))
@@ -590,7 +595,12 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   const rasterThumb = (g: Gender, key: keyof AvatarConfig, value: string): ManifestThumb | undefined => thumbs[g]?.[`${key}:${value}`];
 
   /** True when the gender has a master for this camera view (`full` only once a full-body master is delivered). */
-  const rasterHasView = (g: Gender, view: RasterView | "face"): boolean => (view === "face" ? true : !!MASTERS[g].views[view]);
+  /** A V5-only view (no V4 master) exists only while it has allowed bodies: experimental bodies never open it publicly. */
+  const rasterHasView = (g: Gender, view: RasterView | "face"): boolean => {
+    if (view === "face") return true;
+    const v = MASTERS[g].views[view];
+    return !!v && (!v.v5Only || allowedBodies(g, view).length > 0);
+  };
 
   /** True when an option really works illustrated: the master's own look, or a part that passed QA. */
   function isPublicOption(g: Gender, key: keyof AvatarConfig, value: string, view: RasterView = "bust"): boolean {
@@ -823,6 +833,14 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     layers.sort((a, b) => rasterLayerZ(a.id) - rasterLayerZ(b.id));
     const blink = rasterBlink(c, view);
     if (sel && MASTERS[c.gender].depicts.build !== c.build && !missing.some((m) => m.key === "build")) missing.push({ key: "build", value: c.build });
+    // a V5-only view has no V4 master: its base carries a generated head, never the chosen face. Say what is unmet.
+    if (v.v5Only && sel) {
+      const UNMET: Record<string, keyof AvatarConfig> = { tone: "skin", preset: "face", head: "face", build: "build", body: "build" };
+      for (const u of sel.unmet) {
+        const key = UNMET[u];
+        if (key && !missing.some((m) => m.key === key)) missing.push({ key, value: c[key] as string });
+      }
+    }
     return { canvas: v.canvas, layers, missing, repairs: compat.repairs, hidden: { layers: compat.hiddenLayers, accessories: compat.hiddenAccessories }, ...(blink ? { blink } : {}), ...(sel ? { v5: sel } : {}) };
   }
 

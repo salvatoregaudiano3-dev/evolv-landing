@@ -514,3 +514,26 @@ test("V5 body depicts: the minimal base already wears the tank / sports bra; no 
   // anything else the base does not wear is still a per-build part or missing
   assert.ok(e.composeRaster({ ...M0, top: "hoodie" }, DEFAULTS.m, "bust").missing.some((x) => x.key === "top"));
 });
+
+test("V5-only view (manifest v5: true, no V4 master): closed while its bodies are refused, never drawn as V4", () => {
+  const m = v5Manifest();
+  const full = m.masters.m.views.full!;
+  full.v5 = true;
+  for (const b of Object.values(full.bodies ?? {})) b.status = "experimental";
+  const pub = createRasterEngine(m);
+  const lab = createRasterEngine(m, { experimental: true });
+  // public studio: an experimental-only lot never opens the full figure (its base carries a generated head)
+  assert.equal(pub.rasterHasView("m", "full"), false);
+  assert.equal(pub.rasterHasView("m", "bust"), true);
+  // lab: open, V5 composition for a head + body it has
+  assert.equal(lab.rasterHasView("m", "full"), true);
+  assert.equal(lab.composeRaster(M0, DEFAULTS.m, "full").v5?.active, true);
+  // lab, a preset without a head: the fallback reports the face as missing instead of passing the base's head off
+  const p05 = applyEditorOption(M0, "preset", "p05");
+  const r = lab.composeRaster(p05, DEFAULTS.m, "full");
+  assert.equal(r.v5?.active, false);
+  assert.ok(r.missing.some((x) => x.key === "face"));
+  // a V4 view is unaffected by the flag's absence
+  const v4 = createRasterEngine(v5Manifest());
+  assert.equal(v4.rasterHasView("m", "full"), true);
+});

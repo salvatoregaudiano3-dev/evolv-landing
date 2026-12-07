@@ -16,6 +16,8 @@ masters[g].heads?: Record<string, {      // chiave `${preset}~${tone}`, es. "p01
   anchors: Record<string, number[]>;     // eyeL, eyeR, top, chin, earL, earR (px busto)
 }>;
 
+masters[g].views[view].v5?: true          // vista senza master V4 (registrata da una base V5, es. la figura intera
+                                         // prima delle master V4): esiste per il motore solo se ha corpi ammessi
 masters[g].views[view].bodies?: Record<string, {  // chiave: id corporatura, oppure `${build}~${tone}`
   build: string;                         // id corporatura (very-slim … very-full)
   tone: string;                          // tono della pelle del corpo
@@ -23,6 +25,7 @@ masters[g].views[view].bodies?: Record<string, {  // chiave: id corporatura, opp
                                          // (alfa 0 sopra la linea della mandibola, collo conservato, bordo sfumato)
   head: number[];                        // affine [a,b,c,d,e,f] (ordine SVG matrix): px busto → px della vista
                                          // x' = a·x + c·y + e ; y' = b·x + d·y + f
+                                         // coordinate continue: il centro del pixel (i, j) è (i+0,5, j+0,5)
   anchors: Record<string, number[]>;     // full: neck, shoulderL/R, waist, wristL/R, kneeL/R, ankleL/R, ground
                                          // bust: neck, shoulderL/R
   status: "ok" | "experimental" | "needs-fix";
@@ -57,7 +60,8 @@ Per la vista `v`, il genere `g` e il config `c`:
    - `head` = livello testa (`id: "head"`, con `transform: body.head`);
    - parti del gruppo testa dalla vista `bust` (capelli, barba, accessori della testa, colore occhi derivato), ognuna con `transform: body.head`;
    - `blink` dal busto, con la stessa trasformazione.
-6. **Ordinamento:** `RASTER_LAYER_ORDER` invariato. La trasformazione cambia solo la posizione, non l'ordine.
+6. **Vista solo V5** (`v5: true`): `rasterHasView` è falso finché la vista non ha corpi con stato ammesso, quindi un lotto solo `experimental` non apre mai la figura intera nello studio pubblico. Nel laboratorio, se la selezione V5 non si attiva (per esempio un preset senza testa), il motore elenca in `missing` le chiavi non soddisfatte (`face`, `skin`, `build`): la testa generata della base non passa mai per il viso scelto.
+7. **Ordinamento:** `RASTER_LAYER_ORDER` invariato. La trasformazione cambia solo la posizione, non l'ordine.
 
 `RasterLayer` riceve `transform?: [a,b,c,d,e,f]`: l'immagine si disegna nel suo `box` in coordinate busto, poi si applica l'affine alla tela della vista. I tier `md` cambiano solo la risoluzione del file, non le coordinate.
 
@@ -76,5 +80,7 @@ Per la vista `v`, il genere `g` e il config `c`:
   - **busto:** registrazione per similitudine della faccia della base sulla testa di riferimento (di solito quasi l'identità);
   - **figura intera:** stima iniziale della scala dalla larghezza della testa nell'alfa, poi registrazione per similitudine (`align.py`) della testa di riferimento ridotta sulla testa della base.
 - **Ancore del corpo:** calcolate dalla silhouette e sovrascrivibili a mano in `masters.json`.
+- **Parti V5** (capi per corporatura, capelli del lotto): QA `needs-fix` con il motivo `experimental (V5): awaiting a favourable lab verdict (v5_lab.py --promote)`. Il motore pubblico non le mostra; quello di laboratorio le accetta solo se è l'unico motivo. Nella composizione V4 le parti per corporatura di una vista con `bodies` non si disegnano mai sulla master V4.
+- **Promozione:** `v5_lab.py --promote` richiede T4 `pass` su busto e figura intera con un lotto reale; il lotto sintetico (`art/avatar/v5/SYNTHETIC`) non promuove mai. T5 si misura solo sulla donna.
 - **Stato:** tutto ciò che arriva dal lotto sperimentale entra come `experimental`. Passa a `ok` solo con QA `ok` **e** verdetto favorevole del test di laboratorio pertinente (`scripts/avatar/reports/v5/verdicts.json`).
 - **Identità:** senza dati V5, `build_parts.py --post` produce gli stessi byte di oggi.
