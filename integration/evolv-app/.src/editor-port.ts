@@ -16,7 +16,18 @@
  */
 import type { AvatarConfigV1, AvatarGender } from "@evolv/contracts";
 
-import type { AvatarBox, AvatarEnginePort, AvatarThumbnail } from "./port";
+import type { AvatarBox, AvatarEnginePort, AvatarLayer, AvatarThumbnail } from "./port";
+
+/**
+ * Engine V5 (landing `AVATAR_V5_CONTRACT.md` §2): a layer of the head group (head, hair, beard, head accessories,
+ * derived iris, eyes-closed overlay) is drawn at its box in BUST canvas units, then this affine `[a, b, c, d, e, f]`
+ * (SVG `matrix()` order: x' = a·x + c·y + e, y' = b·x + d·y + f) maps it onto the plan's canvas. Port v1
+ * `AvatarLayer` has no such field: adapter v04+ adds it (type-only, no new runtime export); renderers read it as
+ * `(layer as AvatarLayerV5<S>).transform`. Absent = drawn at its box (every layer of a V4 manifest).
+ * Contract request: add `transform?` to `AvatarLayer` in port v2.
+ */
+export type AvatarLayerTransform = readonly [number, number, number, number, number, number];
+export type AvatarLayerV5<S> = AvatarLayer<S> & { transform?: AvatarLayerTransform };
 
 export type EditorView = "face" | "bust" | "full";
 export type EditorAvailability = "illustrated" | "derivable" | "planned";

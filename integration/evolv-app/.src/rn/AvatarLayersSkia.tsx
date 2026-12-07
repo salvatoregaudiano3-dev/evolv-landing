@@ -19,12 +19,25 @@
  * Images: `useImage` decodes each source (a Metro `require()` id or a URI) into an SkImage. Decoded memory is
  * `pixelWidth × pixelHeight × 4` per layer (the port gives both): cropped v04 layers keep it small. No crossfade
  * here (it would be an opacity shared value per layer); swaps are immediate once the new image has decoded.
+ *
+ * Engine V5: a head-group layer's `transform` (`AvatarLayerV5`, affine from bust canvas units to the plan's canvas)
+ * wraps it in a Group: translate(e, f) · rotate · skewX · scale, about the canvas origin (Skia's default). Skia's
+ * `skewX` takes the skew FACTOR (tangent), not an angle, and `rotate` radians. implemented-untested.
  */
 import { useState } from "react";
 import { Canvas, Group, Image as SkiaImage, useImage } from "@shopify/react-native-skia";
 import type { DataSourceParam, SkImage } from "@shopify/react-native-skia";
 
-import type { AvatarBox, AvatarLayer, LayerPlan } from "@evolv/avatar-engine";
+import type { AvatarBox, AvatarLayer, AvatarLayerV5, LayerPlan } from "@evolv/avatar-engine";
+
+/** Engine `affineDecompose` (copied: components cannot import `vendor/`): A = R · K(skew) · S. */
+function skiaTransform(m: readonly number[]) {
+  const [a, b, c, d, e, f] = m;
+  const scaleX = Math.hypot(a, b);
+  const scaleY = scaleX === 0 ? 0 : (a * d - b * c) / scaleX;
+  const skew = scaleX === 0 || scaleY === 0 ? 0 : (a * c + b * d) / (scaleX * scaleY);
+  return [{ translateX: e }, { translateY: f }, { rotate: Math.atan2(b, a) }, { skewX: skew }, { scaleX }, { scaleY }];
+}
 
 type OkPlan<S> = Extract<LayerPlan<S>, { status: "ok" }>;
 
@@ -59,9 +72,16 @@ export function AvatarLayersSkia({ plan, width, height, fit = "cover", breathSca
     <Canvas style={{ width, height }}>
       <Group transform={stage}>
         <Group transform={toPoints}>
-          {plan.layers.map((l) => (
-            <Layer key={l.id} layer={l} />
-          ))}
+          {plan.layers.map((l) => {
+            const m = (l as AvatarLayerV5<DataSourceParam>).transform;
+            return m ? (
+              <Group key={l.id} transform={skiaTransform(m)}>
+                <Layer layer={l} />
+              </Group>
+            ) : (
+              <Layer key={l.id} layer={l} />
+            );
+          })}
         </Group>
       </Group>
     </Canvas>

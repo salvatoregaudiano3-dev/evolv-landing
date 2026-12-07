@@ -18,13 +18,18 @@
  *   `upper` rig rigidly, as the landing's raster stage does since V4: no scaling, so the face never stretches.
  *   `breathScale` (legacy, port `pose("breathing", t).breathScale`) still scales about the bottom edge; prefer the lift. Drive it from Reanimated or a timer in the parent; at 60 fps prefer moving this
  *   transform to Reanimated (`useAnimatedStyle`) so it runs on the UI thread;
- * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`.
+ * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`;
+ * - engine V5 (independent head and body): a head-group layer carries `transform` (`AvatarLayerV5`, affine
+ *   [a, b, c, d, e, f] from bust canvas units to the plan's canvas). It is drawn at its box, then moved by a style
+ *   transform about its own top-left corner: translate · rotate · skewX · scale (`placeOf`; the decomposition is the
+ *   engine's tested `affineDecompose`, copied here because the app cannot import `vendor/` from a component).
+ *   implemented-untested: no V5 art exists and nothing was rendered on a device; needs RN ≥ 0.73 (`transformOrigin`).
  */
 import { useState } from "react";
 import { Animated, Image, Platform, StyleSheet, View } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 
-import type { AvatarLayer, LayerPlan } from "@evolv/avatar-engine";
+import type { AvatarLayer, AvatarLayerV5, LayerPlan } from "@evolv/avatar-engine";
 
 type OkPlan<S> = Extract<LayerPlan<S>, { status: "ok" }>;
 
@@ -56,8 +61,41 @@ export function stageTransform(plan: Pick<OkPlan<unknown>, "frame">, width: numb
   return { scale, dx: (width - frame.w * scale) / 2 - frame.x * scale, dy: (height - frame.h * scale) / 2 - frame.y * scale };
 }
 
-type Box = { left: number; top: number; width: number; height: number };
-const boxOf = (l: AvatarLayer<unknown>, t: { scale: number; dx: number; dy: number }): Box => ({ left: t.dx + l.x * t.scale, top: t.dy + l.y * t.scale, width: l.w * t.scale, height: l.h * t.scale });
+type Xf = ({ translateX: number } | { translateY: number } | { rotate: string } | { skewX: string } | { scaleX: number } | { scaleY: number })[];
+type Box = { left: number; top: number; width: number; height: number; transform?: Xf; transformOrigin?: [number, number, number] };
+
+/**
+ * Engine `affineDecompose`: A = R(rotate) · K(skew) · S(scaleX, scaleY), K = [[1, k], [0, 1]] (exact for any
+ * invertible affine; a similarity gives k = 0, scaleX = scaleY).
+ */
+function decompose([a, b, c, d]: readonly number[]) {
+  const scaleX = Math.hypot(a, b);
+  const rotate = Math.atan2(b, a);
+  const scaleY = scaleX === 0 ? 0 : (a * d - b * c) / scaleX;
+  const skew = scaleX === 0 || scaleY === 0 ? 0 : (a * c + b * d) / (scaleX * scaleY);
+  return { rotate, skewAngle: Math.atan(skew), scaleX, scaleY };
+}
+
+/**
+ * Where a layer goes on the stage. Without `transform`: its box × stage scale. With one (V5 head group): the same box,
+ * plus a style transform about its top-left corner Q0 so that every canvas point p lands on s·(A·p + E) + D:
+ * linear part A, then a translation τ = s · (A·(x, y) + E − (x, y)).
+ */
+const boxOf = (l: AvatarLayer<unknown>, t: { scale: number; dx: number; dy: number }): Box => {
+  const box = { left: t.dx + l.x * t.scale, top: t.dy + l.y * t.scale, width: l.w * t.scale, height: l.h * t.scale };
+  const m = (l as AvatarLayerV5<unknown>).transform;
+  if (!m) return box;
+  const [a, b, c, d, e, f] = m;
+  const d0 = decompose(m);
+  const tx = t.scale * (a * l.x + c * l.y + e - l.x);
+  const ty = t.scale * (b * l.x + d * l.y + f - l.y);
+  return {
+    ...box,
+    transformOrigin: [0, 0, 0],
+    transform: [{ translateX: tx }, { translateY: ty }, { rotate: `${d0.rotate}rad` }, { skewX: `${d0.skewAngle}rad` }, { scaleX: d0.scaleX }, { scaleY: d0.scaleY }],
+  };
+};
+const sameBox = (p: Box, q: Box) => p.left === q.left && p.top === q.top && p.width === q.width && p.height === q.height && JSON.stringify(p.transform) === JSON.stringify(q.transform);
 
 /** One z-slot of the stack: shows `layer`, crossfading from the previous image when the key changes. */
 function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSourcePropType>; box: Box; crossfadeMs: number }) {
@@ -67,7 +105,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
   if (state.key !== layer.key) {
     const fade = crossfadeMs > 0;
     setState({ key: layer.key, source: layer.source, box, previous: fade ? { source: state.source, box: state.box } : null, opacity: new Animated.Value(fade ? 0 : 1) });
-  } else if (state.box.left !== box.left || state.box.top !== box.top || state.box.width !== box.width || state.box.height !== box.height) {
+  } else if (!sameBox(state.box, box)) {
     setState({ ...state, box });
   }
 
