@@ -165,6 +165,12 @@ def validate(manifest, masters, schema, thresholds, reports, root=".", strict_qa
                         err("v5", f"{what}: head affine flips or collapses (det {det:.4g})")
                     elif abs(rot) >= 5:
                         err("v5", f"{what}: head affine rotation {rot:.2f}° (|rotation| < 5° expected)")
+                dep = b.get("depicts")
+                if dep is not None and not isinstance(dep, dict):
+                    err("v5", f"{what}: depicts must be an object (slot → option id)")
+                for k, val in (dep or {}).items():
+                    if val != "none" and not known(g, k, val):
+                        err("v5", f"{what}: depicts unknown {k}:{val}")
                 check_box(b["box"], vn, what)
                 check_file(b["src"], b["box"], vn, "base")
 

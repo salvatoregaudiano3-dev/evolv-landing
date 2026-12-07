@@ -288,7 +288,8 @@ class ImportAligned(unittest.TestCase):
 
 # one example value per placeholder of the production list's name patterns
 PLACEHOLDER = {"g": ["m", "f"], "view": ["bust"], "tone": ["fair", "tan", "deep"], "build": ["athletic", "slim"], "style": ["curls"], "colour": ["black"],
-               "preset": ["p02"], "tone master": ["warm"], "tag": ["base"], "x": ["tan"]}
+               "preset": ["p02"], "tone master": ["warm"], "tag": ["base"], "x": ["tan"],
+               "ref": ["long"]}  # hair colour reference style (m shoulder / f long; long exists for both)
 
 
 def expand(p):
@@ -341,7 +342,7 @@ class ProductionListNames(unittest.TestCase):
                     names |= {f"{g}_bust_{slot}_{i}.png" for i in ids.split(", ")}
         existing = {os.path.basename(v["master"]).replace(".webp", ".png") for g in ("m", "f") for v in MASTERS[g]["views"].values()}
         names -= existing  # references to the approved masters, not deliveries
-        self.assertGreater(len(names), 60)
+        self.assertGreater(len(names), 50)  # 56 since the V5 plan reduced the list (9884b0c)
         tmp = tempfile.mkdtemp(prefix="v4c-names-")
         try:
             for n in names:
@@ -351,6 +352,26 @@ class ProductionListNames(unittest.TestCase):
             shutil.rmtree(tmp)
         bad = [(it["file"], it["reasons"]) for it in items if any(k in r for r in it["reasons"] for k in ("name must be", "no extraction kind", "not a catalogue id", "no layer known"))]
         print(f"{len(names)} production-list names; unrecognised: {bad}")
+        self.assertEqual(bad, [])
+
+    def test_v5_lot_names_are_recognised(self):
+        """The 53 files of the experimental V5 lot (AVATAR_V5_CONTRACT.md) are planned as V5 sources, none rejected."""
+        from test_v5_import import lot_names
+        names = [n + ".png" for n in lot_names()]
+        self.assertEqual(len(names), 53)
+        tmp = tempfile.mkdtemp(prefix="v5-names-")
+        try:
+            fig = Image.new("RGBA", (256, 384))
+            ImageDraw.Draw(fig).ellipse((64, 40, 192, 360), fill=(150, 110, 90, 255))  # a subject (the alpha checks need one)
+            for n in names:
+                fig.save(os.path.join(tmp, n))
+            items = I.plan(tmp, MASTERS, json.load(open(os.path.join(AV, "parts.json"))), catalogue(), "art/avatar/variants")
+        finally:
+            shutil.rmtree(tmp)
+        bad = [(it["file"], it.get("kind"), it["reasons"]) for it in items if not str(it.get("kind", "")).startswith("v5-")
+               or any(k in r for r in it["reasons"] for k in ("name must be", "no extraction kind", "not a catalogue id", "no layer known"))]
+        print(f"{len(items)} V5 lot names; unrecognised: {bad}")
+        self.assertEqual(len(items), 53)
         self.assertEqual(bad, [])
 
 

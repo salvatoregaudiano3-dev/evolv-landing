@@ -766,10 +766,11 @@ def process(root=".", config=None, saveable=None, log=print):
                                   "out": part_public(g, "bust", "hair", r["value"]), "v5": {"from": "hair", "body": "head"}})
     # extraction of the V5 parts (full-canvas sources + per-part reports)
     os.makedirs(reports, exist_ok=True)
+    cache = {}  # an outfit gives 3 rows (top, bottom, shoes) from one registration + difference
     for p in new_parts:
         if p.get("v5"):
             try:
-                extract_part(p, masters, root, reports, written)
+                extract_part(p, masters, root, reports, written, cache)
             except (ValueError, KeyError) as e:
                 pending.append(f"{p['variant']} {p['key']}:{p['value']}: extraction failed ({e})")
                 p["_drop"] = True
@@ -781,7 +782,7 @@ def process(root=".", config=None, saveable=None, log=print):
     return {"written": written, "pending": pending}
 
 
-def extract_part(p, masters, root, reports, written):
+def extract_part(p, masters, root, reports, written, cache=None):
     """Full-canvas layer source of a V5 part row (garment vs its body's base, hair vs the head reference)."""
     import qa
     g = p["gender"]
@@ -797,7 +798,13 @@ def extract_part(p, masters, root, reports, written):
         ref_anc = masters[g]["heads"][f"p01~{MASTER_TONE[g]}"]["anchors"]
         anc = full_anchors(ref_anc, from_css(b["head"]), b["anchors"])
         shape = (base.size[1], base.size[0])
-        aligned, soft, rep = extract_difference(base, img, anc)
+        ck = (p["variant"], p["v5"]["body"])
+        if cache is not None and ck in cache:
+            aligned, soft, rep = cache[ck]
+        else:
+            aligned, soft, rep = extract_difference(base, img, anc)
+            if cache is not None:
+                cache[ck] = (aligned, soft, rep)
         region = garment_regions(anc, shape)[p["key"] if p["key"] in ("top", "bottom", "shoes") else "top"]
         lay = cut_layer(aligned, soft * region)
     cov = float((rgba_np(lay)[..., 3] > 0).mean())

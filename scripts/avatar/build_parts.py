@@ -468,6 +468,23 @@ def publish_v5(masters, codec, promoted):
     return heads, bodies, rows
 
 
+def masters_manifest(masters, v5_heads, v5_bodies):
+    """The manifest's `masters`: views of each gender and, only when V5 data exists, heads and per-view bodies
+    (AVATAR_V5_CONTRACT §1): without V5 data the manifest stays byte-identical."""
+    mast = {
+        g: {
+            "depicts": masters[g]["depicts"],
+            "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"]} for vn, v in masters[g]["views"].items()},
+        }
+        for g in views.GENDERS
+    }
+    for g, hs in v5_heads.items():
+        mast[g]["heads"] = hs
+    for (g, vn), bs in v5_bodies.items():
+        mast[g]["views"][vn]["bodies"] = bs
+    return mast
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="substring of the variant file name: re-extract only those parts")
@@ -612,17 +629,7 @@ def main(argv=None):
         })
 
     # 6. manifest
-    mast = {
-        g: {
-            "depicts": masters[g]["depicts"],
-            "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"]} for vn, v in masters[g]["views"].items()},
-        }
-        for g in views.GENDERS
-    }
-    for g, hs in v5_heads.items():  # AVATAR_V5_CONTRACT §1 (only when V5 data exists: byte-identical otherwise)
-        mast[g]["heads"] = hs
-    for (g, vn), bs in v5_bodies.items():
-        mast[g]["views"][vn]["bodies"] = bs
+    mast = masters_manifest(masters, v5_heads, v5_bodies)
     manifest = {"version": MANIFEST_VERSION, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "masters": mast, "parts": entries, "blinks": blinks, "thumbs": thumbs}
     if derived:
         manifest["derived"] = derived

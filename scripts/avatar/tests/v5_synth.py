@@ -21,7 +21,7 @@ import colour as C  # noqa: E402
 import v5 as V5  # noqa: E402
 
 BUILD_F = {"very-slim": 0.9, "slim": 0.95, "medium": 1.0, "full": 1.05, "very-full": 1.1}
-TONE = {"fair": (1.12, 4.0, -2.0, -4.0), "deep": (0.55, 0.0, 2.0, 1.0)}  # L* = g·L* + o, a* += da, b* += db
+TONE = {"fair": (1.06, 2.0, -2.0, -4.0), "deep": (0.55, 0.0, 2.0, 1.0)}  # L* = g·L* + o, a* += da, b* += db
 HAIR = {"platinum": (0.25, 62.0, -4.0, 6.0), "jet": (0.25, 3.0, -1.0, -1.0)}  # hair: L* = g·L* + o (σL kept ×g)
 P02_SHIFT = (3, -2)
 FULL_M = V5.sim(0.31, 0.8, 352.0, 96.0)  # bust px → full px of the pasted master (the head the graft must find)
