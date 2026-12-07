@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -113,6 +112,14 @@ function regionOf(slot: EditorSlotId, g: Gender): Region {
   else if (!["preset", "skin", "face"].includes(slot)) [cx, cy, side] = [a.neck[0], a.neck[1] + ear * 0.5, ear * 2.4];
   return [cx - side / 2, cy - side / 2, side];
 }
+
+/**
+ * Look a client-side crop thumbnail is drawn on: the base's master look (not the user's current look), so each
+ * option has ONE crop for the whole session. Following the current look re-encoded every crop on each change and
+ * every new blob URL was a new decoded image in Chromium's cache (measured: +7 MB RSS per 100 actions).
+ */
+const cropBases: Partial<Record<Gender, AvatarConfig>> = {};
+const cropBase = (g: Gender): AvatarConfig => (cropBases[g] ??= ENG.masterLook(DEFAULTS[g], DEFAULTS[g]));
 
 /* ─────────────── small building blocks ─────────────── */
 
@@ -289,7 +296,6 @@ function SlotPanel({
   tab,
   g,
   dev,
-  thumbCfg,
   hidden,
   onPick,
   onIntent,
@@ -297,7 +303,6 @@ function SlotPanel({
   tab: Tab;
   g: Gender;
   dev: boolean;
-  thumbCfg: AvatarConfig;
   hidden: boolean;
   onPick: (slot: EditorSlotId, o: EditorOption) => void;
   onIntent: (slot: EditorSlotId, o: EditorOption) => void;
@@ -338,7 +343,7 @@ function SlotPanel({
                   <Thumb src={t.src} color={t.color} />
                 ) : (
                   <CropThumb
-                    config={applyEditorOption(thumbCfg, slot.id, o.id)}
+                    config={applyEditorOption(cropBase(g), slot.id, o.id)}
                     slot={slot.id}
                     color={o.swatch}
                   />
@@ -422,15 +427,12 @@ export function Customizer() {
   const look = useMemo(() => lookOf(cfg, model), [cfg, model]);
   const tabs = useMemo(() => tabsOf(model, dev), [model, dev]);
   const tab = tabs.find((t) => t.slot.id === slotId) ?? tabs[0];
-  // Thumbnails follow the look one beat later: the stage updates first, crops re-compose in the background.
-  const deferredLook = useDeferredValue(look);
-  const thumbCfg = deferredLook.gender === g ? deferredLook : look;
 
   // Panels already opened stay mounted (hidden): a thumbnail <img> is created, fetched and decoded once per session
   // (re-creating them made Chromium decode them again each time, growing its decoded-image cache). The other base's
   // panels stay mounted too, drawn from the state they had when the user left that base (`kept`).
-  type Snap = { tabs: Tab[]; thumbCfg: AvatarConfig };
-  const live = useMemo<Snap>(() => ({ tabs, thumbCfg }), [tabs, thumbCfg]);
+  type Snap = { tabs: Tab[] };
+  const live = useMemo<Snap>(() => ({ tabs }), [tabs]);
   const [visited, setVisited] = useState<string[]>([]);
   const [kept, setKept] = useState<Partial<Record<Gender, Snap>>>({});
   const [last, setLast] = useState({ g, live });
@@ -829,7 +831,6 @@ export function Customizer() {
                 tab={t}
                 g={pg}
                 dev={dev}
-                thumbCfg={snap.thumbCfg}
                 hidden={pg !== g || t.slot.id !== tab?.slot.id}
                 onPick={pick}
                 onIntent={intent}

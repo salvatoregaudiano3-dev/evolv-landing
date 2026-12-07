@@ -18,7 +18,10 @@ const jobs = new Map<string, Promise<string | undefined>>();
 /** [x, y, side] square region on the bust canvas. */
 export type Region = [number, number, number];
 
-export function cropThumb(layers: RasterLayer[], region: Region): Promise<string | undefined> {
+export function cropThumb(all: RasterLayer[], region: Region): Promise<string | undefined> {
+  // only the layers the region shows: the key (and the decoded sources) ignore everything outside the crop
+  const [qx, qy, qs] = region;
+  const layers = all.filter((l) => l.x < qx + qs && l.x + l.w > qx && l.y < qy + qs && l.y + l.h > qy);
   const key = `${region.join(",")}|${layers.map((l) => `${l.src}@${l.x},${l.y}`).join(";")}`;
   const hit = crops.get(key);
   if (hit) {

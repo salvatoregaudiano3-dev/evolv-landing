@@ -34,12 +34,21 @@ const waitLayer = (p, id, test) => p.waitForFunction(new Function(`return (${tes
     await p.waitForTimeout(300);
     const panel = studio.locator('[role="tabpanel"]:not([hidden])');
     const labels = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
-    if (labels.join() !== names.join()) (gridOk = false), console.log("   ", tab, labels);
+    if (labels.join() !== names.join()) {
+      gridOk = false;
+      console.log("   ", tab, labels);
+    }
     const thumbs = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => [b.querySelectorAll("svg").length, b.querySelector("img")?.getAttribute("src") ?? b.querySelector("[data-thumb]")?.dataset.thumb ?? ""]));
-    if (!thumbs.every(([svgs, src]) => svgs === 0 && (/\/thumb\/.+\.webp$/.test(src) || src === "crop" || src.startsWith("blob:")))) (imgOk = false), console.log("   ", tab, thumbs);
+    if (!thumbs.every(([svgs, src]) => svgs === 0 && (/\/thumb\/.+\.webp$/.test(src) || src === "crop" || src.startsWith("blob:")))) {
+      imgOk = false;
+      console.log("   ", tab, thumbs);
+    }
     if ((await panel.locator("[data-planned]").count()) > 0 || (await panel.getByTestId("planned-group").count()) > 0) plannedHidden = false;
     const sizes = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));
-    if (!sizes.every((s) => s >= 44)) (targetsOk = false), console.log("   ", tab, sizes);
+    if (!sizes.every((s) => s >= 44)) {
+      targetsOk = false;
+      console.log("   ", tab, sizes);
+    }
   }
   check("public: each slot offers exactly the working options", gridOk);
   check("public: thumbnails are images (manifest tiles or client-side crops), no SVG trees", imgOk);
