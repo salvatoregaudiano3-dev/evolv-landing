@@ -8,7 +8,8 @@ Ogni campo nuovo è **facoltativo**. Un manifest senza questi campi produce **es
 
 ```ts
 masters[g].heads?: Record<string, {      // chiave `${preset}~${tone}`, es. "p01~warm"
-  src: string;                           // livello testa sulla tela BUSTO (1024×1536), ritagliato a `box`
+  src: string;                           // livello testa sulla tela BUSTO (dal manifest: 1536×1536, o 1024×1536
+                                         // nei manifest precedenti), ritagliato a `box`
   box: number[];                         // [x,y,w,h], multipli di 4; tier md = box × 0,75
   preset: string;                        // "p01".."p08" (face-presets.ts)
   tone: string;                          // id del tono del catalogo (porcelain … deep)
@@ -16,6 +17,11 @@ masters[g].heads?: Record<string, {      // chiave `${preset}~${tone}`, es. "p01
   anchors: Record<string, number[]>;     // eyeL, eyeR, top, chin, earL, earR (px busto)
 }>;
 
+masters[g].views.bust.canvas: number[]  // 1536×1536 (tela larga, dic. 2026) oppure 1024×1536 (manifest precedenti)
+masters[g].views.bust.origin?: number[] // [dx, dy]: dove sta lo spazio testa 1024×1536 sulla tela; tela larga [256, 0].
+                                         // Assente = [0, 0] (manifest precedenti: identici byte per byte).
+masters[g].views[view].box?: number[]   // ritaglio della base sul suo contenuto (bordi trasparenti tolti, griglia 4 px);
+                                         // assente = la base copre tutta la tela
 masters[g].views[view].v5?: true          // vista senza master V4 (registrata da una base V5, es. la figura intera
                                          // prima delle master V4): esiste per il motore solo se ha corpi ammessi
 masters[g].views[view].bodies?: Record<string, {  // chiave: id corporatura, oppure `${build}~${tone}`
@@ -39,6 +45,12 @@ masters[g].views[view].bodies?: Record<string, {  // chiave: id corporatura, opp
   - Le parti del **gruppo testa** sono registrate sulla vista `bust` e valgono per tutte le viste.
   - Il gruppo testa comprende i livelli `hairBack`, `ears`, `head`, `eyes`, `lidL`, `lidR`, `eyesClosed`, `brows`, `nose`, `lips`, `beard`, `hairFront`, `headAcc`.
 - **Livelli derivati** (`derived`) **e occhi chiusi** (`blinks`) del busto fanno parte del gruppo testa allo stesso modo.
+- **Tela del busto 1536×1536** (`AVATAR_ENGINE_BUST1536.md`). Un solo spazio testa: la tela del busto. Sulla tela larga
+  tutto ciò che vive nel busto (master, ancore, teste, parti della testa, occhi chiusi, livelli derivati, corpi del busto)
+  sta a +256 px in x rispetto ai manifest precedenti; le affini `head` dei corpi della figura intera leggono px busto,
+  quindi `e −= 256·a`, `f −= 256·b` (busto → busto: `S·T·S⁻¹`). La vista **volto** è il ritaglio centrale del busto
+  (x 256–1280), non una terza tela. La figura intera resta 1024×2048. Mescolare nello stesso manifest master larghe e
+  parti a 1024 non è ammesso: si migra tutto (`widenRasterManifest` / `bust_canvas.widen_manifest`).
 
 ## 2. Regola di composizione (motore)
 

@@ -303,3 +303,101 @@ test("selective loading: switching options and builds stays within 48 MB and nev
   assert.ok(cache.stats().peakBytes <= 48_000_000, `peak ${cache.stats().peakBytes}`);
   assert.ok(maxPinned <= E.LOOK_DECODED_BUDGET.bust.full);
 });
+
+/* ───────────── React Native + Skia compatibility (static: no device here) ───────────── */
+
+test("Skia: renderer code paths use no DOM / Node / non-Hermes API (static scan)", async () => {
+  const fs = await import("node:fs");
+  // modules a Skia renderer calls: composition, plans, loading, cache, wide canvas, colour
+  const files = ["raster.ts", "render-plan.ts", "loading.ts", "bust-canvas.ts", "contracts.ts", "colour.ts", "asset-schema.ts", "compat.ts", "animation.ts"];
+  const forbidden = /\b(window|document|navigator|HTMLImageElement|HTMLCanvasElement|Image|ImageBitmap|createImageBitmap|OffscreenCanvas|structuredClone|performance|fetch|process|Buffer|require|setTimeout|setInterval|queueMicrotask|globalThis|TextDecoder|TextEncoder|WeakRef|FinalizationRegistry)\b/;
+  for (const f of files) {
+    const code = fs
+      .readFileSync(new URL(`../src/avatar-engine/${f}`, import.meta.url), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|[^:"'`])\/\/.*$/gm, "$1")
+      .replace(/(["'`])(?:\\.|(?!\1)[^\\])*\1/g, '""'); // string contents (ids like "head", messages) are not code
+    const hit = code.match(forbidden);
+    assert.equal(hit, null, `${f}: ${hit?.[1]}`);
+  }
+});
+
+test("Skia: every plan layer maps to drawImageRect(image, src = whole tier image, dst = box) with integral tier pixels", () => {
+  for (const [man, eng] of [[LEGACY, legacy], [WIDE, wide]] as const) {
+    for (const g of ["m", "f"] as const) {
+      const look = E.masterLook(E.DEFAULTS[g], E.DEFAULTS[g]);
+      for (const c of [look, ...E.RASTER_PARTS.filter((p) => p.gender === g).map((p) => ({ ...look, [p.key]: p.value }))]) {
+        const r = eng.composeRaster(c, E.DEFAULTS[g]);
+        for (const tier of ["full", "md"] as const) {
+          const s = E.tierScale(tier, man);
+          for (const l of E.rasterRenderPlan(r, tier, E.urlResolver(), man).layers) {
+            const src = { x: 0, y: 0, width: l.box.w * s, height: l.box.h * s }; // the decoded SkImage size
+            assert.ok(Number.isInteger(src.width) && Number.isInteger(src.height), `${l.src} ${tier}`);
+            assert.equal(l.decodedBytes, src.width * src.height * 4, "SkImage width × height × 4");
+            assert.ok(l.box.x >= 0 && l.box.y >= 0 && l.box.x + l.box.w <= r.canvas.w && l.box.y + l.box.h <= r.canvas.h);
+          }
+        }
+      }
+    }
+  }
+});
+
+test("Skia: head affines map to a 3×3 Matrix (toMatrix3) that places the box exactly like the engine", () => {
+  const man = E.widenRasterManifest(v5Legacy());
+  const r = E.createRasterEngine(man).composeRaster({ ...E.DEFAULTS.m, beard: "none", accessories: [], hair: "crop" }, E.DEFAULTS.m, "full");
+  const plan = E.rasterRenderPlan(r, "full", E.urlResolver(), man);
+  let n = 0;
+  for (const [i, l] of plan.layers.entries()) {
+    if (!l.transform) continue;
+    n++;
+    const M = E.toMatrix3(l.transform); // Skia.Matrix rows: [scaleX, skewX, transX, skewY, scaleY, transY, 0, 0, 1]
+    const ap = ([x, y]: [number, number]) => [M[0] * x + M[1] * y + M[2], M[3] * x + M[4] * y + M[5]];
+    const pts = [ap([l.box.x, l.box.y]), ap([l.box.x + l.box.w, l.box.y]), ap([l.box.x, l.box.y + l.box.h]), ap([l.box.x + l.box.w, l.box.y + l.box.h])];
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const b = E.rasterLayerBounds(r.layers[i]);
+    assert.ok(Math.abs(Math.min(...xs) - b[0]) < 1e-9 && Math.abs(Math.min(...ys) - b[1]) < 1e-9, l.id);
+    assert.ok(Math.abs(Math.max(...xs) - b[0] - b[2]) < 1e-9 && Math.abs(Math.max(...ys) - b[1] - b[3]) < 1e-9, l.id);
+  }
+  assert.ok(n >= 2, "head + hair transformed");
+});
+
+test("Skia: the LRU cache owns SkImage-like objects: dispose once, never while pinned on screen", async () => {
+  class FakeSkImage {
+    disposed = 0;
+    w: number;
+    h: number;
+    constructor(w: number, h: number) {
+      this.w = w;
+      this.h = h;
+    }
+    width() { return this.w; }
+    height() { return this.h; }
+    dispose() { this.disposed++; }
+  }
+  const made = new Map<string, FakeSkImage>();
+  const cache = E.createDecodeCache<FakeSkImage>(
+    {
+      decode: async (_asset, src) => {
+        const [w, h] = src.split(":").slice(1).map(Number);
+        const im = new FakeSkImage(w, h);
+        made.set(src, im);
+        return im;
+      },
+      release: (im) => im.dispose(),
+    },
+    { maxBytes: 20_000_000 },
+  );
+  const look1 = ["base:1024:1536", "hair:432:336"];
+  const look2 = ["base2:1168:1348", "hair2:432:336"];
+  const bytes = (s: string) => s.split(":").slice(1).map(Number).reduce((a, b) => a * b, 4);
+  cache.pin(look1);
+  for (const s of look1) assert.equal((await cache.get(s, { uri: s }, bytes(s))).width() * made.get(s)!.height() * 4, bytes(s));
+  cache.pin(look2);
+  for (const s of look2) await cache.get(s, { uri: s }, bytes(s));
+  for (const s of look2) assert.equal(made.get(s)!.disposed, 0, "on screen: never disposed");
+  await cache.get("big:1536:1536", { uri: "x" }, 1536 * 1536 * 4); // pushes the old look out
+  assert.equal(made.get("base:1024:1536")!.disposed, 1);
+  cache.clear();
+  for (const im of made.values()) assert.equal(im.disposed, 1, "each SkImage disposed exactly once");
+});
