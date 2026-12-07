@@ -244,14 +244,15 @@ def noise_floor(dist, change, figure, q=0.9):
 
 
 # --------------------------------------------------------------------------------------------- mask + extract
-def difference_mask(master, aligned, kind, anc, k=2.5, floor=10.0):
-    """(soft mask 0..1, info) of what `aligned` (already registered on the master) adds for `kind`."""
+def difference_mask(master, aligned, kind, anc, k=2.5, floor=10.0, prior=None):
+    """(soft mask 0..1, info) of what `aligned` (already registered on the master) adds for `kind`. `prior`: a custom
+    change prior (H x W, 0..1) in place of change_prior(kind) (V5: hair vs the head reference, v5.hair_prior)."""
     m = np.asarray(master.convert("RGBA"))
     v = np.asarray(aligned.convert("RGBA"))
     shape = m.shape[:2]
     dist = colour_distance(m, v)
     dist_s = np.asarray(_L(dist / 255).filter(ImageFilter.GaussianBlur(1.5)), np.float32)
-    prior = change_prior(kind, anc, shape)
+    prior = change_prior(kind, anc, shape) if prior is None else prior
     noise = noise_floor(dist_s, prior, (m[..., 3] > 0) | (v[..., 3] > 0))
     thr = max(floor, k * noise)
     io = Geo(anc, shape).io

@@ -191,7 +191,7 @@ class Import(unittest.TestCase):
         var.save(os.path.join(inbox, "m_bust_hair_slick.png"))  # identical to the imported slick: skipped
         var.save(os.path.join(inbox, "m_bust_hair_mohawk.png"))  # not a catalogue id
         var.save(os.path.join(inbox, "f_bust_beard_short.png"))  # beard is not a female option
-        var.save(os.path.join(inbox, "m_full_hair_slick.png"))  # no full-body master yet
+        var.resize((1024, 1024)).save(os.path.join(inbox, "m_full_hair_slick.png"))  # 1:1 on the full canvas (1:2 / 2:3 are fitted: test_v5_import.py)
         var.save(os.path.join(inbox, "m_bust_shoes_minimal.png"))  # no extraction kind for shoes
         var.save(os.path.join(inbox, "Hair Buzz.png"))  # bad name
         var.convert("RGB").save(os.path.join(inbox, "m_bust_beard_full.png"))  # no alpha
