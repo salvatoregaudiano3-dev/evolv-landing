@@ -22,6 +22,8 @@ import localgen as LG
 
 CN_DEPTH = "diffusers/controlnet-depth-sdxl-1.0-small"
 CN_DEPTH_REVISION = "daf3835d036574dff7c158882e8e77b75b024ee5"
+CN_MODELS = {"small": (CN_DEPTH, CN_DEPTH_REVISION, "fp16"),  # OpenRAIL++
+             "xinsir": ("xinsir/controlnet-depth-sdxl-1.0", "961552fa2913e3aa82cdfb32cb51bf182d95207c", None)}  # Apache-2.0
 
 
 # ───────────── small helpers ─────────────
@@ -181,19 +183,22 @@ def load_depth(path):
 _CN = {}
 
 
-def pipeline_cn(cache):
+def pipeline_cn(cache, which="small"):
+    if _CN.get("which") != which:
+        _CN.clear()
     if "p" not in _CN:
         import torch
         from diffusers import ControlNetModel, StableDiffusionXLControlNetInpaintPipeline
         dev, dt = LG.device_dtype()
-        cn = ControlNetModel.from_pretrained(CN_DEPTH, revision=CN_DEPTH_REVISION, torch_dtype=dt, variant="fp16", cache_dir=cache)
+        rid, rev, var = CN_MODELS[which]
+        cn = ControlNetModel.from_pretrained(rid, revision=rev, torch_dtype=dt, variant=var, cache_dir=cache)
         p = StableDiffusionXLControlNetInpaintPipeline.from_pretrained(LG.SDXL_INPAINT, revision=LG.SDXL_REVISION, controlnet=cn,
                                                                        torch_dtype=dt, variant="fp16", cache_dir=cache)
         p = p.to(dev)
         p.set_progress_bar_config(disable=True)
         if dev == "cpu":
             torch.set_num_threads(os.cpu_count() or 4)
-        _CN["p"] = p
+        _CN["p"], _CN["which"] = p, which
     return _CN["p"]
 
 
@@ -216,7 +221,7 @@ def release():
 
 
 def inpaint_cn(a, mask, depth, prompt, *, strength=0.99, steps=25, seed=1, cfg=6.0, cn_scale=0.7, cn_end=0.8,
-               feather=6, grow=12, cache="hf", window=None, size=None):
+               feather=6, grow=12, cache="hf", window=None, size=None, which="small"):
     """Like localgen.inpaint, with `depth` (HxW float 0..1, near = 1) as the ControlNet image.
     `size`: (w, h) the window is resized to for the model (e.g. full-figure canvases), then back."""
     import torch
@@ -237,7 +242,7 @@ def inpaint_cn(a, mask, depth, prompt, *, strength=0.99, steps=25, seed=1, cfg=6
     mw, mh = (W, wh) if size is None else size
     if size is not None:
         img, msk, ctl = img.resize(size, Image.LANCZOS), msk.resize(size, Image.BILINEAR), ctl.resize(size, Image.BILINEAR)
-    out = pipeline_cn(cache)(prompt=prompt, negative_prompt=LG.NEGATIVE, image=img, mask_image=msk, control_image=ctl,
+    out = pipeline_cn(cache, which)(prompt=prompt, negative_prompt=LG.NEGATIVE, image=img, mask_image=msk, control_image=ctl,
                              height=mh, width=mw, num_inference_steps=steps, strength=strength, guidance_scale=cfg,
                              controlnet_conditioning_scale=cn_scale, control_guidance_end=cn_end,
                              generator=torch.Generator().manual_seed(seed)).images[0]

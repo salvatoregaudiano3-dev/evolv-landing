@@ -1,0 +1,293 @@
+{
+ "gender": "f",
+ "build": "very-full@f",
+ "macro": {
+  "gender": 0.0,
+  "age": 0.5,
+  "muscle": 0.0,
+  "weight": 1.0,
+  "proportions": 0.0,
+  "height": 0.5,
+  "cupsize": 0.5,
+  "firmness": 0.5,
+  "race": {
+   "asian": 0.0,
+   "caucasian": 1.0,
+   "african": 0.0
+  }
+ },
+ "extra_targets": {
+  "stomach/stomach-pregnant-incr": 0.35,
+  "torso/measure-shoulder-dist-incr": 0.771,
+  "torso/measure-bust-circ-incr": 0.023,
+  "torso/measure-waist-circ-incr": 1.0,
+  "torso/measure-hips-circ-incr": 0.664
+ },
+ "arm_angle_deg": 19.5,
+ "anchors_world_m": {
+  "eyeL": [
+   0.0289,
+   -0.1108,
+   1.4923
+  ],
+  "eyeR": [
+   -0.0289,
+   -0.1108,
+   1.4923
+  ],
+  "mouth": [
+   0.0,
+   -0.0556,
+   1.4613
+  ],
+  "neck": [
+   0.0,
+   0.0011,
+   1.3569
+  ],
+  "shoulderL": [
+   0.1695,
+   -0.0208,
+   1.2736
+  ],
+  "shoulderR": [
+   -0.1695,
+   -0.0208,
+   1.2736
+  ],
+  "wristL": [
+   0.3216,
+   -0.1562,
+   0.9127
+  ],
+  "wristR": [
+   -0.3216,
+   -0.1562,
+   0.9127
+  ],
+  "kneeL": [
+   0.1319,
+   -0.047,
+   0.437
+  ],
+  "kneeR": [
+   -0.1319,
+   -0.047,
+   0.437
+  ],
+  "ankleL": [
+   0.1609,
+   -0.0189,
+   0.0732
+  ],
+  "ankleR": [
+   -0.1609,
+   -0.0189,
+   0.0732
+  ],
+  "pelvis": [
+   0.0,
+   -0.0234,
+   0.8315
+  ],
+  "waist": [
+   0.0,
+   -0.0001,
+   0.9676
+  ],
+  "top": [
+   0.0,
+   -0.0433,
+   1.5994
+  ],
+  "ground": [
+   0.0,
+   0.0,
+   -0.0
+  ],
+  "chin": [
+   0.0,
+   -0.1243,
+   1.3919
+  ]
+ },
+ "full": {
+  "res": [
+   1024,
+   2048
+  ],
+  "ortho_scale_m": 2.0,
+  "metres_per_px": 0.0009765625,
+  "anchors_px": {
+   "eyeL": [
+    541.6,
+    458.5
+   ],
+   "eyeR": [
+    482.4,
+    458.5
+   ],
+   "mouth": [
+    512.0,
+    490.2
+   ],
+   "neck": [
+    512.0,
+    597.1
+   ],
+   "shoulderL": [
+    685.6,
+    682.4
+   ],
+   "shoulderR": [
+    338.4,
+    682.4
+   ],
+   "wristL": [
+    841.4,
+    1051.9
+   ],
+   "wristR": [
+    182.6,
+    1051.9
+   ],
+   "kneeL": [
+    647.1,
+    1539.1
+   ],
+   "kneeR": [
+    376.9,
+    1539.1
+   ],
+   "ankleL": [
+    676.7,
+    1911.6
+   ],
+   "ankleR": [
+    347.3,
+    1911.6
+   ],
+   "pelvis": [
+    512.0,
+    1135.1
+   ],
+   "waist": [
+    512.0,
+    995.8
+   ],
+   "top": [
+    512.0,
+    348.8
+   ],
+   "ground": [
+    512.0,
+    1986.6
+   ],
+   "chin": [
+    512.0,
+    561.3
+   ]
+  },
+  "render_s": 5.57,
+  "depth_range_m": [
+   9.70063304901123,
+   10.011744499206543
+  ],
+  "fg_frac": 0.28375720977783203,
+  "silhouette_px_wide": 722
+ },
+ "bust": {
+  "res": [
+   1024,
+   1536
+  ],
+  "ortho_scale_m": 0.5070654159292189,
+  "metres_per_px": 0.00033012071349558525,
+  "anchors_px": {
+   "eyeL": [
+    608.2,
+    490.5
+   ],
+   "eyeR": [
+    433.3,
+    490.5
+   ],
+   "mouth": [
+    520.8,
+    584.5
+   ],
+   "neck": [
+    520.8,
+    900.8
+   ],
+   "shoulderL": [
+    1034.3,
+    1153.1
+   ],
+   "shoulderR": [
+    7.2,
+    1153.1
+   ],
+   "wristL": [
+    1495.1,
+    2246.2
+   ],
+   "wristR": [
+    -453.6,
+    2246.2
+   ],
+   "kneeL": [
+    920.4,
+    3687.2
+   ],
+   "kneeR": [
+    121.1,
+    3687.2
+   ],
+   "ankleL": [
+    1008.1,
+    4789.2
+   ],
+   "ankleR": [
+    33.4,
+    4789.2
+   ],
+   "pelvis": [
+    520.8,
+    2492.2
+   ],
+   "waist": [
+    520.8,
+    2080.0
+   ],
+   "top": [
+    520.8,
+    166.2
+   ],
+   "ground": [
+    520.8,
+    5011.0
+   ],
+   "chin": [
+    520.8,
+    794.7
+   ]
+  },
+  "fit_residual_px": {
+   "top": 12.0,
+   "chin": 7.4,
+   "eyeL": 14.4,
+   "eyeR": 4.7
+  },
+  "note": "anchor keys are character-side (eyeL = character's left = image right); masters.json eyeL is image-left",
+  "render_s": 5.46,
+  "depth_range_m": [
+   9.823979377746582,
+   10.014371871948242
+  ],
+  "fg_frac": 0.6031812032063802,
+  "silhouette_px_wide": 1024
+ },
+ "total_s": 13.14,
+ "build_s": 2.11
+}

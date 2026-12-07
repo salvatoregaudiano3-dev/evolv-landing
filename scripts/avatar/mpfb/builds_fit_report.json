@@ -1,0 +1,434 @@
+{
+ "m_very-slim": {
+  "px": {
+   "shoulder": 504,
+   "chest": 288,
+   "waist": 254,
+   "hip": 323
+  },
+  "ratio": {
+   "shoulder": 0.937,
+   "chest": 0.883,
+   "waist": 0.914,
+   "hip": 0.95
+  },
+  "target": {
+   "shoulder": 0.897,
+   "chest": 0.883,
+   "waist": 0.912,
+   "hip": 0.948
+  },
+  "err": {
+   "shoulder": 0.045,
+   "chest": 0.0,
+   "waist": 0.002,
+   "hip": 0.002
+  },
+  "maxAbsErr": 0.045
+ },
+ "m_slim": {
+  "px": {
+   "shoulder": 515,
+   "chest": 307,
+   "waist": 270,
+   "hip": 336
+  },
+  "ratio": {
+   "shoulder": 0.957,
+   "chest": 0.942,
+   "waist": 0.971,
+   "hip": 0.988
+  },
+  "target": {
+   "shoulder": 0.947,
+   "chest": 0.943,
+   "waist": 0.971,
+   "hip": 0.987
+  },
+  "err": {
+   "shoulder": 0.011,
+   "chest": -0.001,
+   "waist": 0.0,
+   "hip": 0.001
+  },
+  "maxAbsErr": 0.011
+ },
+ "m_medium": {
+  "px": {
+   "shoulder": 538,
+   "chest": 326,
+   "waist": 278,
+   "hip": 340
+  },
+  "ratio": {
+   "shoulder": 1.0,
+   "chest": 1.0,
+   "waist": 1.0,
+   "hip": 1.0
+  },
+  "target": {
+   "shoulder": 1.0,
+   "chest": 1.0,
+   "waist": 1.0,
+   "hip": 1.0
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.0,
+   "waist": 0.0,
+   "hip": 0.0
+  },
+  "maxAbsErr": 0.0
+ },
+ "m_athletic": {
+  "px": {
+   "shoulder": 566,
+   "chest": 346,
+   "waist": 286,
+   "hip": 344
+  },
+  "ratio": {
+   "shoulder": 1.052,
+   "chest": 1.061,
+   "waist": 1.029,
+   "hip": 1.012
+  },
+  "target": {
+   "shoulder": 1.053,
+   "chest": 1.057,
+   "waist": 1.029,
+   "hip": 1.012
+  },
+  "err": {
+   "shoulder": -0.001,
+   "chest": 0.004,
+   "waist": 0.0,
+   "hip": 0.0
+  },
+  "maxAbsErr": 0.004
+ },
+ "m_muscular": {
+  "px": {
+   "shoulder": 623,
+   "chest": 384,
+   "waist": 306,
+   "hip": 362
+  },
+  "ratio": {
+   "shoulder": 1.158,
+   "chest": 1.178,
+   "waist": 1.101,
+   "hip": 1.065
+  },
+  "target": {
+   "shoulder": 1.158,
+   "chest": 1.172,
+   "waist": 1.118,
+   "hip": 1.063
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.005,
+   "waist": -0.015,
+   "hip": 0.002
+  },
+  "maxAbsErr": 0.015
+ },
+ "m_stocky": {
+  "px": {
+   "shoulder": 578,
+   "chest": 386,
+   "waist": 336,
+   "hip": 388
+  },
+  "ratio": {
+   "shoulder": 1.074,
+   "chest": 1.184,
+   "waist": 1.209,
+   "hip": 1.141
+  },
+  "target": {
+   "shoulder": 1.132,
+   "chest": 1.183,
+   "waist": 1.25,
+   "hip": 1.139
+  },
+  "err": {
+   "shoulder": -0.051,
+   "chest": 0.001,
+   "waist": -0.033,
+   "hip": 0.002
+  },
+  "maxAbsErr": 0.051
+ },
+ "m_full": {
+  "px": {
+   "shoulder": 568,
+   "chest": 390,
+   "waist": 362,
+   "hip": 412
+  },
+  "ratio": {
+   "shoulder": 1.056,
+   "chest": 1.196,
+   "waist": 1.302,
+   "hip": 1.212
+  },
+  "target": {
+   "shoulder": 1.105,
+   "chest": 1.195,
+   "waist": 1.382,
+   "hip": 1.215
+  },
+  "err": {
+   "shoulder": -0.044,
+   "chest": 0.001,
+   "waist": -0.058,
+   "hip": -0.002
+  },
+  "maxAbsErr": 0.058
+ },
+ "m_very-full": {
+  "px": {
+   "shoulder": 548,
+   "chest": 422,
+   "waist": 450,
+   "hip": 462
+  },
+  "ratio": {
+   "shoulder": 1.019,
+   "chest": 1.294,
+   "waist": 1.619,
+   "hip": 1.359
+  },
+  "target": {
+   "shoulder": 1.151,
+   "chest": 1.295,
+   "waist": 1.559,
+   "hip": 1.349
+  },
+  "err": {
+   "shoulder": -0.115,
+   "chest": -0.001,
+   "waist": 0.038,
+   "hip": 0.007
+  },
+  "maxAbsErr": 0.115
+ },
+ "f_very-slim": {
+  "px": {
+   "shoulder": 430,
+   "chest": 234,
+   "waist": 228,
+   "hip": 344
+  },
+  "ratio": {
+   "shoulder": 0.903,
+   "chest": 0.886,
+   "waist": 0.891,
+   "hip": 0.95
+  },
+  "target": {
+   "shoulder": 0.897,
+   "chest": 0.883,
+   "waist": 0.912,
+   "hip": 0.948
+  },
+  "err": {
+   "shoulder": 0.007,
+   "chest": 0.003,
+   "waist": -0.023,
+   "hip": 0.002
+  },
+  "maxAbsErr": 0.023
+ },
+ "f_slim": {
+  "px": {
+   "shoulder": 452,
+   "chest": 248,
+   "waist": 248,
+   "hip": 357
+  },
+  "ratio": {
+   "shoulder": 0.95,
+   "chest": 0.939,
+   "waist": 0.969,
+   "hip": 0.986
+  },
+  "target": {
+   "shoulder": 0.947,
+   "chest": 0.943,
+   "waist": 0.971,
+   "hip": 0.987
+  },
+  "err": {
+   "shoulder": 0.003,
+   "chest": -0.004,
+   "waist": -0.002,
+   "hip": -0.001
+  },
+  "maxAbsErr": 0.004
+ },
+ "f_medium": {
+  "px": {
+   "shoulder": 476,
+   "chest": 264,
+   "waist": 256,
+   "hip": 362
+  },
+  "ratio": {
+   "shoulder": 1.0,
+   "chest": 1.0,
+   "waist": 1.0,
+   "hip": 1.0
+  },
+  "target": {
+   "shoulder": 1.0,
+   "chest": 1.0,
+   "waist": 1.0,
+   "hip": 1.0
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.0,
+   "waist": 0.0,
+   "hip": 0.0
+  },
+  "maxAbsErr": 0.0
+ },
+ "f_athletic": {
+  "px": {
+   "shoulder": 500,
+   "chest": 280,
+   "waist": 258,
+   "hip": 366
+  },
+  "ratio": {
+   "shoulder": 1.05,
+   "chest": 1.061,
+   "waist": 1.008,
+   "hip": 1.011
+  },
+  "target": {
+   "shoulder": 1.053,
+   "chest": 1.057,
+   "waist": 1.029,
+   "hip": 1.012
+  },
+  "err": {
+   "shoulder": -0.003,
+   "chest": 0.004,
+   "waist": -0.02,
+   "hip": -0.001
+  },
+  "maxAbsErr": 0.02
+ },
+ "f_muscular": {
+  "px": {
+   "shoulder": 546,
+   "chest": 310,
+   "waist": 250,
+   "hip": 385
+  },
+  "ratio": {
+   "shoulder": 1.147,
+   "chest": 1.174,
+   "waist": 0.977,
+   "hip": 1.064
+  },
+  "target": {
+   "shoulder": 1.158,
+   "chest": 1.172,
+   "waist": 1.118,
+   "hip": 1.063
+  },
+  "err": {
+   "shoulder": -0.009,
+   "chest": 0.002,
+   "waist": -0.126,
+   "hip": 0.001
+  },
+  "maxAbsErr": 0.126
+ },
+ "f_curvy": {
+  "px": {
+   "shoulder": 478,
+   "chest": 286,
+   "waist": 289,
+   "hip": 445
+  },
+  "ratio": {
+   "shoulder": 1.004,
+   "chest": 1.083,
+   "waist": 1.129,
+   "hip": 1.229
+  },
+  "target": {
+   "shoulder": 1.001,
+   "chest": 1.082,
+   "waist": 1.061,
+   "hip": 1.23
+  },
+  "err": {
+   "shoulder": 0.003,
+   "chest": 0.001,
+   "waist": 0.064,
+   "hip": -0.001
+  },
+  "maxAbsErr": 0.064
+ },
+ "f_full": {
+  "px": {
+   "shoulder": 526,
+   "chest": 316,
+   "waist": 318,
+   "hip": 440
+  },
+  "ratio": {
+   "shoulder": 1.105,
+   "chest": 1.197,
+   "waist": 1.242,
+   "hip": 1.215
+  },
+  "target": {
+   "shoulder": 1.105,
+   "chest": 1.195,
+   "waist": 1.382,
+   "hip": 1.215
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.002,
+   "waist": -0.101,
+   "hip": 0.0
+  },
+  "maxAbsErr": 0.101
+ },
+ "f_very-full": {
+  "px": {
+   "shoulder": 548,
+   "chest": 342,
+   "waist": 376,
+   "hip": 488
+  },
+  "ratio": {
+   "shoulder": 1.151,
+   "chest": 1.295,
+   "waist": 1.469,
+   "hip": 1.348
+  },
+  "target": {
+   "shoulder": 1.151,
+   "chest": 1.295,
+   "waist": 1.559,
+   "hip": 1.349
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.0,
+   "waist": -0.058,
+   "hip": -0.001
+  },
+  "maxAbsErr": 0.058
+ }
+}
