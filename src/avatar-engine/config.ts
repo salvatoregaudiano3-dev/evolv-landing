@@ -16,6 +16,7 @@ import {
   GARMENT_COLORS,
   HAIR_COLORS,
   HAIR_STYLES,
+  LEGACY_BUILDS,
   LIP_SHAPES,
   NOSE_SHAPES,
   SHOES,
@@ -58,7 +59,7 @@ export const DEFAULTS: Record<Gender, AvatarConfig> = {
   m: {
     gender: "m",
     skin: "#C99270",
-    build: "athletic",
+    build: "medium",
     face: "oval",
     ears: "standard",
     eyes: "almond",
@@ -81,7 +82,7 @@ export const DEFAULTS: Record<Gender, AvatarConfig> = {
   f: {
     gender: "f",
     skin: "#D3A07C",
-    build: "athletic",
+    build: "medium",
     face: "heart",
     ears: "small",
     eyes: "almond",
@@ -121,6 +122,9 @@ const LISTS: Record<IdKey, Opt[]> = {
 };
 const HEX_KEYS = ["skin", "eyeColor", "hairColor", "topColor", "bottomColor", "shoesColor"] as const;
 
+/** Current id of a build id (former ids such as `lean`, `solid`, `broad` are migrated; anything else unchanged). */
+export const migrateBuild = (id: string): string => (Object.hasOwn(LEGACY_BUILDS, id) ? LEGACY_BUILDS[id] : id);
+
 const valid = (key: IdKey, id: unknown, g: Gender) => typeof id === "string" && forGender(LISTS[key], g).some((o) => o.id === id);
 
 /** Coerce any input into a valid config. Unknown values fall back to the gender default and are reported. */
@@ -133,7 +137,9 @@ export function sanitize(input: unknown): { config: AvatarConfig; warnings: stri
   const out: AvatarConfig = { ...d, accessories: [...d.accessories] };
   for (const k of Object.keys(LISTS) as IdKey[]) {
     if (raw[k] === undefined) continue;
-    if (valid(k, raw[k], g)) out[k] = raw[k] as string;
+    // former build ids load as their current id (catalog.ts LEGACY_BUILDS): a rename, not a repair, so no warning
+    const v = k === "build" && typeof raw[k] === "string" ? migrateBuild(raw[k] as string) : raw[k];
+    if (valid(k, v, g)) out[k] = v as string;
     else warnings.push(`${k}: "${String(raw[k])}" not available → "${d[k]}"`);
   }
   for (const k of HEX_KEYS) {
