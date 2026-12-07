@@ -51,7 +51,9 @@ import argparse, hashlib, io, json, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
+import align as A
 import extract_layer as X
+import masking
 import qa
 import views
 
@@ -74,6 +76,15 @@ LAYER_OF = {"hair": "hairFront", "beard": "beard", "top": "top", "top-reveal": "
             "acc-head": "headAcc", "acc-body": "bodyAcc", "acc-back": "accBack", "acc-front": "accFront"}
 OVERLAY_KINDS = ("eyes-closed",)  # animation overlays (manifest "blinks"), not catalogue options
 THUMB_KEYS = ("hair", "beard", "top")
+# thumbnail framing of the kinds whose config key is not a THUMB_KEYS one (face presets, accessories, full view)
+THUMB_OF_KIND = {"head": "hair", "acc-head": "hair", "acc-body": "top", "acc-front": "top", "bottom": "bottom", "shoes": "shoes"}
+
+
+def needs_align(p):
+    """Rows registered by align.py before extraction: imported with alignment ("align": true, import_batch.py) or
+    of a masking kind (masking.py compares pixel by pixel, it needs the master's frame). Rows imported before
+    alignment existed carry no flag and keep their calibrated extraction exactly (byte-identical rebuilds)."""
+    return bool(p.get("align")) or masking.STATUS.get(p["part"], {}).get("extract") == "masking"
 # Above this many parts the per-gender manifest data leaves the JS bundle (public/avatar/raster/{g}/manifest.json,
 # loaded on demand). Chosen from the 500-part measurement in tests/avatar-pipeline.test.ts (AVATAR_ENGINE.md §8b).
 SPLIT_PARTS = 300
@@ -187,6 +198,9 @@ def thumb_box(key, anc):
     top, chin, neck = anc["top"][1], anc["chin"][1], anc["neck"][1]
     if key == "hair":
         side, cy = (chin - top) * 1.22, (top + chin) / 2 - 0.05 * io
+    elif key in ("bottom", "shoes") and "waist" in anc:  # full view only (masking kinds)
+        y0, y1 = (anc["waist"][1], max(anc["ankleL"][1], anc["ankleR"][1])) if key == "bottom" else (min(anc["ankleL"][1], anc["ankleR"][1]) - io, anc["ground"][1])
+        side, cy = max(y1 - y0, 2.5 * io) * 1.1, (y0 + y1) / 2
     elif key == "beard":
         side, cy = 2.5 * io, (eye_y + chin) / 2 + 0.35 * io
     else:  # top: neckline and shoulders
@@ -221,7 +235,40 @@ def kb(path):
     return round(os.path.getsize(path) / 1024, 1) if os.path.exists(path) else None
 
 
-def qa_report_md(rows):
+DERIVE_KINDS = ("eye",)  # colour.py derive(): hair / brow emit nothing today (AVATAR_COLOUR.md §3); add them once they pass
+DERIVED_LAYER = {"eyeColor": "eyes", "hairColor": "hairFront", "browColor": "brows"}  # RASTER_LAYER_ORDER slot of each
+
+
+def derived_out(rec):
+    """colour.py file name ({g}_bust_eye_amber.webp) → public path (public/avatar/raster/{g}/eye_amber.webp)."""
+    name = rec["src"][len(f"{rec['gender']}_bust_"):]
+    return f"public/avatar/raster/{rec['gender']}/{name}"
+
+
+def publish_derived(masters, codec):
+    """Run colour.derive() (eye colours today), put each layer back on its bust canvas and export it like a part:
+    crop on the 4 px grid + md tier (export_cropped). Returns the manifest records (colour.ts DerivedColourLayer +
+    view, layer, published src and box). Deterministic (~3 s): --post regenerates the same bytes."""
+    import tempfile
+    import colour
+    out = []
+    with tempfile.TemporaryDirectory(prefix="avatar-derived-") as tmp:
+        recs = colour.derive(tmp, kinds=DERIVE_KINDS, root=os.getcwd())
+        for rec in sorted(recs, key=lambda r: (r["gender"], r["slot"], r["src"])):
+            v = views.view_of(masters, rec["gender"], "bust")
+            full = Image.new("RGBA", tuple(v["canvas"]), (0, 0, 0, 0))
+            full.paste(Image.open(os.path.join(tmp, rec["src"])).convert("RGBA"), (rec["x"], rec["y"]))
+            src = os.path.join(tmp, "full_" + rec["src"])
+            full.save(src, "WEBP", lossless=True, quality=100, method=6)
+            dst = derived_out(rec)
+            box, diffs = export_cropped(src, dst, codec)
+            print(f"derived {dst} box {box} max diff vs full canvas {diffs}")
+            out.append({"gender": rec["gender"], "view": "bust", "slot": rec["slot"], "id": rec["id"], "value": rec["value"], "layer": DERIVED_LAYER[rec["slot"]],
+                        "over": rec["over"], "src": web(dst), "box": box, "derivedFrom": rec["derivedFrom"], "status": rec["status"], "metrics": rec["metrics"]})
+    return out
+
+
+def qa_report_md(rows, derived=()):
     """Consolidated, human-readable QA report (deterministic: no dates, so --post stays byte-identical)."""
     ok = sum(r["status"] == "ok" for r in rows)
     out = [
@@ -243,6 +290,26 @@ def qa_report_md(rows):
         out.append(
             f"| {r['gender']} | {r['view']} | {r['option']} | {r['kind']} | {status} | {fails} | {metrics} | {r['full']} | {r['md']} | {r['thumb'] if r['thumb'] is not None else '—'} | {r['box']} | {r['decoded']} |"
         )
+    aligned = [r for r in rows if r.get("align")]
+    if aligned:  # only rows registered by align.py (imports since V4): legacy reports keep their exact text
+        out += ["", "## Alignment (align.py)", "",
+                "Registration of the delivery on its master before extraction; limits in `scripts/avatar/align.py` LIMITS.", "",
+                "| gender | view | option | kind | verdict | shift px | scale | rotation ° | residual | inliers | exposure Δ | corrected | notes |",
+                "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+        for r in aligned:
+            al = r["align"]
+            t = al["transform"]
+            notes = "; ".join(al.get("reasons", []) + al.get("warnings", [])) or "—"
+            out.append(f"| {r['gender']} | {r['view']} | {r['option']} | {r['kind']} | {al['verdict']} | {t['refShiftPx']} | {t['scale']} | {t['rotationDeg']} | "
+                       f"{al['residual']} | {al['inliers']} | {al['exposure']['exposureDelta']} | {'yes' if al.get('exposureCorrected') else 'no'} | {notes} |")
+    if derived:  # colour.py derive(): only layers that passed its QA are published
+        out += ["", "## Derived colour layers (colour.py derive)", "",
+                "Measured recolours of an approved render (AVATAR_COLOUR.md); emitted only when they pass colour.py's thresholds.", "",
+                "| gender | slot | id | value | layer | over | box | full KB | md KB | metrics |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for d in derived:
+            p = "public" + d["src"]
+            metrics = ", ".join(f"{k} {v}" for k, v in d["metrics"].items())
+            out.append(f"| {d['gender']} | {d['slot']} | {d['id']} | {d['value']} | {d['layer']} | {d['over']} | {d['box']} | {kb(p)} | {kb(md_path(p))} | {metrics} |")
     return "\n".join(out) + "\n"
 
 
@@ -259,6 +326,7 @@ def published_files(manifest):
     for p in manifest["parts"]:
         urls += [p["src"]] + ([p["base"]] if p.get("base") else [])
     urls += [b["src"] for b in manifest.get("blinks", [])]
+    urls += [d["src"] for d in manifest.get("derived", [])]
     out = {}
     for u in urls:
         out[u] = "public" + u
@@ -368,6 +436,10 @@ def main(argv=None):
     ap.add_argument("--crop-codec", choices=["lossless", "lossy"], default="lossless", help="codec of the cropped public layers (lossless: pixel-identical to the sources)")
     ap.add_argument("--config", default=HERE, help="directory of masters.json, parts.json, qa_thresholds.json and reports/ (default: this script's)")
     ap.add_argument("--strict", action="store_true", help="exit 1 when any part is needs-fix (CI)")
+    ap.add_argument("--align", action=argparse.BooleanOptionalAction, default=True,
+                    help="register the variant on its master (align.py) before extracting rows imported with alignment (\"align\": true) and every masking kind; legacy rows are extracted as before")
+    ap.add_argument("--derived", action=argparse.BooleanOptionalAction, default=True,
+                    help="publish the derived colour layers of colour.py derive() (eye colours) with the parts (default on)")
     ap.add_argument("--split-manifest", action="store_true", help=f"per-gender manifest JSON even below {SPLIT_PARTS} parts")
     a = ap.parse_args(argv)
     reports = os.path.join(a.config, "reports")
@@ -392,9 +464,17 @@ def main(argv=None):
         v = views.view_of(masters, g, views.part_view(p))
         base_src = qa.source_of(p["baseOut"]) if p.get("baseOut") else None
         os.makedirs(os.path.dirname(qa.source_of(p["out"])), exist_ok=True)
-        layer, rep = X.extract(p["part"], X.load(v["master"]), X.load(p["variant"]), v["anchors"], base_src, p.get("hairLum", 80), p.get("opts"))
+        master_im, variant_im = X.load(v["master"]), X.load(p["variant"])
+        arep = None
+        if a.align and needs_align(p):
+            variant_im, arep = A.align(master_im, variant_im, p["part"], v["anchors"])
+            if arep["verdict"] == "reject":
+                raise SystemExit(f"alignment rejected {p['variant']}: {'; '.join(arep['reasons'])}")
+        layer, rep = X.extract(p["part"], master_im, variant_im, v["anchors"], base_src, p.get("hairLum", 80), p.get("opts"))
         save_webp(layer, qa.source_of(p["out"]), q=88)
         rep = {"variant": p["variant"], **rep}
+        if arep:
+            rep["align"] = arep
         json.dump(rep, open(report_path(p, reports=reports), "w"), indent=2)
         print("extracted", json.dumps(rep))
 
@@ -407,6 +487,9 @@ def main(argv=None):
         for out in [p["out"]] + ([p["baseOut"]] if p.get("baseOut") else []):
             boxes[out], diffs = export_cropped(qa.source_of(out), out, a.crop_codec)
             print(f"crop {out} box {boxes[out]} md {scaled(boxes[out], MD_SCALE)} max diff vs full canvas {diffs}")
+
+    # 3b. derived colour layers (colour.py derive(): measured recolours of approved renders that pass QA)
+    derived = publish_derived(masters, a.crop_codec) if a.derived else []
 
     # 4-5. thumbnails + QA
     thresholds = json.load(open(thresholds_file))
@@ -434,7 +517,7 @@ def main(argv=None):
             b = Image.open(qa.source_of(p["baseOut"]) if p.get("baseOut") else v["base"]).convert("RGBA")
             composed = Image.alpha_composite(b, Image.open(qa.source_of(p["out"])).convert("RGBA"))
             out = thumb_path(g, p["key"], p["value"])
-            thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, p["key"], anc, out)}
+            thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, THUMB_OF_KIND.get(p["part"], p["key"]), anc, out)}
         rf = report_path(p, reports=reports)
         rep = json.load(open(rf)) if os.path.exists(rf) else None
         r = qa.check_part(p, masters, rep, thresholds)
@@ -465,6 +548,7 @@ def main(argv=None):
             "thumb": kb(out) if out else None,
             "box": " + ".join(str(boxes[f]) for f in files),
             "decoded": " + ".join(f"{boxes[f][2] * boxes[f][3] * 4 / 1e6:.2f} / {round(boxes[f][2] * MD_SCALE) * round(boxes[f][3] * MD_SCALE) * 4 / 1e6:.2f}" for f in files),
+            "align": (rep or {}).get("align"),
         })
 
     # 6. manifest
@@ -476,6 +560,8 @@ def main(argv=None):
         for g in views.GENDERS
     }
     manifest = {"version": MANIFEST_VERSION, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "masters": mast, "parts": entries, "blinks": blinks, "thumbs": thumbs}
+    if derived:
+        manifest["derived"] = derived
     version_files(manifest)
     prev = read_manifest()
     split = a.split_manifest or len(entries) > SPLIT_PARTS
@@ -486,7 +572,7 @@ def main(argv=None):
 
     # 7. consolidated QA report
     with open(os.path.join(reports, "QA_REPORT.md"), "w") as f:
-        f.write(qa_report_md(rows))
+        f.write(qa_report_md(rows, derived))
     bad = [r for r in rows if r["status"] != "ok"]
     print(f"QA report → {os.path.join(reports, 'QA_REPORT.md')}: {len(rows) - len(bad)} ok, {len(bad)} needs-fix")
     if a.strict and bad:

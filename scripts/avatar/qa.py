@@ -181,12 +181,36 @@ def metrics(kind, master, composed, anc, rep=None):
         out["armShift"] = round(max(abs(v) for v in arm), 3) if arm else 0.0
     if kind == "top-reveal":
         out["straightEdge"], _ = straight_edge(composed, anc, io)
+    if kind in MASKING_THRESHOLDS:
+        # masking kinds (masking.py): nothing may change outside the kind's region prior
+        import masking
+        outside = (masking.change_prior(kind, anc, (h, w)) <= 0.02) & (m_sil | c_sil)
+        out["outsideChange"] = round(float(diff[outside].mean()), 2) if outside.any() else 0.0
+    al = (rep or {}).get("align")
+    if al:  # imports registered by align.py (rows with "align": true); legacy rows carry none → metrics unchanged
+        out["alignShift"] = al["transform"]["refShiftPx"]
+        out["alignResidual"] = al["residual"]
+        out["exposureDelta"] = al["exposure"]["exposureDelta"]
     return out
+
+
+# Kinds extracted by masking.py (no real sample yet: synthetic calibration, see AVATAR_PIPELINE.md §5), used when
+# qa_thresholds.json has no entry for the kind. The alignment limits apply to every row that carries alignment
+# metrics (imports registered by align.py); legacy rows have none, so their verdicts are unchanged.
+MASKING_THRESHOLDS = {
+    "head": {"outsideChange": {"max": 4}},
+    "acc-head": {"outsideChange": {"max": 4}},
+    "acc-body": {"outsideChange": {"max": 4}, "faceChange": {"max": 4}},
+    "acc-front": {},
+    "bottom": {"outsideChange": {"max": 4}, "faceChange": {"max": 4}},
+    "shoes": {"outsideChange": {"max": 4}, "faceChange": {"max": 4}},
+}
+ALIGN_THRESHOLDS = {"alignResidual": {"max": 35}, "alignShift": {"max": 80}, "exposureDelta": {"max": 25}}
 
 
 def judge(kind, m, thresholds):
     """Return the list of failed checks (empty = accepted)."""
-    t = thresholds[kind]
+    t = {**ALIGN_THRESHOLDS, **(thresholds[kind] if kind in thresholds else MASKING_THRESHOLDS[kind])}
     fails = []
     for key, rule in t.items():
         if key.startswith("_") or key not in m:

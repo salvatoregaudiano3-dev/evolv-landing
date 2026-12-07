@@ -412,10 +412,18 @@ def extract(part, master, variant, anc, base_out=None, hair_lum=80, opts=None):
     seam / band = top-reveal seam height above the neck anchor and feather width (default 60 / 36),
     neckEdge = top-reveal: px over which the master neck sides fade into a wider variant neck (default 0)."""
     opts = opts or {}
-    eyes = [*anc["eyeL"], *anc["eyeR"]]
-    mouth, chin, neck = anc["mouth"][1], anc["chin"][1], anc["neck"][1]
     if master.size != variant.size:
         raise SystemExit(f"canvas mismatch {variant.size} vs {master.size}")
+    import masking
+    if masking.STATUS.get(part, {}).get("extract") == "masking":
+        # kinds without a calibrated extraction (face preset, accessories, full-view bottom/shoes): region prior +
+        # difference (masking.py). `variant` must already be registered on the master (align.py, build_parts --align).
+        try:
+            return masking.extract(part, master, variant, anc)
+        except ValueError as e:
+            raise SystemExit(str(e))
+    eyes = [*anc["eyeL"], *anc["eyeR"]]
+    mouth, chin, neck = anc["mouth"][1], anc["chin"][1], anc["neck"][1]
     eye_zone = eye_regions(anc, (master.height, master.width), feather=False) > 0 if part == "eyes-closed" else None
     t = register_neck(master, variant, neck, dy_max=int(opts.get("neckDy", 40)), scales=tuple(opts.get("neckScale", (0.98, 1.02)))) if part.startswith("top") else register(master, variant, eyes, eye_zone)
     aligned = (warp_padded if part.startswith("top") else warp)(variant, t["scale"], *t["from"], *t["to"])
