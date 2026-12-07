@@ -95,6 +95,11 @@ export type RasterPlanLayer = {
   rig: Rig;
   /** decoded RGBA bytes of the file at the chosen tier */
   decodedBytes: number;
+  /**
+   * V5 head group only: draw the image at `box` (bust-canvas px), then map it with this matrix (Skia: a Group with
+   * `matrix` = toMatrix3(transform), or canvas.concat). Absent on every V4 layer, so V4 plans are unchanged.
+   */
+  transform?: Mat2D;
 };
 
 export type RasterPlan = {
@@ -142,7 +147,8 @@ export interface ImageDecoder<T> {
   release?(image: T): void;
 }
 
-export type DecodeCacheStats = { entries: number; bytes: number; maxBytes: number; maxEntries: number; pinned: number; evictions: number };
+/** `peakBytes`: highest decoded total since creation (or the last clear): what a progressive load really held. */
+export type DecodeCacheStats = { entries: number; bytes: number; maxBytes: number; maxEntries: number; pinned: number; evictions: number; peakBytes: number; decodes: number };
 
 /** Bounded LRU of decoded images, by entry count and decoded bytes; pinned entries (on screen) are never evicted. */
 export interface DecodeCache<T> {

@@ -2,8 +2,8 @@
  * Raster (illustrated) layer support. Pure data + maths, no DOM: the web renders it with SVG <image>,
  * React Native can render the same layers with Skia <Image> on the same anchors.
  *
- * Raster assets live on their own canvas per camera view (the ChatGPT masters: bust = 1024 × 1536; an optional
- * full-body master brings its own canvas). They do NOT share the vector engine's 1000 × 2000 space: framings and
+ * Raster assets live on their own canvas per camera view, read from the manifest (bust: 1024 × 1536 legacy or
+ * 1536 × 1536 wide, see bust-canvas.ts; an optional full-body master brings its own canvas, 1024 × 2048). They do NOT share the vector engine's 1000 × 2000 space: framings and
  * anchors are measured on the masters (docs: AVATAR_AI_ASSET_LIST.md §2, §19). A part image (hair, top, beard…)
  * is generated on the same canvas as its master, aligned to it, so layers stack without any offset. The published
  * file of a part is cropped to its content (`box`, canvas px): it is drawn at that box, so only the pixels it
@@ -71,6 +71,17 @@ export type RasterViewInfo = {
    * generated head. It exists for this engine only while it has allowed bodies, and is drawn only in V5 mode.
    */
   v5Only?: boolean;
+  /**
+   * Where the head space (the legacy 1024 × 1536 bust area every head layer was drawn in) sits on this view's canvas:
+   * [dx, dy] canvas px. Present only when the manifest declares it (wide bust: [256, 0]); absent = [0, 0] or, on a
+   * canvas wider than the head space, centred (bust-canvas.ts headSpaceOrigin). The face view is this crop.
+   */
+  origin?: Pt;
+  /**
+   * Crop box of the view's base file on the canvas (smart cropping: transparent margins trimmed on the 4 px grid).
+   * Absent = the base covers the whole canvas (every legacy manifest).
+   */
+  box?: Box;
 };
 
 /**
@@ -275,7 +286,8 @@ export type RasterManifest = {
       /** V5 (AVATAR_V5_CONTRACT.md §1): head layers by `${preset}~${tone}` on the bust canvas */
       heads?: Record<string, ManifestHead>;
       /** `bodies` (V5): body bases of the view by build id or `${build}~${tone}` */
-      views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]>; bodies?: Record<string, ManifestBody>; v5?: boolean }>;
+      /** `origin` (optional): head-space position on the canvas; `box` (optional): crop box of the base file */
+      views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]>; bodies?: Record<string, ManifestBody>; v5?: boolean; origin?: number[]; box?: number[] }>;
     }
   >;
   /** `box` / `baseBox`: [x, y, w, h] of the cropped file on its view's canvas; the md file is the same box × 0.75 */
@@ -293,8 +305,21 @@ export type RasterManifest = {
 /** One gender's data file of a split manifest (public/avatar/raster/{g}/manifest.json). */
 export type RasterGenderData = { version: number; gender: string; parts: ManifestPart[]; blinks?: ManifestBlink[]; thumbs: Record<string, ManifestThumb>; files?: Record<string, string> };
 
-/** Bust canvas (the manifest `tiers.full`): unknown URLs and budgets default to it. */
-const BUST = { w: 1024, h: 1536 };
+/**
+ * Bust canvas of a manifest: the largest bust canvas of its masters (both genders share it in practice). Unknown URLs,
+ * budgets and the default tier maths read it from here, never from a constant (legacy 1024 × 1536, wide 1536 × 1536).
+ */
+export function bustCanvasOf(manifest: RasterManifest): { w: number; h: number } {
+  const vs = Object.values(manifest.masters)
+    .map((m) => m?.views?.bust?.canvas)
+    .filter((c): c is number[] => Array.isArray(c));
+  if (!vs.length) return { w: manifest.tiers.full[0], h: manifest.tiers.full[1] };
+  return { w: Math.max(...vs.map((c) => c[0])), h: Math.max(...vs.map((c) => c[1])) };
+}
+/** Bust canvas of the shipped manifest. */
+const BUST = bustCanvasOf(RASTER_MANIFEST);
+/** Width of the bust framing and of the face crop: the head space (legacy bust canvas width). Fixed: the head never shrinks. */
+export const BUST_FRAME_W = 1024;
 
 const GENDERS: Gender[] = ["m", "f"];
 const asBox = (b: number[]): Box => [b[0], b[1], b[2], b[3]];
@@ -325,7 +350,16 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
             }),
           )
         : undefined;
-      views[asView(name)] = { view: asView(name), canvas: { w: v.canvas[0], h: v.canvas[1] }, src: v.src, anchors, ...(bodies ? { bodies } : {}), ...(v.v5 ? { v5Only: true } : {}) };
+      views[asView(name)] = {
+        view: asView(name),
+        canvas: { w: v.canvas[0], h: v.canvas[1] },
+        src: v.src,
+        anchors,
+        ...(bodies ? { bodies } : {}),
+        ...(v.v5 ? { v5Only: true } : {}),
+        ...(v.origin ? { origin: asPt(v.origin) } : {}),
+        ...(v.box ? { box: asBox(v.box) } : {}),
+      };
     }
     const heads = m.heads
       ? Object.fromEntries(Object.entries(m.heads).map(([key, h]): [string, RasterHead] => [key, { key, preset: h.preset, tone: h.tone, src: h.src, box: asBox(h.box), status: asStatus(h.status), anchors: asPts(h.anchors) }]))
@@ -346,7 +380,7 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
   return out;
 }
 
-/** Decoded size of a full-canvas raster image (RGBA 1024 × 1536): the worst case for one bust layer (a master base). */
+/** Decoded size of a full-canvas bust image of the shipped manifest (RGBA, 1024 × 1536 legacy): the worst case for one bust layer. */
 export const RASTER_DECODED_BYTES = BUST.w * BUST.h * 4;
 
 export type RasterTier = "full" | "md";
@@ -398,6 +432,7 @@ export function rasterBlinkWindows(t0: number, horizon: number, step = 0.01): [n
  * the bust; a 1× desktop bust and DPR 2 small phones get `md` (3.4 MB decoded instead of 6.3 MB).
  */
 export function chooseTier(stageDevicePx: number, viewBoxW: number, canvasW: number = BUST.w): RasterTier {
+  // canvasW cancels out (needed ≤ 0.825 · canvasW ⇔ stageDevicePx / viewBoxW ≤ 0.825): any canvas gives the same tier
   const mdW = canvasW * 0.75;
   const needed = stageDevicePx * (canvasW / viewBoxW);
   return needed <= mdW * 1.1 ? "md" : "full";
@@ -453,6 +488,8 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   const headAllowed = (h: RasterHead | undefined): h is RasterHead => !!h && (h.status === "ok" || h.status === "derived" || (EXPERIMENTAL && h.status === "experimental"));
   const bodyAllowed = (b: RasterBody | undefined): b is RasterBody => !!b && (b.status === "ok" || (EXPERIMENTAL && b.status === "experimental"));
   const MD_SCALE = manifest.tiers.md[0] / manifest.tiers.full[0];
+  /** this manifest's bust canvas (unknown URLs count as one full bust image) */
+  const BUST_C = bustCanvasOf(manifest);
   const PARTS: RasterPart[] = [];
   // indexes (built once, extended by addRasterData): O(1) per lookup whatever the catalogue size
   const byOption = new Map<string, RasterPart>(); // g|view|key|value[@build]
@@ -472,7 +509,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   for (const m of Object.values(MASTERS)) {
     for (const v of Object.values(m.views)) {
       if (!v) continue;
-      boxOf.set(v.src, [0, 0, v.canvas.w, v.canvas.h]);
+      boxOf.set(v.src, v.box ?? [0, 0, v.canvas.w, v.canvas.h]);
       for (const b of Object.values(v.bodies ?? {})) boxOf.set(b.src, b.box);
     }
     for (const h of Object.values(m.heads ?? {})) boxOf.set(h.src, h.box);
@@ -491,7 +528,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
         src: q.src,
         box: asBox(q.box),
         ...(q.build ? { build: q.build } : {}),
-        ...(q.base ? { base: q.base, baseBox: asBox(q.baseBox ?? [0, 0, MASTERS[q.gender as Gender].views[asView(q.view)]?.canvas.w ?? BUST.w, MASTERS[q.gender as Gender].views[asView(q.view)]?.canvas.h ?? BUST.h]) } : {}),
+        ...(q.base ? { base: q.base, baseBox: asBox(q.baseBox ?? [0, 0, MASTERS[q.gender as Gender].views[asView(q.view)]?.canvas.w ?? BUST_C.w, MASTERS[q.gender as Gender].views[asView(q.view)]?.canvas.h ?? BUST_C.h]) } : {}),
         qa: asQa(q.qa),
       };
       const id = `${p.gender}|${p.view}|${p.key}|${p.value}${p.build ? `@${p.build}` : ""}`;
@@ -576,7 +613,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
 
   /** Canvas box of a raster file (either tier's URL); the bust canvas for an unknown URL. */
   function rasterBox(src: string): Box {
-    return boxOf.get(src) ?? boxOf.get(src.replace(/\/md\/([^/]+)$/, "/$1")) ?? [0, 0, BUST.w, BUST.h];
+    return boxOf.get(src) ?? boxOf.get(src.replace(/\/md\/([^/]+)$/, "/$1")) ?? [0, 0, BUST_C.w, BUST_C.h];
   }
 
   /**
@@ -801,7 +838,8 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     const sel = rasterV5(c, view);
     if (sel?.active) return composeV5(c, compat, reference, view, v, sel);
     const hiddenLayers = new Set(compat.hiddenLayers);
-    const layers: RasterLayer[] = [{ id: "base", src: v.src, x: 0, y: 0, w: v.canvas.w, h: v.canvas.h, rig: "upper" }];
+    const [vx, vy, vw, vh] = v.box ?? [0, 0, v.canvas.w, v.canvas.h];
+    const layers: RasterLayer[] = [{ id: "base", src: v.src, x: vx, y: vy, w: vw, h: vh, rig: "upper" }];
     const missing: RasterResult["missing"] = [];
     for (const key of KEYS[view]) {
       const val = c[key] as string;
@@ -888,15 +926,38 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     const a = MASTERS[g].anchors;
     const { w: W } = MASTERS[g].canvas;
     const cx = (a.eyeL[0] + a.eyeR[0]) / 2;
+    // the face framing is anchor-based: on a wide canvas it falls inside the face crop (rasterViewCrop) by itself
     if (view === "face") {
       const y0 = a.top[1] - 45;
       const h = a.chin[1] + 95 - y0;
       const w = h * 0.8;
       return `${(cx - w / 2).toFixed(1)} ${y0.toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`;
     }
-    const w = W;
+    // A fixed head-space-wide frame (BUST_FRAME_W) centred on the face axis (`top` = highest opaque pixel ON the face
+    // axis), kept inside the canvas. Legacy 1024-wide canvas: the clamp range is [0, 0], so the frame is the former
+    // one byte for byte. Wide 1536 canvas (everything shifted by +256): x0 = 256, same size and eye position in frame.
+    const w = Math.min(W, BUST_FRAME_W);
     const h = w * 1.25;
-    return `0 ${(a.top[1] - 55).toFixed(1)} ${w} ${h}`;
+    const x0 = Math.min(Math.max(a.top[0] - w / 2, 0), W - w);
+    return `${+x0.toFixed(1)} ${(a.top[1] - 55).toFixed(1)} ${w} ${h}`;
+  }
+
+  /**
+   * Region of the bust canvas a view shows as its own canvas: `face` = the central head-space crop of the bust
+   * (x 256–1280 on a 1536-wide bust; the whole canvas on a legacy one), `bust` / `full` = their whole canvas.
+   * Not a third canvas: the face view draws the bust plan, clipped to this box.
+   */
+  function rasterViewCrop(view: "face" | "bust" | "full", g: Gender): Box {
+    if (view === "full") {
+      const v = MASTERS[g].views.full;
+      if (!v) throw new Error(`no full-body master for gender ${g} (check rasterHasView(g, "full"))`);
+      return [0, 0, v.canvas.w, v.canvas.h];
+    }
+    const b = MASTERS[g].views.bust;
+    if (view === "bust") return [0, 0, b.canvas.w, b.canvas.h];
+    const w = Math.min(b.canvas.w, BUST_FRAME_W);
+    const [dx, dy] = b.origin ?? [Math.round((b.canvas.w - w) / 2 / 4) * 4, 0];
+    return [dx, dy, w, b.canvas.h - dy];
   }
 
   return {
@@ -924,6 +985,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     composeRaster,
     rasterPlan,
     rasterFrame,
+    rasterViewCrop,
     rasterV5,
     rasterHasBodies,
     rasterBody,
@@ -981,6 +1043,7 @@ export const {
   composeRaster,
   rasterPlan,
   rasterFrame,
+  rasterViewCrop,
   rasterV5,
   rasterHasBodies,
   rasterBody,

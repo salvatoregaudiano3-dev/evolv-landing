@@ -9,6 +9,7 @@ import { fromJSON, toJSON, type AvatarConfig } from "./config.ts";
 import { hashString, hexToRgb } from "./geometry.ts";
 import { RASTER_MANIFEST } from "./raster-manifest.ts";
 import { rasterTier, type RasterManifest, type RasterResult, type RasterTier } from "./raster.ts";
+import { MEMORY_BUDGET, type DeviceClass } from "./loading.ts";
 import type { Model, Paint, Rig, Stop } from "./types.ts";
 import {
   CONTRACT_VERSION,
@@ -181,7 +182,7 @@ export function rasterRenderPlan(r: RasterResult, tier: RasterTier, resolver: As
     const asset = resolver.resolve(tiered);
     if (!asset) throw new Error(`asset resolver: no asset for "${tiered}"`);
     const box: Rect = { x: l.x, y: l.y, w: l.w, h: l.h };
-    return { id: l.id, src: tiered, asset, box, rig: l.rig, decodedBytes: decodedBytes(box, tier, manifest) };
+    return { id: l.id, src: tiered, asset, box, rig: l.rig, decodedBytes: decodedBytes(box, tier, manifest), ...(l.transform ? { transform: [...l.transform] as Mat2D } : {}) };
   });
   return { kind: "raster", contract: CONTRACT_VERSION, canvas: r.canvas, tier, layers, missing: r.missing, decodedBytes: layers.reduce((s, l) => s + l.decodedBytes, 0) };
 }
@@ -239,16 +240,23 @@ export function msClock(nowMs: () => number): AnimationClock {
 /* ───────────── decode cache ───────────── */
 
 /**
- * Platform-neutral LRU of decoded images, bounded by entries AND decoded bytes. Pinned srcs (the layers on
- * screen) are never evicted, so the budget can be exceeded only by what is actually drawn. Failed decodes are
- * not cached. The platform supplies the decoder (and `release` where bitmaps need explicit disposal, as Skia).
+ * Platform-neutral LRU of decoded images, bounded by entries AND decoded bytes. Eviction is least-recently-used
+ * first (a `get` hit refreshes an entry). Pinned srcs (the layers on screen: the current look) are never evicted,
+ * so the budget can be exceeded only by what is actually drawn. Failed decodes are not cached. The platform
+ * supplies the decoder (and `release` where bitmaps need explicit disposal: Skia `SkImage.dispose()`, called
+ * exactly once per decoded image, also for images that finish decoding after being evicted).
+ *
+ * Budget: `maxBytes`, or `device` = "low" (48 MB) / "default" (96 MB) from loading.ts MEMORY_BUDGET.
  */
-export function createDecodeCache<T>(decoder: ImageDecoder<T>, opts: { maxBytes: number; maxEntries?: number }): DecodeCache<T> {
+export function createDecodeCache<T>(decoder: ImageDecoder<T>, opts: { maxBytes?: number; maxEntries?: number; device?: DeviceClass }): DecodeCache<T> {
+  const maxBytes = opts.maxBytes ?? MEMORY_BUDGET[opts.device ?? "default"];
   const maxEntries = opts.maxEntries ?? Infinity;
   const entries = new Map<string, { p: Promise<T>; bytes: number; image?: T }>();
   let pinned = new Set<string>();
   let bytes = 0;
+  let peakBytes = 0;
   let evictions = 0;
+  let decodes = 0;
   const drop = (src: string) => {
     const e = entries.get(src);
     if (!e) return;
@@ -259,7 +267,7 @@ export function createDecodeCache<T>(decoder: ImageDecoder<T>, opts: { maxBytes:
   };
   const evict = () => {
     for (const src of [...entries.keys()]) {
-      if (bytes <= opts.maxBytes && entries.size <= maxEntries) return;
+      if (bytes <= maxBytes && entries.size <= maxEntries) return;
       if (pinned.has(src)) continue;
       drop(src);
       evictions++;
@@ -274,6 +282,7 @@ export function createDecodeCache<T>(decoder: ImageDecoder<T>, opts: { maxBytes:
         return hit.p;
       }
       const entry = { bytes: size } as { p: Promise<T>; bytes: number; image?: T };
+      decodes++;
       entry.p = decoder.decode(asset, src).then(
         (img) => {
           if (entries.get(src) === entry) entry.image = img;
@@ -291,6 +300,7 @@ export function createDecodeCache<T>(decoder: ImageDecoder<T>, opts: { maxBytes:
       entries.set(src, entry);
       bytes += size;
       evict();
+      peakBytes = Math.max(peakBytes, bytes);
       return entry.p;
     },
     has: (src) => entries.has(src),
@@ -298,9 +308,10 @@ export function createDecodeCache<T>(decoder: ImageDecoder<T>, opts: { maxBytes:
       pinned = new Set(srcs);
       evict();
     },
-    stats: () => ({ entries: entries.size, bytes, maxBytes: opts.maxBytes, maxEntries, pinned: pinned.size, evictions }),
+    stats: () => ({ entries: entries.size, bytes, maxBytes, maxEntries, pinned: pinned.size, evictions, peakBytes, decodes }),
     clear() {
       for (const src of [...entries.keys()]) drop(src);
+      peakBytes = bytes;
     },
   };
 }

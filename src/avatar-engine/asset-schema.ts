@@ -21,9 +21,21 @@ import type { LayerId } from "./types.ts";
 
 export const ASSET_SCHEMA_VERSION = 1;
 
-/** Camera views with their own canvas (bust: 1024 × 1536 measured; full: 1024 × 2048 recommended, §19). */
+/**
+ * Camera views with their own canvas: bust 1536 × 1536 (product decision Dec 2026: 256 px of padding each side of
+ * the former 1024 × 1536, same head pixels), full 1024 × 2048 (§19). Engine and pipeline read the canvas of each
+ * view from the manifest / masters.json: a legacy 1024 × 1536 bust manifest keeps working unchanged
+ * (LEGACY_BUST_CANVAS). These are the targets new art is generated on.
+ */
 export type AssetView = "bust" | "full";
-export const VIEW_CANVAS: Record<AssetView, [number, number]> = { bust: [1024, 1536], full: [1024, 2048] };
+export const VIEW_CANVAS: Record<AssetView, [number, number]> = { bust: [1536, 1536], full: [1024, 2048] };
+/** Former bust canvas = the head space (heads, head parts, blinks, derived layers are drawn in it). */
+export const LEGACY_BUST_CANVAS: [number, number] = [1024, 1536];
+/**
+ * The face view is NOT a canvas: it is the central crop of the bust canvas (x 256–1280 on the wide bust, the whole
+ * legacy bust), so face and bust share the same head pixels. raster.ts rasterViewCrop gives it per manifest.
+ */
+export const FACE_VIEW = { of: "bust" as AssetView, box: [256, 0, 1024, 1536] as [number, number, number, number] };
 
 /** Raster-only layers beyond the vector LayerId set. */
 export type RasterOnlyLayer = "base" | "eyesClosed" | "accBack" | "accFront" | "topTucked";
@@ -184,7 +196,19 @@ export const FILE_BUDGETS = {
   overlay: { full: 80_000, md: 50_000 },
   thumb: { thumb: 24_000 },
 } as const;
-export const FULL_VIEW_FACTOR = (VIEW_CANVAS.full[0] * VIEW_CANVAS.full[1]) / (VIEW_CANVAS.bust[0] * VIEW_CANVAS.bust[1]);
+/** Canvas the FILE_BUDGETS were measured on (the legacy bust): budgets scale from it, never from VIEW_CANVAS.bust. */
+export const BUDGET_CANVAS: [number, number] = LEGACY_BUST_CANVAS;
+/** Full view budgets: × canvas area ratio vs BUDGET_CANVAS (4/3; it would invert to 8/9 if taken from the wide bust). */
+export const FULL_VIEW_FACTOR = (VIEW_CANVAS.full[0] * VIEW_CANVAS.full[1]) / (BUDGET_CANVAS[0] * BUDGET_CANVAS[1]);
+/**
+ * Factor of a budget class on a view's canvas. Full view: FULL_VIEW_FACTOR for every class (as before). Bust: the
+ * classes whose content can span the canvas (bases, wide garments) scale with its width (1.5 on 1536 wide, 1 on the
+ * legacy canvas); face parts, overlays and thumbnails do not grow (the head keeps its size).
+ */
+export function budgetFactor(view: AssetView, canvas: readonly number[], cls: keyof typeof FILE_BUDGETS): number {
+  if (view === "full") return FULL_VIEW_FACTOR;
+  return cls === "base" || cls === "baseReveal" || cls === "partBody" ? Math.max(1, canvas[0] / BUDGET_CANVAS[0]) : 1;
+}
 
 /** Budget class of a manifest file. */
 export function budgetClass(kind: "base" | "baseReveal" | "part" | "overlay", layer?: string): keyof typeof FILE_BUDGETS {
@@ -192,7 +216,11 @@ export function budgetClass(kind: "base" | "baseReveal" | "part" | "overlay", la
   return layer && ["top", "topTucked", "bottom", "shoes", "accBack", "bodyAcc"].includes(layer) ? "partBody" : "partFace";
 }
 
-/** Decoded-bytes budget of one look (all its layers at a tier): what the loader may keep pinned on screen. */
+/**
+ * Decoded-bytes budget of one look (all its layers at a tier): what the loader may keep pinned on screen. Unchanged
+ * for the wide bust: with smart cropping (bases trimmed to their content) a typical wide look stays under it
+ * (AVATAR_ENGINE_BUST1536.md, measured on the widened manifest); without cropping the worst case is at the limit.
+ */
 export const LOOK_DECODED_BUDGET = { bust: { full: 16_000_000, md: 9_000_000 }, full: { full: 21_000_000, md: 12_000_000 } } as const;
 
 /**

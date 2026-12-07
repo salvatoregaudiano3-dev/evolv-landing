@@ -106,3 +106,4 @@ export function evictionPlan(cache: CacheEntry[], budget: number, onScreen: Read
 
 /** Default decoded-memory budgets (bytes): low-end phones / others. A bust look at full tier is ≤ 16 MB (asset-schema LOOK_DECODED_BUDGET). */
 export const MEMORY_BUDGET = { low: 48_000_000, default: 96_000_000 } as const;
+export type DeviceClass = keyof typeof MEMORY_BUDGET;

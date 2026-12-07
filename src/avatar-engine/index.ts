@@ -39,3 +39,4 @@ export * from "./compat.ts";
 export * from "./loading.ts";
 export * from "./editor-model.ts";
 export * from "./colour.ts";
+export * from "./bust-canvas.ts";

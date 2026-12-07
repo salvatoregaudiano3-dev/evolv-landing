@@ -67,7 +67,12 @@ export const COLOUR_TARGETS = {
   skin: ["porcelain", "ivory", "fair", "light", "beige", "warm", "honey", "tan", "brown", "deep"],
 } as const;
 
-const eyeBox: Record<Gender, [number, number, number, number]> = { m: [426, 423, 188, 36], f: [422, 481, 204, 41] };
+/**
+ * Measured eye region per gender, in HEAD-SPACE px (the legacy 1024 × 1536 bust canvas, where the derive step ran).
+ * On a wide bust canvas (1536 × 1536) the region sits at + origin ([256, 0]): use derivedColourLayers(g, slot, origin).
+ */
+export const EYE_BOX_HEAD_SPACE: Record<Gender, readonly [number, number, number, number]> = { m: [426, 423, 188, 36], f: [422, 481, 204, 41] };
+const eyeBox = EYE_BOX_HEAD_SPACE;
 
 /** [id, outsideDE, catchlightDE, lumaCorr, lumaStdRatio, gamutMappedPct, clipPct, achievedDE] per gender. */
 const EYE_METRICS: Record<Gender, [string, number, number, number, number, number, number, number][]> = {
@@ -141,9 +146,15 @@ export function colourAvailability(gender: Gender, slot: ColourSlot, value: stri
   return note ? { ...base, status: "needs-render", note } : { ...base, status: "needs-render" };
 }
 
-/** The derived layers of one gender (what a manifest builder publishes; `src` is relative to its output dir). */
-export function derivedColourLayers(gender: Gender, slot?: ColourSlot): DerivedColourLayer[] {
-  return DERIVED_COLOUR_LAYERS.filter((l) => l.gender === gender && (!slot || l.slot === slot));
+/**
+ * The derived layers of one gender (what a manifest builder publishes; `src` is relative to its output dir).
+ * `origin`: head-space origin on the bust canvas of the target manifest ([256, 0] on the wide bust); default [0, 0]
+ * gives the head-space records exactly as before.
+ */
+export function derivedColourLayers(gender: Gender, slot?: ColourSlot, origin: readonly [number, number] = [0, 0]): DerivedColourLayer[] {
+  const out = DERIVED_COLOUR_LAYERS.filter((l) => l.gender === gender && (!slot || l.slot === slot));
+  const [dx, dy] = origin;
+  return dx === 0 && dy === 0 ? out : out.map((l) => ({ ...l, x: l.x + dx, y: l.y + dy }));
 }
 
 /** Counts per status for a slot over its targets (editor summaries / QA). */
