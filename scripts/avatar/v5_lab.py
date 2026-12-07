@@ -443,13 +443,15 @@ def seam(comp, base, M, anc, band):
 
 
 def continuity(comp, head_v, body_layer, base, M, anc):
-    """|w_head − w_body| / w_body where the mapped jaw curve meets the base's neck edges."""
+    """Width step at the junction: max |w_composite − w_base| / w_base over the rows around the row where the mapped
+    jaw curve meets the base's neck edges."""
     sil = base[..., 3] > 128
     Mi = np.linalg.inv(M)
     chin = V5.apply(M, [anc["chin"]])[0]
     cx = chin[0]
     best = None
-    for y in range(int(chin[1]) - int(3 * V5.scale_of(M) * V5.io_of(anc)), int(chin[1])):
+    sio = V5.scale_of(M) * V5.io_of(anc)
+    for y in range(int(chin[1]) - int(3 * sio), int(chin[1] + 1.5 * sio)):  # the neck edges cross the curve near or below the chin
         if y < 0:
             continue
         r = V5.central_run(sil[y], cx)
@@ -465,14 +467,20 @@ def continuity(comp, head_v, body_layer, base, M, anc):
             break
     if best is None:
         return None
-    ha = head_v[..., 3] > 128
-    ba = body_layer[..., 3] > 128
-    rh = V5.central_run(ha[max(0, best - 3)], cx)
-    rb = V5.central_run(ba[min(ba.shape[0] - 1, best + 3)], cx)
-    if not rh or not rb:
-        return None
-    wh, wb = rh[1] - rh[0], rb[1] - rb[0]
-    return {"row": int(best), "wHead": int(wh), "wBody": int(wb), "ratio": round(abs(wh - wb) / max(wb, 1), 4)}
+    # silhouette width of the composite vs the base itself on the rows around the crossing (±0.3 head io): a head
+    # neck narrower or wider than the body's shows as a step
+    ca, half = comp[..., 3] > 128, max(3, int(0.3 * sio))
+    worst_r, worst_y = 0.0, best
+    for y in range(max(0, best - half), min(sil.shape[0], best + half + 1)):
+        rc, rb = V5.central_run(ca[y], cx), V5.central_run(sil[y], cx)
+        if not rc or not rb:
+            continue
+        r = abs((rc[1] - rc[0]) - (rb[1] - rb[0])) / max(rb[1] - rb[0], 1)
+        if r >= worst_r:
+            worst_r, worst_y = r, y
+    rc, rb = V5.central_run(ca[worst_y], cx), V5.central_run(sil[worst_y], cx)
+    return {"row": int(best), "worstRow": int(worst_y), "wComposite": int(rc[1] - rc[0]) if rc else None, "wBase": int(rb[1] - rb[0]) if rb else None,
+            "ratio": round(float(worst_r), 4)}
 
 
 def leak(head_v, body_layer, M, anc):
@@ -632,7 +640,7 @@ def t6(lot, g, out_dir, th):
             keep &= np.linalg.norm(s - c, axis=1) > 1.15 * r
         S, D = [s[keep]], [mid[keep]]
         for c, r, dl in pins:
-            ps, pd = W.pinned_ring(c, r, dl, 8)
+            ps, pd = W.pinned_ring(c, r, dl)
             S.append(ps), D.append(pd)
         S, D = np.vstack(S), np.vstack(D)
         fwd, inv = W.TPS(S, D), W.TPS(D, S)

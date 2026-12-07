@@ -450,17 +450,18 @@ def v5_part_id(p):
 
 def publish_v5(masters, codec, promoted):
     """Heads and bodies (AVATAR_V5_CONTRACT §1): each full-canvas layer source (v5.process) cropped on the 4 px grid
-    with its md tier, like a part. Returns ({g: heads}, {(g, view): bodies}, QA report rows)."""
+    with its md tier, like a part, always lossy (WebP q88 / md q84, like the V4 bases: lossless whole heads and
+    bodies exceed the size budgets several times). Returns ({g: heads}, {(g, view): bodies}, QA report rows)."""
     heads, bodies, rows = {}, {}, []
     for g in views.GENDERS:
         for key, h in sorted((masters[g].get("heads") or {}).items()):
-            box, _ = export_cropped(h["layer"], h["src"], codec)
+            box, _ = export_cropped(h["layer"], h["src"], "lossy")
             st = "ok" if f"{g}:head:{key}" in promoted and h.get("status") != "needs-fix" else h.get("status") if h.get("status") == "needs-fix" else "experimental"
             heads.setdefault(g, {})[key] = {"src": web(h["src"]), "box": box, "preset": h["preset"], "tone": h["tone"], "status": st, "anchors": h["anchors"]}
             rows.append(f"| {g} | head {key} | {st} | {box} | {kb(h['src'])} / {kb(md_path(h['src']))} | {json.dumps(h.get('qa', {}).get('registration', {}))} |")
         for vn, v in masters[g]["views"].items():
             for key, b in sorted((v.get("bodies") or {}).items()):
-                box, _ = export_cropped(b["layer"], b["src"], codec)
+                box, _ = export_cropped(b["layer"], b["src"], "lossy")
                 st = "ok" if f"{g}:body:{vn}:{key}" in promoted and b.get("status") != "needs-fix" else b.get("status") if b.get("status") == "needs-fix" else "experimental"
                 bodies.setdefault((g, vn), {})[key] = {"build": b["build"], "tone": b["tone"], "src": web(b["src"]), "box": box, "head": b["head"],
                                                        "anchors": b["anchors"], "status": st, "depicts": b.get("depicts", V5.BODY_DEPICTS)}
@@ -625,7 +626,7 @@ def main(argv=None):
             "thumb": kb(out) if out else None,
             "box": " + ".join(str(boxes[f]) for f in files),
             "decoded": " + ".join(f"{boxes[f][2] * boxes[f][3] * 4 / 1e6:.2f} / {round(boxes[f][2] * MD_SCALE) * round(boxes[f][3] * MD_SCALE) * 4 / 1e6:.2f}" for f in files),
-            "align": (rep or {}).get("align"),
+            "align": None if v5row else (rep or {}).get("align"),  # V5 registration: reports/v5/process, not align.py's verdicts
         })
 
     # 6. manifest

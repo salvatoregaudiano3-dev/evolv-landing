@@ -520,6 +520,8 @@ def extract_difference(base_im, img_im, anc, prior_kind="acc-front", prior=None)
     h, w = base_im.size[1], base_im.size[0]
     sp = masking.stable_prior(prior_kind, anc, (h, w))
     aligned, M, rep = register(base_im, img_im, sp)
+    if prior is None:  # a garment may change anything of the figure below the head (the head is the noise reference)
+        prior = np.clip(sum(garment_regions(anc, (h, w)).values()), 0, 1).astype(np.float32)
     soft, info = masking.difference_mask(base_im, aligned, prior_kind, anc, prior=prior)
     return aligned, soft, {"align": rep, "mask": info}
 

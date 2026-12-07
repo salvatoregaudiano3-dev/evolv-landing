@@ -113,9 +113,14 @@ def warp_image(img, tps_inv, size=None, step=4):
     return sample_rgba(a, F[..., 0], F[..., 1])
 
 
-def pinned_ring(centre, radius, delta, n=8):
-    """(src, dst) control points: the centre and a ring of n points, all moved by the same `delta` (rigid)."""
+def pinned_ring(centre, radius, delta, n=16):
+    """(src, dst) control points: the centre, a ring of n points and an inner ring of n/2 points at half the radius,
+    all moved by the same `delta` (rigid). The inner ring keeps the spline from bulging inside the pinned disc when
+    the points just outside it move (one ring of 8: up to 9 px inside a 116 px disc on the synthetic build pair)."""
     c = np.asarray(centre, np.float64)
-    ang = np.arange(n) * 2 * np.pi / n
-    src = np.vstack([c[None], c + radius * np.stack([np.cos(ang), np.sin(ang)], -1)])
+    pts = [c[None]]
+    for rad, k in ((radius, n), (0.5 * radius, max(4, n // 2))):
+        ang = np.arange(k) * 2 * np.pi / k
+        pts.append(c + rad * np.stack([np.cos(ang), np.sin(ang)], -1))
+    src = np.vstack(pts)
     return src, src + np.asarray(delta, np.float64)

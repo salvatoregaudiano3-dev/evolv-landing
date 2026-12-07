@@ -124,5 +124,5 @@ Un file mancante dà `missing-input` con i nomi esatti da consegnare, mai un "pa
 
 ### Validazione
 
-- [Certo, sintetico] I test `scripts/avatar/tests/test_v5_*.py` lo provano su trasformazioni note delle master: padding E1 esatto, scontorno (IoU ≥ 0,99), i 53 nomi del lotto, innesto ritrovato entro 0,5 px, LUT, TPS, cucitura, `missing-input`, identità dei byte senza dati V5.
+- [Certo, sintetico] I test `scripts/avatar/tests/test_v5_*.py` lo provano su trasformazioni note delle master: padding E1 esatto, scontorno (IoU ≥ 0,99), i 53 nomi del lotto, innesto ritrovato entro 0,5 px, LUT, TPS, cucitura, `missing-input`, identità dei byte senza dati V5 (la corsa completa di `build_parts.py --post`, ~2,5 min, solo con `V5_SLOW=1`). Ogni corpo V5 dichiara `depicts: {"top": "tank"}` (la base indossa già la canotta / il top sportivo); `validate.py` controlla che gli id esistano nel catalogo.
 - [ipotesi] Nessuna immagine V5 reale esiste ancora: soglie, maschere dei capi, curva della mandibola e ancore automatiche vanno verificate sul primo lotto.
