@@ -37,7 +37,7 @@ Etichette di affidabilità:
 | Area | Misura | Soglia |
 |---|---|---|
 | Identità | differenza massima nella zona occhi-sopracciglia-naso rispetto alla master | 0 (±1 di arrotondamento): altrimenti `fail` |
-| | quota del viso cambiata | testa ≤ 30 % (capelli e barba), base ≤ 2 % |
+| | quota del viso cambiata | testa ≤ 30 % (capelli e barba); base ≤ 10 % (fascia della mandibola ridipinta per evitare la cucitura) |
 | Carnagione | ΔE della pelle nuova rispetto alla pelle del viso e del collo, dopo la correzione automatica Lab | ≤ 4 `pass`, ≤ 6 `review`, oltre `fail` |
 | Geometria | larghezza del torace rispetto al profilo × la master | ≤ 6 % `pass`, ≤ 10 % `review` |
 | | centratura del corpo; corpo fino al bordo inferiore | ≤ 3 %; ≥ 50 % |

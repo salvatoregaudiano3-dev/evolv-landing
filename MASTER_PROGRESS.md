@@ -110,6 +110,22 @@ Testo della landing corretto: elenca solo le opzioni funzionanti e non promette 
 - ChatGPT non rispetta le master. Alternativa provata: inpainting SDXL **solo dentro una maschera**, con i pixel originali reincollati fuori (identici bit per bit), più deformazione TPS per la corporatura. Strumento `scripts/avatar/localgen.py`, documento `AVATAR_LOCAL_GENERATION.md`.
 - Esiti: canotta, corporatura esile e robusta riuscite sul busto; solo prompt per la corporatura **fallito**; plus-size "morbido" non ancora raggiunto; figura intera e Mac non provati.
 
+## 2026-12-07 — Pilota V2: notebook GPU gratuita + valutazione MPFB2
+
+- **Notebook autonomo:** `kaggle/evolv_avatar_pilot.ipynb`, con codice e master incorporati, generato da `build_kaggle_notebook.py`. Fa:
+  - installazione;
+  - download dei modelli a revisione fissata;
+  - 8 asset × 3 varianti;
+  - checkpoint con impronta dei parametri e ripresa;
+  - controlli automatici (identità bit per bit, geometria, carnagione, trasparenza);
+  - selezione con fogli di confronto e scelta manuale;
+  - ZIP per `import_batch.py`.
+
+  Guida: `AVATAR_KAGGLE_PILOT.md`.
+- **Collaudo:** eseguito cella per cella su CPU in modalità ridotta. **Mai eseguito su Kaggle**, perché da qui non è raggiungibile.
+- **MPFB2:** prova reale riuscita (Blender senza schermo, 10 corpi, mappe di profondità, normali e sagoma, circa 8 s per corpo). Il plus-size morbido è credibile. Collo e spalle vanno allineati alla master maschile. ControlNet non ancora provata.
+- **Licenze:** i termini di Kaggle gratuito risultano limitare l'uso a scopi personali e non commerciali [Probabile, da verificare sul sito]. I pesi BiRefNet sono in zona grigia (dataset DIS5K). Tutto il resto è compatibile con l'uso commerciale.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

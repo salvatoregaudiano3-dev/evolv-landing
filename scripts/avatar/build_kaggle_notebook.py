@@ -57,6 +57,7 @@ OVERRIDE = {}                # scelta manuale dopo aver visto i fogli: {"m_bust_
 ALLOW_REVIEW_IN_ZIP = True   # esporta anche le varianti "review" (da guardare a vista)
 if os.environ.get("EVOLV_SMOKE") == "1":   # collaudo su CPU (non su Kaggle)
     VARIANTS, STEPS = int(os.environ.get("EVOLV_SMOKE_VARIANTS", "2")), 3
+    ONLY = [n for n in os.environ.get("EVOLV_SMOKE_ONLY", "").split(",") if n]
 """),
         md("## 2. Ambiente, dipendenze e file"),
         code(f"""
@@ -135,11 +136,14 @@ for name, s in sel.items():
         md("## 8. Esportazione per l'importatore V5"),
         code("""
 zip_path = pilot.export(sel, allow_review=ALLOW_REVIEW_IN_ZIP)
-shutil.copy(zip_path, os.path.join(os.path.dirname(WORK), os.path.basename(zip_path)) if ON_KAGGLE else zip_path)
+if ON_KAGGLE:  # also at the top of the Output tab, easy to find from a phone
+    shutil.copy(zip_path, os.path.join(os.path.dirname(WORK), os.path.basename(zip_path)))
 print("ZIP:", zip_path)
 print("Importazione (sul computer con il repo): python3 -I scripts/avatar/import_batch.py --from", os.path.basename(zip_path), "--dry-run")
 """),
     ]
+    for i, c in enumerate(cells):
+        c["id"] = f"evolv-{i:02d}"  # nbformat 4.5 requires cell ids
     nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
                                        "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

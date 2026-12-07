@@ -30,6 +30,8 @@ sys.path.insert(0, HERE)
 import localgen as LG  # noqa: E402
 
 MODEL_REVISION = LG.SDXL_REVISION
+PIPELINE_VERSION = 2  # part of every checkpoint key: a change in the generation code regenerates
+PROTECT_MARGIN = 32  # px around the identity core no mask may enter (mask growth 12 + feather 3σ ≈ 18, + 2)
 BG_ONNX = "BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx"  # rembg "birefnet-general-lite" (MIT)
 
 # bust anchors of the original masters (scripts/avatar/masters.json): the face core must stay bit-identical
@@ -38,9 +40,9 @@ ANCHORS = {
     "f": {"eyeL": [442, 502], "eyeR": [605, 494], "top": [512, 158], "mouth": [524, 678], "chin": [524, 788], "earL": [328, 565], "earR": [722, 560], "neck": [525, 985]},
 }
 
-STYLE = ("photorealistic high-end illustrated digital painting, natural skin texture, warm key light from the upper left, "
-         "soft fill from the right, cool rim light from behind on the right, strict front view, flat uniform grey background")
-DIGNITY = "relaxed upright posture, realistic natural proportions, natural unretouched skin, no idealisation, no exaggeration"
+# CLIP reads 77 tokens: subject and change first, then a compact style (pilot.prompt_tokens checks every prompt)
+STYLE = "photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background"
+DIGNITY = "relaxed upright posture, natural proportions"
 
 # build profiles: [y, horizontal scale] below the head (bust canvas 1024×1536; the head above HEAD_Y is never moved)
 PROFILES = {
@@ -49,15 +51,15 @@ PROFILES = {
     "very-full": [[780, 1.18], [860, 1.28], [980, 1.32], [1100, 1.36], [1250, 1.40], [1400, 1.42], [1536, 1.42]],
 }
 BUILD_WORDS = {
-    ("m", "very-slim"): "a very slim, narrow frame: narrow shoulders, slender arms, very low body fat, visible collarbones, natural, not emaciated",
-    ("m", "medium"): "an average build: average shoulders, average arms, a little natural softness",
-    ("m", "very-full"): "a very full-figured plus-size build: thick soft neck, broad soft shoulders, very full round arms, large soft chest",
-    ("f", "very-slim"): "a very slim, narrow frame: narrow shoulders, slender arms, very low body fat, visible collarbones, natural, not emaciated",
-    ("f", "medium"): "an average build: average shoulders, natural soft curves, average arms",
-    ("f", "very-full"): "a very full-figured plus-size build: soft full neck, broad soft shoulders, very full round arms, large soft bust",
+    ("m", "very-slim"): "a very slim narrow frame, slender arms, visible collarbones, not emaciated",
+    ("m", "medium"): "an average build, average shoulders and arms",
+    ("m", "very-full"): "a very full plus-size build, thick soft neck, broad soft shoulders, full round arms, large soft chest",
+    ("f", "very-slim"): "a very slim narrow frame, slender arms, visible collarbones, not emaciated",
+    ("f", "medium"): "an average build, natural soft curves, average arms",
+    ("f", "very-full"): "a very full plus-size build, soft full neck, broad soft shoulders, full round arms, large soft bust",
 }
-GARMENT = {"m": "a plain fitted black sleeveless athletic tank top, bare shoulders and arms",
-           "f": "a plain fitted black sports bra top with wide straps, bare shoulders and arms"}
+GARMENT = {"m": "a plain black sleeveless tank top, bare shoulders and arms",
+           "f": "a plain black sports bra with wide straps, bare shoulders and arms"}
 PERSON = {"m": "man", "f": "woman"}
 TONE = {"m": "warm", "f": "beige"}  # the master tones (AVATAR_V5_LAB_BRIEF.md)
 HEAD_Y = 700  # the male chin: profiles and masks below are written for it and shifted by each master's chin
@@ -78,17 +80,17 @@ def jobs():
     out = []
     for g in ("m", "f"):
         head_passes = [{"mask": {"hair": True}, "strength": 0.55,
-                        "prompt": (f"portrait of the same {PERSON[g]}, " + ("very short even buzz-cut hair about 3 mm long, following the same hairline"
-                                   if g == "m" else "all hair pulled tightly back into a small low bun hidden behind the head, smooth sleek hairline, no loose strands")
+                        "prompt": (f"portrait of the same {PERSON[g]}, " + ("very short even buzz-cut hair, same hairline"
+                                   if g == "m" else "hair pulled tightly back into a small hidden low bun, sleek hairline, no loose strands")
                                    + f", {STYLE}")}]
         if g == "m":
             head_passes.append({"mask": {"beard": True}, "strength": 0.6,
-                                "prompt": f"portrait of the same man, clean-shaven smooth skin on the jaw, chin and upper lip, no stubble, {STYLE}"})
+                                "prompt": f"portrait of the same man, clean-shaven smooth skin on jaw, chin and upper lip, no stubble, {STYLE}"})
         out.append({"name": f"{g}_bust_face_p01~{TONE[g]}.png", "gender": g, "kind": "head", "passes": head_passes})
         for b in ("medium", "very-slim", "very-full"):
             dy = dy_of(g)
             shape = {"mask": {"below": 740 + dy, "jaw": True}, "strength": 0.7,
-                     "prompt": f"portrait of the same {PERSON[g]} with {BUILD_WORDS[(g, b)]}, wearing a plain fitted black t-shirt, {DIGNITY}, {STYLE}"}
+                     "prompt": f"portrait of the same {PERSON[g]} with {BUILD_WORDS[(g, b)]}, plain black t-shirt, {DIGNITY}, {STYLE}"}
             garment = {"mask": {"garment": "dark", "below": 760 + dy}, "strength": 0.99,
                        "prompt": f"portrait of the same {PERSON[g]} with {BUILD_WORDS[(g, b)]}, wearing {GARMENT[g]}, {DIGNITY}, {STYLE}"}
             out.append({"name": f"{g}_bust_base_{b}.png", "gender": g, "kind": "base", "build": b,
@@ -145,9 +147,11 @@ def head_mask(spec, a, an):
 
 
 def mask_for(spec, a, an):
-    if spec.get("hair") or spec.get("beard"):
-        return head_mask(spec, a, an)
-    return LG.build_mask(spec, a, an)
+    m = head_mask(spec, a, an) if spec.get("hair") or spec.get("beard") else LG.build_mask(spec, a, an)
+    x0, y0, x1, y1 = core_box(an)
+    M = PROTECT_MARGIN
+    m[max(y0 - M, 0) : y1 + M, max(x0 - M, 0) : x1 + M] = False  # eyes, brows, nose: never regenerated
+    return m
 
 
 def core_box(an):
@@ -229,6 +233,13 @@ class Pilot:
     def vid(self, job, v):
         return f"{os.path.splitext(job['name'])[0]}__v{v + 1}"
 
+    def fingerprint(self, job, v, seeds):
+        """Checkpoint key: the same parameters → reuse; any change (prompt, steps, seed, model, master) → regenerate."""
+        src = self.master(job["gender"])[1]
+        blob = json.dumps({"job": job, "v": v, "seeds": seeds, "steps": self.steps, "rev": MODEL_REVISION, "code": PIPELINE_VERSION,
+                           "master": hashlib.sha256(open(src, "rb").read()).hexdigest()}, sort_keys=True)
+        return hashlib.sha256(blob.encode()).hexdigest()[:12]
+
     # 1 ─ generate
     def generate(self):
         all_jobs = jobs()
@@ -238,10 +249,12 @@ class Pilot:
             an = anchors_of(job["gender"], src)
             for v in range(self.variants):
                 vid = self.vid(job, v)
+                fp = self.fingerprint(job, v, [seed_of(ji, v, pi, self.base_seed) for pi in range(len(job["passes"]))])
                 key = f"{vid}:generate"
                 out = os.path.join(self.work, "generated", vid + ".png")
-                if self.state["done"].get(key) and os.path.exists(out):
-                    continue  # checkpoint: already generated in an earlier session
+                if self.state["done"].get(key) == fp and os.path.exists(out):
+                    continue  # checkpoint: generated in an earlier session with exactly these parameters
+                self.state["done"].pop(f"{vid}:finish", None)  # a new image needs a new alpha / QA
                 t = time.time()
                 a = src.copy()
                 if "warp" in job:
@@ -262,15 +275,13 @@ class Pilot:
                 self.state["params"][vid] = {"asset": job["name"], "variant": v + 1, "seeds": seeds, "steps": self.steps, "passes": job["passes"],
                                              "warp": job.get("warp"), "model": LG.SDXL_INPAINT, "revision": MODEL_REVISION, "master": os.path.basename(src_path),
                                              "masterSha256": hashlib.sha256(open(src_path, "rb").read()).hexdigest(), "seconds": round(time.time() - t, 1)}
-                self.state["done"][key] = True
+                self.state["done"][key] = fp
                 self.save_state()
                 self.log(f"generated {vid} ({time.time() - t:.0f}s)")
 
     # 2 ─ finish: alpha, fringe, skin colour
     def finish(self):
-        LG._PIPE.clear()  # SDXL out of memory before BiRefNet (16 GB)
-        import gc
-        gc.collect()
+        release_memory()  # SDXL out of memory before BiRefNet (measured: both together killed a 15 GB machine)
         for job in self.jobs:
             src, _ = self.master(job["gender"])
             an = anchors_of(job["gender"], src)
@@ -298,7 +309,7 @@ class Pilot:
                 alpha = src_alpha * (1 - k) + bir * k
                 # un-mix the flat #808080 the model painted on: c = (obs - (1 - a)·128) / a on the edge pixels
                 af = alpha[..., None] / 255
-                edge = (af > 0.03) & (af < 0.97)
+                edge = (af > 0.03) & (af < 0.999)  # every not fully opaque pixel (the masters' skin is 252–254)
                 un = np.where(edge, (rgb - (1 - af) * LG.GREY) / np.maximum(af, 0.03), rgb)
                 rgb = np.where(edge, un, rgb).clip(0, 255)
                 rgba = np.dstack([rgb, alpha]).round().clip(0, 255).astype(np.uint8)
@@ -374,6 +385,28 @@ class Pilot:
         return path
 
 
+def release_memory():
+    import gc
+    LG._PIPE.clear()
+    gc.collect()
+    try:
+        import torch
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except ImportError:
+        pass
+    try:
+        import ctypes
+        ctypes.CDLL("libc.so.6").malloc_trim(0)  # give freed CPU memory back to the system (glibc)
+    except OSError:
+        pass
+
+
+def prompt_tokens(tokenizer):
+    """Token count of every pilot prompt (CLIP limit: 77 including start / end)."""
+    return {f"{j['name']}#{i}": len(tokenizer(p["prompt"])["input_ids"]) for j in jobs() for i, p in enumerate(j["passes"])}
+
+
 def versions():
     out = {}
     for mod in ("torch", "diffusers", "transformers", "accelerate", "rembg", "onnxruntime", "numpy", "PIL", "skimage"):
@@ -388,7 +421,7 @@ def versions():
 
 QA_THRESHOLDS = {
     "coreMaxDiff": 0,  # identity: eyes, brows and nose bit-identical to the master (on grey)
-    "faceChangedPct": {"head": 30.0, "base": 2.0},  # share of the face ellipse that changed (head: hair/beard edits)
+    "faceChangedPct": {"head": 30.0, "base": 10.0},  # share of the face ellipse changed (head: hair/beard; base: the jaw band repainted against the seam)
     "skinDE": [4.0, 6.0],  # pass ≤ 4, review ≤ 6 (CIE76, edited skin median vs the head's own skin)
     "widthErr": [0.06, 0.10],  # chest width vs the target profile × master width
     "centreOffset": 0.03,  # body centre vs head centre, share of the canvas width
@@ -456,7 +489,7 @@ def qa_variant(job, img, src, src_grey, k, an, ref, th):
     m["semiInterior"] = round(float(((al > 12) & (al < 243))[body].mean() * 100), 3)
     if m["semiInterior"] > th["semiInterior"]:
         fails.append(f"transparency: {m['semiInterior']}% semi-transparent pixels inside the body")
-    m["cornerAlpha"] = int(max(al[0, 0], al[0, -1], al[-1, 0] if job["kind"] == "head" else 0, al[-1, -1] if job["kind"] == "head" else 0))
+    m["cornerAlpha"] = int(max(al[0, 0], al[0, -1]))  # top corners: the bust's bottom corners are body
     if m["cornerAlpha"] > th["cornerAlpha"]:
         fails.append("transparency: background left in a corner")
     hd = yy < an["chin"][1]
