@@ -23,6 +23,7 @@ import { blinkAt } from "./animation.ts";
 import { RASTER_LAYER_ORDER, type RasterLayerName } from "./asset-schema.ts";
 import { checkCompat, type Repair } from "./compat.ts";
 import { RASTER_MANIFEST } from "./raster-manifest.ts";
+import { neighbourIndices } from "./loading.ts";
 
 export type Pt = [number, number];
 
@@ -911,6 +912,21 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     return { now, soon: [...new Set(soon)] };
   }
 
+  /**
+   * Selective prefetch (editor): for the options next to the selected one in `options` (the tab's display order),
+   * nearest first, alternating after / before, at most `radius` on each side, the files each would ADD to the
+   * current look (its own layer, a swapped base, another body or head). Never every variant of a slot: feed it to
+   * loading.ts planLoading `neighbours` (fetched at md, decoded only on intent). String-valued keys only.
+   */
+  function rasterNeighbours(c: AvatarConfig, reference: AvatarConfig, key: keyof AvatarConfig, options: readonly string[], radius = 2, view: RasterView = "bust"): string[][] {
+    const onScreen = new Set(composeRaster(c, reference, view).layers.map((l) => l.src));
+    return neighbourIndices(options.length, options.indexOf(c[key] as string), radius).map((j) =>
+      composeRaster({ ...c, [key]: options[j] } as AvatarConfig, reference, view)
+        .layers.map((l) => l.src)
+        .filter((s) => !onScreen.has(s)),
+    );
+  }
+
   /** Camera framings on the raster canvas (4:5, same aspect as the stage). `full` needs a full-body master. */
   function rasterFrame(view: "face" | "bust" | "full", g: Gender): string {
     if (view === "full") {
@@ -984,6 +1000,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     rasterBlink,
     composeRaster,
     rasterPlan,
+    rasterNeighbours,
     rasterFrame,
     rasterViewCrop,
     rasterV5,
@@ -1042,6 +1059,7 @@ export const {
   rasterBlink,
   composeRaster,
   rasterPlan,
+  rasterNeighbours,
   rasterFrame,
   rasterViewCrop,
   rasterV5,

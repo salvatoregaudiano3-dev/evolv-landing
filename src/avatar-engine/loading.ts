@@ -107,3 +107,27 @@ export function evictionPlan(cache: CacheEntry[], budget: number, onScreen: Read
 /** Default decoded-memory budgets (bytes): low-end phones / others. A bust look at full tier is ≤ 16 MB (asset-schema LOOK_DECODED_BUDGET). */
 export const MEMORY_BUDGET = { low: 48_000_000, default: 96_000_000 } as const;
 export type DeviceClass = keyof typeof MEMORY_BUDGET;
+
+/**
+ * Indices of the neighbours of `selected` in a list of `n` options, nearest first, alternating after / before:
+ * i+1, i−1, i+2, i−2 … at most `radius` on each side. `selected` = −1 (not in the list): the first `radius` options.
+ */
+export function neighbourIndices(n: number, selected: number, radius = 2): number[] {
+  if (selected < 0) return Array.from({ length: Math.min(n, radius) }, (_, k) => k);
+  const out: number[] = [];
+  for (let d = 1; d <= radius; d++) {
+    if (selected + d < n) out.push(selected + d);
+    if (selected - d >= 0) out.push(selected - d);
+  }
+  return out;
+}
+
+/**
+ * Peak decoded bytes of a progressive load (md shown first, then full): both tiers are held until the full tier is
+ * decoded and swapped in, then the md copies may go. `layers`: full-tier decoded bytes per layer; `mdScale` 0.75.
+ */
+export function progressivePeakBytes(layers: readonly number[], mdBytes: readonly number[]): { md: number; full: number; peak: number } {
+  const md = mdBytes.reduce((s, b) => s + b, 0);
+  const full = layers.reduce((s, b) => s + b, 0);
+  return { md, full, peak: md + full };
+}
