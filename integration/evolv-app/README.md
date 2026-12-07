@@ -33,6 +33,38 @@ Working options today (editor model, bust view, default look): **male 15** (eye 
 top 3), **female 8** (eye colour 8). Everything else (skin, hair colour, face presets/features, build, bottom,
 shoes, accessories, full figure) needs art: male 135 planned, female 129 planned. Full view: no full master.
 
+## V5 (engine: independent head and body) — added in the landing, not yet applied to the app
+
+Engine contract: `AVATAR_V5_CONTRACT.md` (landing). What the kit gains, all optional for a V4 manifest (no V5 field →
+plans byte-for-byte as before, verified in the landing):
+
+- **Manifest** `masters[g].heads` (`${preset}~${tone}` → head on the bust canvas) and `masters[g].views[view].bodies`
+  (build or `${build}~${tone}` → body base + `head` affine [a,b,c,d,e,f]); statuses `ok` / `experimental` /
+  `needs-fix` / `derived`. The adapter uses only `ok` (+ `derived` heads): no experimental art reaches the app.
+- **Layers**: head-group layers (head, hair, beard, head accessories, derived iris, eyes-closed overlay) carry
+  `transform` = the body's `head` affine: drawn at their box in **bust** canvas units, then mapped onto the plan's
+  canvas. Port v1 `AvatarLayer` has no such field: `editor-port.ts` adds the type-only `AvatarLayerV5<S>`
+  (`AvatarLayer<S> & { transform? }`), `adapter-v04.ts` `toLayer` sets it (no new runtime export). **Contract request:**
+  `AvatarLayer.transform?` in port v2.
+- **Renderers**: `AvatarLayers.tsx` applies it as a style transform about the layer's top-left corner (translate ·
+  rotate · skewX · scale, `transformOrigin` → RN ≥ 0.73); `AvatarLayersSkia.tsx` wraps the layer in a `Group` transform
+  (Skia `skewX` = factor). The decomposition is the engine's `affineDecompose` (unit-tested in the landing; the RN
+  placement formula was checked numerically against it, max error 2e-13 pt). **implemented-untested**: no V5 art
+  exists, nothing rendered, not type-checked against react-native here.
+- **Assets**: heads and bodies are listed by the engine's `rasterSources`, so `assets.list()` / `gen-avatar-assets.cjs`
+  bundle them like any layer (none today).
+- **Catalogue (E2)**: 8 builds per gender (`very-slim`, `slim`, `medium` default, `athletic`, `muscular`,
+  `stocky` m / `curvy` f, `full`, `very-full`); former ids migrate in `sanitize` (`lean`→`medium`, `solid`→`full`,
+  `broad`→`stocky`), so stored looks and `customizer-state` documents keep loading without a warning. Face preset
+  p08 is now "Full". Editor (bust, default look): male 15 working / 137 planned, female 8 / 131 (two more builds).
+- **Editor**: with V5 bodies in the bust the build slot is shown and evaluated there; build / skin / preset are
+  `working` only where a body / head with an allowed status exists (plan diff, as before).
+
+**`app-patch.diff` was NOT regenerated for V5**: the kit procedure needs a scratch clone of evolv-app (f20edca) to
+re-import the engine and re-run the app's conformance suite; that was not done in this session. The diff below is
+still the V4 one (`--ref 1f3001b`). To refresh: import the engine at the V5 commit, copy `.src/` files over the app
+(adapter, editor-port, rn/*), run the steps below, then `git diff > app-patch.diff` excluding `vendor/`.
+
 ## Files
 
 | Here | Destination in evolv-app | Status |
