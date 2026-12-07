@@ -23,7 +23,57 @@ import localgen as LG
 CN_DEPTH = "diffusers/controlnet-depth-sdxl-1.0-small"
 CN_DEPTH_REVISION = "daf3835d036574dff7c158882e8e77b75b024ee5"
 CN_MODELS = {"small": (CN_DEPTH, CN_DEPTH_REVISION, "fp16"),  # OpenRAIL++
-             "xinsir": ("xinsir/controlnet-depth-sdxl-1.0", "961552fa2913e3aa82cdfb32cb51bf182d95207c", None)}  # Apache-2.0
+             "xinsir": ("xinsir/controlnet-depth-sdxl-1.0", "961552fa2913e3aa82cdfb32cb51bf182d95207c", None),  # Apache-2.0
+             # V5 pose guide: the arms stay where the MPFB2 skeleton puts them (Apache-2.0)
+             "pose": ("xinsir/controlnet-openpose-sdxl-1.0", "23f966cd5cfdd3f7729c903e243d87152162d2b7", None)}
+
+# OpenPose (COCO-18) drawing convention, as the ControlNet was trained on (controlnet_aux util.draw_bodypose)
+POSE_LIMBS = [(1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11), (11, 12), (12, 13),
+              (1, 0), (0, 14), (14, 16), (0, 15), (15, 17)]
+POSE_COLOURS = [(255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0), (85, 255, 0), (0, 255, 0),
+                (0, 255, 85), (0, 255, 170), (0, 255, 255), (0, 170, 255), (0, 85, 255), (0, 0, 255), (85, 0, 255),
+                (170, 0, 255), (255, 0, 255), (255, 0, 85), (255, 0, 85)]
+
+
+def openpose_image(A, W, H, stick=None):
+    """OpenPose skeleton (RGB uint8 H×W) from the MPFB2 anchors in canvas px (render_guides.py anchors_px; *L =
+    the character's left = image right; OpenPose R* = the person's right = image left)."""
+    import math
+    from PIL import ImageDraw
+    def mid(p, q):
+        return [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+    sh_r, sh_l = A["shoulderR"], A["shoulderL"]
+    neck = mid(sh_r, sh_l)
+    pel = A["pelvis"]
+    hip_dx = 0.42 * abs(A["kneeL"][0] - A["kneeR"][0])  # hip joints sit about over the knees, a little inside
+    hip_r = [pel[0] - hip_dx if sh_r[0] < pel[0] else pel[0] + hip_dx, pel[1]]
+    hip_l = [2 * pel[0] - hip_r[0], pel[1]]
+    eye_r, eye_l = A["eyeR"], A["eyeL"]
+    nose = [(eye_r[0] + eye_l[0]) / 2, (eye_r[1] + A["mouth"][1]) / 2]
+    ew = abs(eye_l[0] - eye_r[0])
+    ear_r = [eye_r[0] - 0.9 * ew * np.sign(eye_l[0] - eye_r[0]), eye_r[1] + 0.1 * ew]
+    ear_l = [eye_l[0] + 0.9 * ew * np.sign(eye_l[0] - eye_r[0]), eye_l[1] + 0.1 * ew]
+    k = [nose, neck, sh_r, A["elbowR"], A["wristR"], sh_l, A["elbowL"], A["wristL"], hip_r, A["kneeR"], A["ankleR"],
+         hip_l, A["kneeL"], A["ankleL"], eye_r, eye_l, ear_r, ear_l]
+    stick = stick or max(4, int(round(W / 128)))
+    canvas = Image.new("RGB", (W, H), (0, 0, 0))
+    over = Image.new("RGB", (W, H), (0, 0, 0))
+    d = ImageDraw.Draw(over)
+    for i, (a, b) in enumerate(POSE_LIMBS):
+        (x0, y0), (x1, y1) = k[a], k[b]
+        L = math.hypot(x1 - x0, y1 - y0)
+        ang = math.atan2(y1 - y0, x1 - x0)
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        pts = []
+        for t in np.linspace(0, 2 * math.pi, 36, endpoint=False):
+            ex, ey = L / 2 * math.cos(t), stick * math.sin(t)
+            pts.append((cx + ex * math.cos(ang) - ey * math.sin(ang), cy + ex * math.sin(ang) + ey * math.cos(ang)))
+        d.polygon(pts, fill=tuple(int(c * 0.6) for c in POSE_COLOURS[i]))
+    canvas = Image.blend(canvas, over, 1.0)
+    d = ImageDraw.Draw(canvas)
+    for i, (x, y) in enumerate(k):
+        d.ellipse([x - stick, y - stick, x + stick, y + stick], fill=POSE_COLOURS[i])
+    return np.asarray(canvas)
 
 
 # ───────────── small helpers ─────────────
@@ -221,7 +271,7 @@ def release():
 
 
 def inpaint_cn(a, mask, depth, prompt, *, strength=0.99, steps=25, seed=1, cfg=6.0, cn_scale=0.7, cn_end=0.8,
-               feather=6, grow=12, cache="hf", window=None, size=None, which="small"):
+               feather=6, grow=12, cache="hf", window=None, size=None, which="small", negative=None):
     """Like localgen.inpaint, with `depth` (HxW float 0..1, near = 1) as the ControlNet image.
     `size`: (w, h) the window is resized to for the model (e.g. full-figure canvases), then back."""
     import torch
@@ -238,11 +288,13 @@ def inpaint_cn(a, mask, depth, prompt, *, strength=0.99, steps=25, seed=1, cfg=6
     box = (0, y0, W, y0 + wh)
     img = Image.fromarray(grey.round().clip(0, 255).astype(np.uint8)).crop(box)
     msk = mk.crop(box)
-    ctl = Image.fromarray((np.clip(depth, 0, 1) * 255).astype(np.uint8)).convert("RGB").crop(box)
+    # `depth`: H×W float (depth ControlNet) or H×W×3 uint8 control image (pose skeleton)
+    ctl = (Image.fromarray(np.asarray(depth, np.uint8)) if np.ndim(depth) == 3 else
+           Image.fromarray((np.clip(depth, 0, 1) * 255).astype(np.uint8)).convert("RGB")).crop(box)
     mw, mh = (W, wh) if size is None else size
     if size is not None:
         img, msk, ctl = img.resize(size, Image.LANCZOS), msk.resize(size, Image.BILINEAR), ctl.resize(size, Image.BILINEAR)
-    out = pipeline_cn(cache, which)(prompt=prompt, negative_prompt=LG.NEGATIVE, image=img, mask_image=msk, control_image=ctl,
+    out = pipeline_cn(cache, which)(prompt=prompt, negative_prompt=negative or LG.NEGATIVE, image=img, mask_image=msk, control_image=ctl,
                              height=mh, width=mw, num_inference_steps=steps, strength=strength, guidance_scale=cfg,
                              controlnet_conditioning_scale=cn_scale, control_guidance_end=cn_end,
                              generator=torch.Generator().manual_seed(seed)).images[0]

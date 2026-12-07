@@ -1,0 +1,13 @@
+{
+ "note": "V5 differentiation (AVATAR_BODY_V5.md §1): ratios to medium of the same gender, applied to both genders. Every build listed in full; this table replaces builds_targets_v4.json and is written into src/avatar-engine/catalog.ts BUILDS as the validated values.",
+ "ratios": {
+  "very-slim": {"shoulder": 0.87, "chest": 0.83, "waist": 0.84, "hip": 0.88, "arm": 0.68, "thigh": 0.76, "calf": 0.78, "neck": 0.82},
+  "slim": {"shoulder": 0.935, "chest": 0.915, "waist": 0.915, "hip": 0.94, "arm": 0.83, "thigh": 0.88, "calf": 0.89, "neck": 0.91},
+  "athletic": {"shoulder": 1.09, "chest": 1.10, "waist": 0.97, "hip": 1.0, "arm": 1.20, "thigh": 1.10, "calf": 1.10, "neck": 1.09},
+  "muscular": {"shoulder": 1.20, "chest": 1.22, "waist": 1.08, "hip": 1.06, "arm": 1.42, "thigh": 1.22, "calf": 1.22, "neck": 1.24},
+  "stocky": {"shoulder": 1.14, "chest": 1.24, "waist": 1.34, "hip": 1.20, "arm": 1.30, "thigh": 1.24, "calf": 1.20, "neck": 1.22},
+  "curvy": {"shoulder": 0.99, "chest": 1.12, "waist": 1.05, "hip": 1.30, "arm": 1.08, "thigh": 1.26, "calf": 1.12, "neck": 1.0},
+  "full": {"shoulder": 1.10, "chest": 1.17, "waist": 1.30, "hip": 1.18, "arm": 1.25, "thigh": 1.20, "calf": 1.16, "neck": 1.17},
+  "very-full": {"shoulder": 1.17, "chest": 1.32, "waist": 1.56, "hip": 1.38, "arm": 1.48, "thigh": 1.40, "calf": 1.30, "neck": 1.26}
+ }
+}

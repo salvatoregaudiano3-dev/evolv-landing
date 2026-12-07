@@ -24,7 +24,7 @@ CATALOG = os.path.join(HERE, "..", "..", "..", "src", "avatar-engine", "catalog.
 KEYS = ("shoulder", "chest", "waist", "hip")
 LIMBS = ("arm", "thigh", "calf", "neck")  # V4: limbs and neck are fitted too (AVATAR_BODY_V4.md)
 ALL = KEYS + LIMBS
-TARGETS_V4 = os.path.join(HERE, "builds_targets_v4.json")
+TARGETS_V4 = os.path.join(HERE, os.environ.get("EVOLV_BUILD_TARGETS", "builds_targets_v5.json"))
 
 
 def catalogue():
@@ -143,7 +143,7 @@ TARGETS = {"shoulder": "torso/measure-shoulder-dist", "chest": "torso/measure-bu
            "neck": "neck/measure-neck-circ"}
 # V4: when the primary target is at its limit (±1, the V3 outliers), the rest goes to a secondary target
 SECONDARY = {"shoulder": "torso/torso-vshape", "chest": "torso/torso-scale-horiz", "waist": "torso/torso-scale-horiz",
-             "hip": "hip/hip-scale-horiz"}
+             "hip": "hip/hip-scale-horiz", "neck": "neck/neck-double"}  # V5: double chin off widens less
 
 
 def render(spec, out, builds, args):
