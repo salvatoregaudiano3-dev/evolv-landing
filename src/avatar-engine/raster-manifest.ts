@@ -279,11 +279,447 @@ export const RASTER_MANIFEST: RasterManifest = {
       }
     }
   },
+  "derived": [
+    {
+      "gender": "f",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "amber",
+      "value": "#8A5A22",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/f/eye_amber.webp",
+      "box": [
+        408,
+        476,
+        232,
+        56
+      ],
+      "derivedFrom": "art/avatar/masters/f_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 36,
+        "lumaCorr": 0.9867,
+        "lumaStdRatio": 1.653,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 1.53,
+        "shiftDE": 15.96,
+        "achievedHex": "#654421"
+      }
+    },
+    {
+      "gender": "f",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "black",
+      "value": "#1E1714",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/f/eye_black.webp",
+      "box": [
+        408,
+        476,
+        232,
+        56
+      ],
+      "derivedFrom": "art/avatar/masters/f_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 36,
+        "lumaCorr": 0.9193,
+        "lumaStdRatio": 0.552,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 1.5,
+        "shiftDE": 15.74,
+        "achievedHex": "#261F1B"
+      }
+    },
+    {
+      "gender": "f",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "blue",
+      "value": "#41618A",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/f/eye_blue.webp",
+      "box": [
+        408,
+        476,
+        232,
+        56
+      ],
+      "derivedFrom": "art/avatar/masters/f_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 36,
+        "lumaCorr": 0.9857,
+        "lumaStdRatio": 1.604,
+        "gamutMappedPct": 12.77,
+        "clipPct": 0.0,
+        "achievedDE": 3.37,
+        "shiftDE": 33.27,
+        "achievedHex": "#38485F"
+      }
+    },
+    {
+      "gender": "f",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "darkbrown",
+      "value": "#3A2418",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/f/eye_darkbrown.webp",
+      "box": [
+        408,
+        476,
+        232,
+        56
+      ],
+      "derivedFrom": "art/avatar/masters/f_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 36,
+        "lumaCorr": 0.9503,
+        "lumaStdRatio": 0.608,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 0.92,
+        "shiftDE": 9.65,
+        "achievedHex": "#2F1F16"
+      }
+    },
+    {
+      "gender": "f",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "green",
+      "value": "#46653F",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/f/eye_green.webp",
+      "box": [
+        408,
+        476,
+        232,
+        56
+      ],
+      "derivedFrom": "art/avatar/masters/f_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 36,
+        "lumaCorr": 0.9879,
+        "lumaStdRatio": 1.55,
+        "gamutMappedPct": 0.59,
+        "clipPct": 0.0,
+        "achievedDE": 2.12,
+        "shiftDE": 22.48,
+        "achievedHex": "#3A4B31"
+      }
+    },
+    {
+      "gender": "f",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "grey",
+      "value": "#6E7377",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/f/eye_grey.webp",
+      "box": [
+        408,
+        476,
+        232,
+        56
+      ],
+      "derivedFrom": "art/avatar/masters/f_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 36,
+        "lumaCorr": 0.9802,
+        "lumaStdRatio": 1.903,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 2.09,
+        "shiftDE": 23.46,
+        "achievedHex": "#545455"
+      }
+    },
+    {
+      "gender": "f",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "hazel",
+      "value": "#6E5E2E",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/f/eye_hazel.webp",
+      "box": [
+        408,
+        476,
+        232,
+        56
+      ],
+      "derivedFrom": "art/avatar/masters/f_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 36,
+        "lumaCorr": 0.9886,
+        "lumaStdRatio": 1.566,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 1.33,
+        "shiftDE": 13.38,
+        "achievedHex": "#534627"
+      }
+    },
+    {
+      "gender": "m",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "amber",
+      "value": "#8A5A22",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/m/eye_amber.webp",
+      "box": [
+        412,
+        416,
+        216,
+        52
+      ],
+      "derivedFrom": "art/avatar/masters/m_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 39,
+        "lumaCorr": 0.9891,
+        "lumaStdRatio": 1.575,
+        "gamutMappedPct": 3.67,
+        "clipPct": 0.0,
+        "achievedDE": 1.57,
+        "shiftDE": 12.77,
+        "achievedHex": "#492F12"
+      }
+    },
+    {
+      "gender": "m",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "black",
+      "value": "#1E1714",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/m/eye_black.webp",
+      "box": [
+        412,
+        416,
+        216,
+        52
+      ],
+      "derivedFrom": "art/avatar/masters/m_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 39,
+        "lumaCorr": 0.9532,
+        "lumaStdRatio": 0.601,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 1.4,
+        "shiftDE": 12.71,
+        "achievedHex": "#1E1714"
+      }
+    },
+    {
+      "gender": "m",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "blue",
+      "value": "#41618A",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/m/eye_blue.webp",
+      "box": [
+        412,
+        416,
+        216,
+        52
+      ],
+      "derivedFrom": "art/avatar/masters/m_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 39,
+        "lumaCorr": 0.988,
+        "lumaStdRatio": 1.519,
+        "gamutMappedPct": 29.38,
+        "clipPct": 0.0,
+        "achievedDE": 4.58,
+        "shiftDE": 26.4,
+        "achievedHex": "#293243"
+      }
+    },
+    {
+      "gender": "m",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "darkbrown",
+      "value": "#3A2418",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/m/eye_darkbrown.webp",
+      "box": [
+        412,
+        416,
+        216,
+        52
+      ],
+      "derivedFrom": "art/avatar/masters/m_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 39,
+        "lumaCorr": 0.9695,
+        "lumaStdRatio": 0.653,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 0.83,
+        "shiftDE": 7.22,
+        "achievedHex": "#26170E"
+      }
+    },
+    {
+      "gender": "m",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "green",
+      "value": "#46653F",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/m/eye_green.webp",
+      "box": [
+        412,
+        416,
+        216,
+        52
+      ],
+      "derivedFrom": "art/avatar/masters/m_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 39,
+        "lumaCorr": 0.9898,
+        "lumaStdRatio": 1.478,
+        "gamutMappedPct": 13.56,
+        "clipPct": 0.0,
+        "achievedDE": 2.68,
+        "shiftDE": 19.15,
+        "achievedHex": "#293520"
+      }
+    },
+    {
+      "gender": "m",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "grey",
+      "value": "#6E7377",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/m/eye_grey.webp",
+      "box": [
+        412,
+        416,
+        216,
+        52
+      ],
+      "derivedFrom": "art/avatar/masters/m_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 39,
+        "lumaCorr": 0.9831,
+        "lumaStdRatio": 1.793,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 2.05,
+        "shiftDE": 18.41,
+        "achievedHex": "#3A3A3B"
+      }
+    },
+    {
+      "gender": "m",
+      "view": "bust",
+      "slot": "eyeColor",
+      "id": "hazel",
+      "value": "#6E5E2E",
+      "layer": "eyes",
+      "over": "base",
+      "src": "/avatar/raster/m/eye_hazel.webp",
+      "box": [
+        412,
+        416,
+        216,
+        52
+      ],
+      "derivedFrom": "art/avatar/masters/m_bust_master.webp",
+      "status": "derived",
+      "metrics": {
+        "outsideDE": 0.0,
+        "catchlightDE": 0.0,
+        "catchlightPx": 39,
+        "lumaCorr": 0.9907,
+        "lumaStdRatio": 1.499,
+        "gamutMappedPct": 0.0,
+        "clipPct": 0.0,
+        "achievedDE": 1.46,
+        "shiftDE": 11.22,
+        "achievedHex": "#3C3118"
+      }
+    }
+  ],
   "files": {
     "/avatar/raster/f/bust_base.webp": "52e28f6c9afb",
     "/avatar/raster/f/bust_base_tank.webp": "707bf4a030bf",
+    "/avatar/raster/f/eye_amber.webp": "d40bdd51ac20",
+    "/avatar/raster/f/eye_black.webp": "67dddd904bc4",
+    "/avatar/raster/f/eye_blue.webp": "439711bc207b",
+    "/avatar/raster/f/eye_darkbrown.webp": "7877637d82a9",
+    "/avatar/raster/f/eye_green.webp": "41e65240ef6f",
+    "/avatar/raster/f/eye_grey.webp": "7009f83dcace",
+    "/avatar/raster/f/eye_hazel.webp": "4a41b4b32335",
     "/avatar/raster/f/md/bust_base.webp": "843b2e974af4",
     "/avatar/raster/f/md/bust_base_tank.webp": "ecdde93121af",
+    "/avatar/raster/f/md/eye_amber.webp": "72f5f10c4514",
+    "/avatar/raster/f/md/eye_black.webp": "6eb0b7116696",
+    "/avatar/raster/f/md/eye_blue.webp": "eb5ff74fb271",
+    "/avatar/raster/f/md/eye_darkbrown.webp": "962039efd4ce",
+    "/avatar/raster/f/md/eye_green.webp": "6812f5ca7137",
+    "/avatar/raster/f/md/eye_grey.webp": "cb8c0d3d97ce",
+    "/avatar/raster/f/md/eye_hazel.webp": "608107110caf",
     "/avatar/raster/f/md/top_tank.webp": "70998c449cb5",
     "/avatar/raster/f/thumb/hair-ponytail.webp": "7b11002bcf6f",
     "/avatar/raster/f/thumb/top-tank.webp": "99c737cfd7d5",
@@ -292,10 +728,24 @@ export const RASTER_MANIFEST: RasterManifest = {
     "/avatar/raster/m/beard_short.webp": "01854eb83099",
     "/avatar/raster/m/bust_base.webp": "2b23222aeda3",
     "/avatar/raster/m/bust_base_tank.webp": "05dc8a522b9d",
+    "/avatar/raster/m/eye_amber.webp": "f6d7d8e73690",
+    "/avatar/raster/m/eye_black.webp": "e5b28fd899c0",
+    "/avatar/raster/m/eye_blue.webp": "b9ee25b197a9",
+    "/avatar/raster/m/eye_darkbrown.webp": "482d859341bf",
+    "/avatar/raster/m/eye_green.webp": "4808ea707c88",
+    "/avatar/raster/m/eye_grey.webp": "b21cd71c2b8d",
+    "/avatar/raster/m/eye_hazel.webp": "dda864d07273",
     "/avatar/raster/m/hair_slick.webp": "a5bbdc5008ed",
     "/avatar/raster/m/md/beard_short.webp": "b0fac6859997",
     "/avatar/raster/m/md/bust_base.webp": "4cd8ac32becb",
     "/avatar/raster/m/md/bust_base_tank.webp": "77c1d1ec2ccd",
+    "/avatar/raster/m/md/eye_amber.webp": "6b2654e0041f",
+    "/avatar/raster/m/md/eye_black.webp": "5a26bd223202",
+    "/avatar/raster/m/md/eye_blue.webp": "7a5e9e57254e",
+    "/avatar/raster/m/md/eye_darkbrown.webp": "9a61f0340815",
+    "/avatar/raster/m/md/eye_green.webp": "572be2feb714",
+    "/avatar/raster/m/md/eye_grey.webp": "5392065b60c0",
+    "/avatar/raster/m/md/eye_hazel.webp": "76d522109465",
     "/avatar/raster/m/md/hair_slick.webp": "a7acc3cf2d4f",
     "/avatar/raster/m/md/top_hoodie.webp": "42b6a0151841",
     "/avatar/raster/m/md/top_tank.webp": "d5fc9648d7df",
@@ -309,5 +759,5 @@ export const RASTER_MANIFEST: RasterManifest = {
     "/avatar/raster/m/top_hoodie.webp": "c61a43dec570",
     "/avatar/raster/m/top_tank.webp": "8853be54ac5d"
   },
-  "assetVersion": "c24e4b1b2d12"
+  "assetVersion": "8c224fdbb2a5"
 };
