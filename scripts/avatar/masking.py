@@ -49,6 +49,7 @@ STATUS = {
     "expression": {"extract": None, "blocked": "mouth + brows overlay per skin tone: the region and seam are calibrated on a real expression"},
     "master-tone": {"extract": None, "blocked": "skin-tone base: masters.json has no tone key yet (engine step written on arrival); alignment and exposure are still checked"},
     "master-view": {"extract": None, "blocked": "new view master: its anchors are measured by hand and registered with views.py"},
+    "master-build": {"extract": None, "blocked": "body base per build: masters.json has no build key yet (engine step written when the first build base arrives)"},
 }
 
 # occlusion hints: what the layer is drawn over / under (asset-schema.ts RASTER_LAYER_ORDER, mirrored by build_parts.LAYER_OF)
@@ -174,7 +175,7 @@ def stable_prior(kind, anc, shape):
         if kind == "head":
             return np.clip(neck * (1 - 0.9 * g.head_oval()), 0, 1).astype(np.float32)
         return np.maximum(neck, 0.3 * g.head_oval()).astype(np.float32)
-    if kind in ("master-tone", "master-view", "acc-front", "acc-back"):
+    if kind in ("master-tone", "master-view", "master-build", "acc-front", "acc-back"):
         return np.ones(shape, np.float32)
     return np.clip(1 - ch, 0.05, 1).astype(np.float32)
 

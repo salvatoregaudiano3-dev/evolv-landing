@@ -63,28 +63,51 @@ import masking  # noqa: E402
 import views  # noqa: E402
 
 NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[a-z0-9]+(?:-[a-z0-9]+)*(?:~[a-z]+)?)\.(?P<ext>png|webp)$")
-# Recognised names whose extraction is not written yet (it is calibrated on the first real image of each kind, see
-# AVATAR_ASSET_PRODUCTION_LIST.md §8). They are validated and staged, never silently dropped or hand-sorted:
+# Recognised names the pipeline cannot extract yet are validated and STAGED, never silently dropped or hand-sorted:
 # lossless copy into art/avatar/staging/<kind>/ + art/avatar/staging/STAGED.json (what, why, what unblocks it).
+# What unblocks each kind: masking.STATUS and AVATAR_PIPELINE.md §5.
 MASTER = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_master(?:_(?P<tone>[a-z]+))?\.(?P<ext>png|webp)$")
 STAGED_SLOTS = {"hairback": "hair-back", "expression": "expression"}
 # Canvas of a view before its master exists (bust: the approved masters; full: AVATAR_AI_ASSET_LIST §19).
 VIEW_CANVAS = {"bust": (1024, 1536), "full": (1024, 2048)}
 KIND_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "eyesclosed": "eyes-closed", "face": "head", "acc": "acc", "bottom": "bottom", "shoes": "shoes"}
 # config key of a slot (catalogue check, parts.json "key"); eyes-closed is an overlay, not a catalogue option
-KEY_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "face": "face", "acc": "accessories", "bottom": "bottom", "shoes": "shoes"}
-# accessory id → part kind (asset-schema.ts ASSET_SLOTS: headAcc / bodyAcc / accFront / accBack)
-ACC_KIND = {"glasses": "acc-head", "headphones": "acc-head", "earrings": "acc-head", "cap": "acc-head", "chain": "acc-body", "watch": "acc-body",
-            "towel": "acc-front", "backpack": "acc-back"}
-FULL_ONLY = ("bottom", "shoes")  # not visible in the bust frame
+KEY_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "face": "face", "acc": "accessories", "bottom": "bottom", "shoes": "shoes", "body": "build"}
+# accessory id → part kind (asset-schema.ts ASSET_SLOTS: headAcc / bodyAcc / accFront / accBack); every id of the
+# studio catalogue (catalog.ts STUDIO_CATALOG.accessories) has one
+ACC_KIND = {**{a: "acc-head" for a in ("glasses", "sunglasses", "headphones", "earrings", "earbuds", "cap", "beanie", "headband", "bucket-hat")},
+            **{a: "acc-body" for a in ("chain", "watch", "bracelet", "ring")}, "towel": "acc-front", "backpack": "acc-back"}
+FULL_ONLY = ("bottom", "shoes", "body")  # not visible in the bust frame
 SIDECAR_KEYS = {"part", "opts", "hairLum", "when"}
 IGNORED = {"README.md", ".gitignore", ".gitkeep"}
 
 
 def catalogue_ids():
-    """{g: {slot: [ids]}} from the engine (catalog_ids.ts → sanitize), never a hand-written copy."""
+    """{g: {key: [saveable ids]}, studio: {g: {slot: [declared ids]}}, presets: {g: [ids]}} from the engine
+    (catalog_ids.ts: sanitize, catalog.ts studioOptionIds(), face-presets.ts), never a hand-written copy."""
     out = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", os.path.join(HERE, "catalog_ids.ts")], capture_output=True, text=True, check=True)
     return json.loads(out.stdout)
+
+
+def id_status(ids, g, key, value):
+    """"saveable" (sanitize keeps it today), "declared" (studio catalogue / face preset, not saveable yet: staged),
+    "unknown" (rejected) or None (no catalogue for this key, e.g. eyes-closed tags)."""
+    if ids is None or key is None or g not in ids:
+        return None
+    if key == "face":  # face slot = face presets (one coherent `head` layer per preset and tone, AVATAR_COLOUR.md §7)
+        if value in (ids.get("presets") or {}).get(g, []):
+            return "saveable"
+        return "declared" if value in (ids.get("studio") or {}).get(g, {}).get("face", []) else "unknown"
+    if value in ids[g].get(key, []):
+        return "saveable"
+    return "declared" if value in (ids.get("studio") or {}).get(g, {}).get(key, []) else "unknown"
+
+
+def valid_ids(ids, g, key):
+    """Ids listed in a rejection message."""
+    if key == "face":
+        return (ids.get("presets") or {}).get(g, [])
+    return sorted(set(ids.get(g, {}).get(key, [])) | set((ids.get("studio") or {}).get(g, {}).get(key, [])))
 
 
 def rgba_pixels(path):
@@ -102,33 +125,44 @@ def out_paths(g, view, slot, value, kind):
 
 
 def stage_kind(f, masters, ids=None):
-    """(kind, reason, canvas, needs alpha) for a recognised file the pipeline cannot extract yet, else None."""
-    m = NAME.match(f)
-    if m and m["g"] in views.GENDERS and m["view"] in VIEW_CANVAS and m["slot"] == "acc" and "~" not in m["value"]:
-        kind = ACC_KIND.get(m["value"])
-        if kind and masking.STATUS[kind]["extract"] is None:
-            return (kind, f"{kind} layer ({m['value']}): {masking.STATUS[kind]['blocked']}", VIEW_CANVAS[m["view"]], True)
-        if kind and ids is not None and m["g"] in ids and m["value"] not in ids[m["g"]].get("accessories", []):
-            return (kind, f"accessory {m['value']}: planned id, not in the catalogue yet (asset-schema PLANNED_IDS)", VIEW_CANVAS[m["view"]], True)
+    """(kind, reason, canvas, needs alpha) for a recognised file the pipeline cannot extract yet, else None
+    (None = extract it, or reject it on the normal path)."""
     m = MASTER.match(f)
     if m and m["g"] in views.GENDERS and m["view"] in VIEW_CANVAS:
         if m["tone"]:
-            return ("master-tone", f"skin-tone base ({m['tone']}): masters.json has no tone key yet; the engine step is written on arrival (production list P0 #6-13)", VIEW_CANVAS[m["view"]], False)
+            return ("master-tone", f"skin-tone base ({m['tone']}): {masking.STATUS['master-tone']['blocked']}", VIEW_CANVAS[m["view"]], False)
         if views.has_view(masters, m["g"], m["view"]):
             return None  # replacing an existing master is a manual, reviewed decision: fall through to a rejection
-        return ("master-view", f"{m['view']} master: needs its anchors measured and registered with views.py (AVATAR_AI_ASSET_LIST §19)", VIEW_CANVAS[m["view"]], False)
+        return ("master-view", f"{m['view']} master: {masking.STATUS['master-view']['blocked']} (AVATAR_AI_ASSET_LIST §19)", VIEW_CANVAS[m["view"]], False)
     m = NAME.match(f)
     if not m or m["g"] not in views.GENDERS or m["view"] not in VIEW_CANVAS:
         return None
-    if m["slot"] in ("bottom", "shoes") and m["view"] == "bust":
+    g, view, slot, value = m["g"], m["view"], m["slot"], m["value"]
+    canvas = VIEW_CANVAS[view]
+    if slot in FULL_ONLY and view == "bust":
         return None  # not visible in the bust view: rejected by the normal path
-    if m["slot"] in STAGED_SLOTS:
-        kind = STAGED_SLOTS[m["slot"]]
-        return (kind, f"{kind} layer: {masking.STATUS[kind]['blocked']}", VIEW_CANVAS[m["view"]], True)
-    if "~" in m["value"]:
-        return ("variant-" + m["value"].split("~")[1], f"{m['slot']} variant {m['value']}: variant extraction not written yet (~tucked: rule top-tucked-in-leggings; ~{{tone}}: skin-tone part, needs the tone base)", VIEW_CANVAS[m["view"]], True)
-    if m["slot"] in KIND_OF_SLOT and not views.has_view(masters, m["g"], m["view"]):
-        return (f"{m['view']}-{m['slot']}", f"no {m['view']} master for {m['g']} yet: staged until the master is registered", VIEW_CANVAS[m["view"]], True)
+    base_value = value.split("~")[0]
+    st = id_status(ids, g, KEY_OF_SLOT.get(slot), base_value)
+    if st == "unknown":
+        return None  # rejected by the normal path (not a catalogue id)
+    if slot == "body":
+        return ("master-build", f"body base for build {base_value}: {masking.STATUS['master-build']['blocked']}", canvas, False)
+    if slot in STAGED_SLOTS:
+        kind = STAGED_SLOTS[slot]
+        return (kind, f"{kind} layer: {masking.STATUS[kind]['blocked']}", canvas, True)
+    if "~" in value:
+        x = value.split("~")[1]
+        why = {"tucked": "tucked top (rule top-tucked-in-leggings): the waistband seam is calibrated on a real full-view pair"}.get(
+            x, f"~{x} variant (skin tone / build / colour): needs the matching base registered in masters.json first")
+        return ("variant-" + x, f"{slot} variant {value}: {why}", canvas, True)
+    if slot == "acc":
+        kind = ACC_KIND.get(value)
+        if kind and masking.STATUS[kind]["extract"] is None:
+            return (kind, f"{kind} layer ({value}): {masking.STATUS[kind]['blocked']}", canvas, True)
+    if st == "declared":
+        return (f"declared-{slot}", f"{slot}:{value} is declared by the studio catalogue but not saveable yet (sanitize): staged until the id is promoted", canvas, True)
+    if slot in KIND_OF_SLOT and not views.has_view(masters, g, view):
+        return (f"{view}-{slot}", f"no {view} master for {g} yet: staged until the master is registered", canvas, True)
     return None
 
 
@@ -206,7 +240,11 @@ def align_summary(rep):
 
 
 def stage_align_kind(kind):
-    """Region prior used to check a staged file against its master (variant-~x kinds use their slot's kind)."""
+    """Region prior used to check a staged file against its master (declared-{slot}: that slot's kind; variants and
+    anything else: the whole figure, robust weights)."""
+    if kind.startswith("declared-"):
+        k = KIND_OF_SLOT.get(kind[len("declared-"):], "acc-front")
+        return k if k in masking.STATUS and k not in ("bottom", "shoes") else "acc-front"
     return kind if kind in masking.STATUS else "acc-front"
 
 
@@ -272,8 +310,10 @@ def plan(inbox, masters, parts, ids, variants_dir, aligner=None):
         if kind is None:
             where = f" in the {view} view" if slot in FULL_ONLY else ""
             it["reasons"].append(f"slot {slot}: no extraction kind{where} yet (supported: {', '.join(KIND_OF_SLOT)}; bottom/shoes: full view only)")
-        elif kind != "eyes-closed" and g in ids and value not in ids[g].get(ckey, []):
-            it["reasons"].append(f"{slot}:{value} is not a catalogue id for {g} (valid: {', '.join(ids[g].get(ckey, [])) or 'none'})")
+        elif kind != "eyes-closed" and id_status(ids, g, ckey, value) not in (None, "saveable"):
+            it["reasons"].append(f"{slot}:{value} is not a catalogue id for {g} (valid: {', '.join(valid_ids(ids, g, ckey)) or 'none'})")
+        elif kind == "head" and value == "p01":
+            it["reasons"].append("face preset p01 is the master's own face (masters.json): nothing to extract; its tone versions are `{g}_bust_master_{tone}`")
         elif kind == "acc":
             kind = ACC_KIND.get(value)
             if kind is None:

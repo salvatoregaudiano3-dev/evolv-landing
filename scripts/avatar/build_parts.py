@@ -235,7 +235,40 @@ def kb(path):
     return round(os.path.getsize(path) / 1024, 1) if os.path.exists(path) else None
 
 
-def qa_report_md(rows):
+DERIVE_KINDS = ("eye",)  # colour.py derive(): hair / brow emit nothing today (AVATAR_COLOUR.md §3); add them once they pass
+DERIVED_LAYER = {"eyeColor": "eyes", "hairColor": "hairFront", "browColor": "brows"}  # RASTER_LAYER_ORDER slot of each
+
+
+def derived_out(rec):
+    """colour.py file name ({g}_bust_eye_amber.webp) → public path (public/avatar/raster/{g}/eye_amber.webp)."""
+    name = rec["src"][len(f"{rec['gender']}_bust_"):]
+    return f"public/avatar/raster/{rec['gender']}/{name}"
+
+
+def publish_derived(masters, codec):
+    """Run colour.derive() (eye colours today), put each layer back on its bust canvas and export it like a part:
+    crop on the 4 px grid + md tier (export_cropped). Returns the manifest records (colour.ts DerivedColourLayer +
+    view, layer, published src and box). Deterministic (~3 s): --post regenerates the same bytes."""
+    import tempfile
+    import colour
+    out = []
+    with tempfile.TemporaryDirectory(prefix="avatar-derived-") as tmp:
+        recs = colour.derive(tmp, kinds=DERIVE_KINDS, root=os.getcwd())
+        for rec in sorted(recs, key=lambda r: (r["gender"], r["slot"], r["src"])):
+            v = views.view_of(masters, rec["gender"], "bust")
+            full = Image.new("RGBA", tuple(v["canvas"]), (0, 0, 0, 0))
+            full.paste(Image.open(os.path.join(tmp, rec["src"])).convert("RGBA"), (rec["x"], rec["y"]))
+            src = os.path.join(tmp, "full_" + rec["src"])
+            full.save(src, "WEBP", lossless=True, quality=100, method=6)
+            dst = derived_out(rec)
+            box, diffs = export_cropped(src, dst, codec)
+            print(f"derived {dst} box {box} max diff vs full canvas {diffs}")
+            out.append({"gender": rec["gender"], "view": "bust", "slot": rec["slot"], "id": rec["id"], "value": rec["value"], "layer": DERIVED_LAYER[rec["slot"]],
+                        "over": rec["over"], "src": web(dst), "box": box, "derivedFrom": rec["derivedFrom"], "status": rec["status"], "metrics": rec["metrics"]})
+    return out
+
+
+def qa_report_md(rows, derived=()):
     """Consolidated, human-readable QA report (deterministic: no dates, so --post stays byte-identical)."""
     ok = sum(r["status"] == "ok" for r in rows)
     out = [
@@ -269,6 +302,14 @@ def qa_report_md(rows):
             notes = "; ".join(al.get("reasons", []) + al.get("warnings", [])) or "—"
             out.append(f"| {r['gender']} | {r['view']} | {r['option']} | {r['kind']} | {al['verdict']} | {t['refShiftPx']} | {t['scale']} | {t['rotationDeg']} | "
                        f"{al['residual']} | {al['inliers']} | {al['exposure']['exposureDelta']} | {'yes' if al.get('exposureCorrected') else 'no'} | {notes} |")
+    if derived:  # colour.py derive(): only layers that passed its QA are published
+        out += ["", "## Derived colour layers (colour.py derive)", "",
+                "Measured recolours of an approved render (AVATAR_COLOUR.md); emitted only when they pass colour.py's thresholds.", "",
+                "| gender | slot | id | value | layer | over | box | full KB | md KB | metrics |", "|---|---|---|---|---|---|---|---|---|---|"]
+        for d in derived:
+            p = "public" + d["src"]
+            metrics = ", ".join(f"{k} {v}" for k, v in d["metrics"].items())
+            out.append(f"| {d['gender']} | {d['slot']} | {d['id']} | {d['value']} | {d['layer']} | {d['over']} | {d['box']} | {kb(p)} | {kb(md_path(p))} | {metrics} |")
     return "\n".join(out) + "\n"
 
 
@@ -285,6 +326,7 @@ def published_files(manifest):
     for p in manifest["parts"]:
         urls += [p["src"]] + ([p["base"]] if p.get("base") else [])
     urls += [b["src"] for b in manifest.get("blinks", [])]
+    urls += [d["src"] for d in manifest.get("derived", [])]
     out = {}
     for u in urls:
         out[u] = "public" + u
@@ -396,6 +438,8 @@ def main(argv=None):
     ap.add_argument("--strict", action="store_true", help="exit 1 when any part is needs-fix (CI)")
     ap.add_argument("--align", action=argparse.BooleanOptionalAction, default=True,
                     help="register the variant on its master (align.py) before extracting rows imported with alignment (\"align\": true) and every masking kind; legacy rows are extracted as before")
+    ap.add_argument("--derived", action=argparse.BooleanOptionalAction, default=True,
+                    help="publish the derived colour layers of colour.py derive() (eye colours) with the parts (default on)")
     ap.add_argument("--split-manifest", action="store_true", help=f"per-gender manifest JSON even below {SPLIT_PARTS} parts")
     a = ap.parse_args(argv)
     reports = os.path.join(a.config, "reports")
@@ -443,6 +487,9 @@ def main(argv=None):
         for out in [p["out"]] + ([p["baseOut"]] if p.get("baseOut") else []):
             boxes[out], diffs = export_cropped(qa.source_of(out), out, a.crop_codec)
             print(f"crop {out} box {boxes[out]} md {scaled(boxes[out], MD_SCALE)} max diff vs full canvas {diffs}")
+
+    # 3b. derived colour layers (colour.py derive(): measured recolours of approved renders that pass QA)
+    derived = publish_derived(masters, a.crop_codec) if a.derived else []
 
     # 4-5. thumbnails + QA
     thresholds = json.load(open(thresholds_file))
@@ -513,6 +560,8 @@ def main(argv=None):
         for g in views.GENDERS
     }
     manifest = {"version": MANIFEST_VERSION, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "masters": mast, "parts": entries, "blinks": blinks, "thumbs": thumbs}
+    if derived:
+        manifest["derived"] = derived
     version_files(manifest)
     prev = read_manifest()
     split = a.split_manifest or len(entries) > SPLIT_PARTS
@@ -523,7 +572,7 @@ def main(argv=None):
 
     # 7. consolidated QA report
     with open(os.path.join(reports, "QA_REPORT.md"), "w") as f:
-        f.write(qa_report_md(rows))
+        f.write(qa_report_md(rows, derived))
     bad = [r for r in rows if r["status"] != "ok"]
     print(f"QA report → {os.path.join(reports, 'QA_REPORT.md')}: {len(rows) - len(bad)} ok, {len(bad)} needs-fix")
     if a.strict and bad:

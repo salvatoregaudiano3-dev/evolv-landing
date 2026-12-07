@@ -13,3 +13,24 @@ decoded = RGBA bytes once drawn (full / md tier, MB).
 | m | bust | top:hoodie | top | ok | — | faceChange 0.0, headChange 0.0, scaleDev 0.01, neckBump 0.046, shoulderUp 0.287, shoulderDown 0.0, armShift 0.052 | 268.4 | 123.8 | 6.8 | [0, 700, 1024, 836] | 3.42 / 1.93 |
 | m | bust | top:tank | top-reveal | ok | — | faceChange 2.12, headChange 2.32, scaleDev 0.03, neckBump 0.017, shoulderUp 0.0, shoulderDown 0.138, armShift 0.161, straightEdge 0.46 | 409.9 + 246.7 | 192.2 + 145.1 | 9.5 | [0, 732, 1024, 804] + [296, 184, 452, 724] | 3.29 / 1.85 + 1.31 / 0.74 |
 | f | bust | top:tank | top-reveal | **needs-fix** | straightEdge 0.94 > 0.7 | faceChange 1.83, headChange 2.06, scaleDev 0.09, neckBump 0.0, shoulderUp 0.025, shoulderDown 0.086, armShift 0.221, straightEdge 0.94 | 334.7 + 268.0 | 176.5 + 158.5 | 11.3 | [0, 824, 1024, 712] + [276, 140, 492, 820] | 2.92 / 1.64 + 1.61 / 0.91 |
+
+## Derived colour layers (colour.py derive)
+
+Measured recolours of an approved render (AVATAR_COLOUR.md); emitted only when they pass colour.py's thresholds.
+
+| gender | slot | id | value | layer | over | box | full KB | md KB | metrics |
+|---|---|---|---|---|---|---|---|---|---|
+| f | eyeColor | amber | #8A5A22 | eyes | base | [408, 476, 232, 56] | 2.5 | 2.0 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 36, lumaCorr 0.9867, lumaStdRatio 1.653, gamutMappedPct 0.0, clipPct 0.0, achievedDE 1.53, shiftDE 15.96, achievedHex #654421 |
+| f | eyeColor | black | #1E1714 | eyes | base | [408, 476, 232, 56] | 2.1 | 1.6 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 36, lumaCorr 0.9193, lumaStdRatio 0.552, gamutMappedPct 0.0, clipPct 0.0, achievedDE 1.5, shiftDE 15.74, achievedHex #261F1B |
+| f | eyeColor | blue | #41618A | eyes | base | [408, 476, 232, 56] | 2.6 | 2.1 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 36, lumaCorr 0.9857, lumaStdRatio 1.604, gamutMappedPct 12.77, clipPct 0.0, achievedDE 3.37, shiftDE 33.27, achievedHex #38485F |
+| f | eyeColor | darkbrown | #3A2418 | eyes | base | [408, 476, 232, 56] | 2.2 | 1.7 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 36, lumaCorr 0.9503, lumaStdRatio 0.608, gamutMappedPct 0.0, clipPct 0.0, achievedDE 0.92, shiftDE 9.65, achievedHex #2F1F16 |
+| f | eyeColor | green | #46653F | eyes | base | [408, 476, 232, 56] | 2.5 | 2.0 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 36, lumaCorr 0.9879, lumaStdRatio 1.55, gamutMappedPct 0.59, clipPct 0.0, achievedDE 2.12, shiftDE 22.48, achievedHex #3A4B31 |
+| f | eyeColor | grey | #6E7377 | eyes | base | [408, 476, 232, 56] | 2.3 | 1.8 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 36, lumaCorr 0.9802, lumaStdRatio 1.903, gamutMappedPct 0.0, clipPct 0.0, achievedDE 2.09, shiftDE 23.46, achievedHex #545455 |
+| f | eyeColor | hazel | #6E5E2E | eyes | base | [408, 476, 232, 56] | 2.6 | 2.0 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 36, lumaCorr 0.9886, lumaStdRatio 1.566, gamutMappedPct 0.0, clipPct 0.0, achievedDE 1.33, shiftDE 13.38, achievedHex #534627 |
+| m | eyeColor | amber | #8A5A22 | eyes | base | [412, 416, 216, 52] | 2.3 | 1.9 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 39, lumaCorr 0.9891, lumaStdRatio 1.575, gamutMappedPct 3.67, clipPct 0.0, achievedDE 1.57, shiftDE 12.77, achievedHex #492F12 |
+| m | eyeColor | black | #1E1714 | eyes | base | [412, 416, 216, 52] | 1.9 | 1.4 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 39, lumaCorr 0.9532, lumaStdRatio 0.601, gamutMappedPct 0.0, clipPct 0.0, achievedDE 1.4, shiftDE 12.71, achievedHex #1E1714 |
+| m | eyeColor | blue | #41618A | eyes | base | [412, 416, 216, 52] | 2.2 | 1.8 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 39, lumaCorr 0.988, lumaStdRatio 1.519, gamutMappedPct 29.38, clipPct 0.0, achievedDE 4.58, shiftDE 26.4, achievedHex #293243 |
+| m | eyeColor | darkbrown | #3A2418 | eyes | base | [412, 416, 216, 52] | 1.9 | 1.5 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 39, lumaCorr 0.9695, lumaStdRatio 0.653, gamutMappedPct 0.0, clipPct 0.0, achievedDE 0.83, shiftDE 7.22, achievedHex #26170E |
+| m | eyeColor | green | #46653F | eyes | base | [412, 416, 216, 52] | 2.2 | 1.9 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 39, lumaCorr 0.9898, lumaStdRatio 1.478, gamutMappedPct 13.56, clipPct 0.0, achievedDE 2.68, shiftDE 19.15, achievedHex #293520 |
+| m | eyeColor | grey | #6E7377 | eyes | base | [412, 416, 216, 52] | 2.0 | 1.7 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 39, lumaCorr 0.9831, lumaStdRatio 1.793, gamutMappedPct 0.0, clipPct 0.0, achievedDE 2.05, shiftDE 18.41, achievedHex #3A3A3B |
+| m | eyeColor | hazel | #6E5E2E | eyes | base | [412, 416, 216, 52] | 2.3 | 1.8 | outsideDE 0.0, catchlightDE 0.0, catchlightPx 39, lumaCorr 0.9907, lumaStdRatio 1.499, gamutMappedPct 0.0, clipPct 0.0, achievedDE 1.46, shiftDE 11.22, achievedHex #3C3118 |

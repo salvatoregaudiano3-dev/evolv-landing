@@ -231,7 +231,10 @@ class ImportAligned(unittest.TestCase):
         code, out, _ = self.run_import("--from", self.zip, "--dry-run")
         print("\n" + out)
         self.assertEqual(code, 2)
-        lines = {l.split()[0]: l for l in out.splitlines() if l[:1] in "mM" and " " in l}
+        lines = {}
+        for l in out.splitlines():  # first line per file = the plan (the summary table repeats the names)
+            if l[:1] in "mM" and " " in l:
+                lines.setdefault(l.split()[0], l)
         self.assertIn("import", lines["M-Bust-Acc-Glasses"])
         self.assertIn("read as m_bust_acc_glasses.png", out)
         self.assertIn("acc-head → public/avatar/raster/m/acc_glasses.webp", out)
@@ -283,11 +286,16 @@ class ImportAligned(unittest.TestCase):
         self.assertEqual(tree_hash(os.path.join(ROOT, "art"), os.path.join(ROOT, "public/avatar"), os.path.join(AV, "reports")), self.repo_hash)
 
 
+# one example value per placeholder of the production list's name patterns
+PLACEHOLDER = {"g": ["m", "f"], "view": ["bust"], "tone": ["fair", "tan", "deep"], "build": ["athletic", "slim"], "style": ["curls"], "colour": ["black"],
+               "preset": ["p02"], "tone master": ["warm"], "tag": ["base"], "x": ["tan"]}
+
+
 def expand(p):
-    """`{g}_full_top_{hoodie,tank}` / `shorts,leggings|joggers` → every concrete name ({g} = m, f)."""
+    """`{g}_full_top_{hoodie,tank}` / `shorts,leggings|joggers` / `{tone}` → every concrete name."""
     m = re.search(r"\{([^{}]*)\}", p)
     if m:
-        opts = ["m", "f"] if m[1] == "g" else re.split(r"[,|]", m[1])
+        opts = PLACEHOLDER.get(m[1]) or re.split(r"[,|]", m[1])
         return [x for o in opts for x in expand(p[: m.start()] + o.strip() + p[m.end():])]
     m = re.search(r"[a-z0-9]+(?:\|[a-z0-9]+)+", p)
     if m:
@@ -298,17 +306,42 @@ def expand(p):
 class ProductionListNames(unittest.TestCase):
     """Every file name of AVATAR_ASSET_PRODUCTION_LIST.md is recognised without a sidecar (imported or staged)."""
 
+    def test_studio_ids_staged_or_extracted(self):
+        ids = catalogue()
+        k = lambda f: (I.stage_kind(f, MASTERS, ids) or ("extract",))[0]  # noqa: E731
+        self.assertEqual(k("m_bust_hair_fade.png"), "declared-hair")  # studio id, not saveable yet
+        self.assertEqual(k("m_bust_hair_buzz.png"), "extract")
+        self.assertEqual(k("m_bust_face_p02.png"), "extract")  # face preset → head (masking)
+        self.assertEqual(k("m_bust_face_p02~warm.png"), "variant-warm")
+        self.assertEqual(k("f_full_body_slim.png"), "master-build")
+        self.assertEqual(k("m_bust_acc_backpack.png"), "acc-back")
+        self.assertEqual(k("m_bust_hair_mohawk.png"), "extract")  # → rejected on the normal path
+        self.assertEqual(I.id_status(ids, "m", "hair", "mohawk"), "unknown")
+        for g in ("m", "f"):
+            self.assertEqual(sorted(set(ids["studio"][g]["accessories"]) - set(I.ACC_KIND)), [])
+
     def test_every_listed_name_is_recognised(self):
         doc = open(os.path.join(ROOT, "AVATAR_ASSET_PRODUCTION_LIST.md")).read()
         tokens = set(re.findall(r"`(\{?[mfg]\}?_(?:bust|full|\{?view\}?)_[^`\s]*)`", doc))
+        tokens = {t for t in tokens if not re.search(r"\{(slot|id)\}", t)}  # the generic naming rule itself
         names = set()
         for t in tokens:
-            t = t.replace("{view}", "bust")
             for n in expand(t):
                 n = n if n.endswith((".png", ".webp")) else n + ".png"
                 if re.fullmatch(r"[mf]_(bust|full)_[a-z0-9_~.-]+\.png", n):
                     names.add(n)
-        self.assertGreater(len(names), 25)
+        # rows that list bare ids: "| Capelli busto | m: `curls, long, …` (18); f: `…` |", "| Top busto | per genere: `…` |"
+        for row in doc.splitlines():
+            slot = next((s for label, s in (("| Capelli busto", "hair"), ("| Top busto", "top")) if row.startswith(label)), None)
+            if not slot:
+                continue
+            # only lists introduced by "m:", "f:" or "per genere:" are deliveries (other lists in the row are notes)
+            for who, _, ids in re.findall(r"(?:(m|f): |(per genere): )`([a-z0-9-]+(?:, [a-z0-9-]+)+)`", row):
+                for g in (who or "mf"):
+                    names |= {f"{g}_bust_{slot}_{i}.png" for i in ids.split(", ")}
+        existing = {os.path.basename(v["master"]).replace(".webp", ".png") for g in ("m", "f") for v in MASTERS[g]["views"].values()}
+        names -= existing  # references to the approved masters, not deliveries
+        self.assertGreater(len(names), 60)
         tmp = tempfile.mkdtemp(prefix="v4c-names-")
         try:
             for n in names:
