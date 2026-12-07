@@ -189,7 +189,7 @@ function requiresFor(c: AvatarConfig, slot: EditorSlotId, id: string, view: Rast
   const tone = toneOf(c, e);
   // V5 (AVATAR_V5_CONTRACT.md): heads live on the bust canvas for every view; a view draws them on a body base
   const bodies = e.rasterHasBodies(g, view);
-  const needBody = (build: string, t: string) => (e.RASTER_MASTERS[g].views[view]?.bodies?.[`${build}~${t}`] ? [] : [`${g}_${view}_base_${build}~${t}`]);
+  const needBody = (build: string, t: string) => (e.rasterBody(g, view, build, t) ? [] : [`${g}_${view}_base_${build}~${t}`]);
   switch (slot) {
     case "preset":
       out.push(headAssetId(g, id, tone, "bust"), ...needBody(c.build, tone));

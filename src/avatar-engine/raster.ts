@@ -652,6 +652,17 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   const allowedBodies = (g: Gender, view: RasterView): RasterBody[] => Object.values(MASTERS[g].views[view]?.bodies ?? {}).filter(bodyAllowed);
   /** True when a view composes V5 bodies for this engine (it has body bases with an allowed status). */
   const rasterHasBodies = (g: Gender, view: RasterView = "bust"): boolean => allowedBodies(g, view).length > 0;
+  /** The V5 body of a build in a tone for a view, when one passes the status gate (contract §2.3). */
+  const rasterBody = (g: Gender, view: RasterView, build: string, tone: string): RasterBody | undefined => {
+    const bodies = MASTERS[g].views[view]?.bodies ?? {};
+    const byBuild = bodies[build];
+    return [bodies[`${build}~${tone}`], byBuild?.tone === tone && byBuild.build === build ? byBuild : undefined].find(bodyAllowed);
+  };
+  /** The V5 head of a preset in a tone, when it passes the status gate. */
+  const rasterHead = (g: Gender, preset: string, tone: string): RasterHead | undefined => {
+    const h = MASTERS[g].heads?.[`${preset}~${tone}`];
+    return headAllowed(h) ? h : undefined;
+  };
   /** V5 heads that pass the status gate. */
   const allowedHeads = (g: Gender): RasterHead[] => Object.values(MASTERS[g].heads ?? {}).filter(headAllowed);
 
@@ -662,16 +673,13 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   function rasterV5(c: AvatarConfig, view: RasterView = "bust"): RasterV5 | undefined {
     const v = MASTERS[c.gender].views[view];
     if (!v || !rasterHasBodies(c.gender, view)) return undefined;
-    const bodies = v.bodies ?? {};
     // 1. tone: the catalogue tone whose hex is exactly the config's skin (an off-catalogue hex never selects V5)
     const tone = studioSwatchOf("skin", c.skin)?.id;
     // 2. preset: the face fields' preset
     const preset = presetOf(c)?.id;
     // 3. head and body
-    const head = tone && preset ? MASTERS[c.gender].heads?.[`${preset}~${tone}`] : undefined;
-    const byTone = tone ? bodies[`${c.build}~${tone}`] : undefined;
-    const byBuild = bodies[c.build];
-    const body = [byTone, tone && byBuild?.tone === tone && byBuild.build === c.build ? byBuild : undefined].find(bodyAllowed);
+    const head = tone && preset ? rasterHead(c.gender, preset, tone) : undefined;
+    const body = tone ? rasterBody(c.gender, view, c.build, tone) : undefined;
     const unmet: RasterV5["unmet"] = [];
     if (!tone) unmet.push("tone");
     if (!preset) unmet.push("preset");
@@ -888,6 +896,8 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     rasterFrame,
     rasterV5,
     rasterHasBodies,
+    rasterBody,
+    rasterHead,
     /** true when this instance also accepts "experimental" V5 heads and bodies (dev / lab) */
     experimental: EXPERIMENTAL,
   };
@@ -943,4 +953,6 @@ export const {
   rasterFrame,
   rasterV5,
   rasterHasBodies,
+  rasterBody,
+  rasterHead,
 } = ENGINE;
