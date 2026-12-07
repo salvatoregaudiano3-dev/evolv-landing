@@ -24,6 +24,10 @@
  * - derived colour layers (manifest `derived`, engine colour.ts): published iris recolours are merged into the raster
  *   engine as parts (key = slot, value = catalogue hex), so eye colours are illustrated options drawn by
  *   `resolveLayers` like any part, and listed in `assets.list()`;
+ * - engine V5 (AVATAR_V5_CONTRACT.md, independent head and body): head-group layers carry `transform` (affine, bust
+ *   canvas units → the plan's canvas; type `AvatarLayerV5`, not in port v1); heads and bodies are listed by
+ *   `rasterSources`, so `assets.list()` and the bundler include them. Only "ok" V5 art is used (no experimental
+ *   option here). implemented-untested: no V5 art exists yet and nothing was rendered on a device;
  * - editor extension (editor-port.ts, not part of port v1): `editor(config, view)` = the engine's V4 editor model
  *   (working / fixed / planned options, proven by plan diff) with thumbnails resolved through the app's resolver,
  *   `applyOption`, `colours`.
@@ -32,7 +36,7 @@ import { err, ok } from "@evolv/contracts";
 import type { AppError, AvatarAssetAvailability, AvatarConfigV1, AvatarDocument, AvatarGender, AvatarView, Result } from "@evolv/contracts";
 import SOURCE from "../vendor/SOURCE.json";
 import * as engine from "../vendor/src/avatar-engine/index.ts";
-import type { AvatarEditorExtension, ColourDerivation, EditorModelV4, EditorOptionV4, EditorSlotId, EditorSlotV4, EditorView } from "./editor-port";
+import type { AvatarEditorExtension, AvatarLayerV5, ColourDerivation, EditorModelV4, EditorOptionV4, EditorSlotId, EditorSlotV4, EditorView } from "./editor-port";
 import { AVATAR_PORT_VERSION } from "./port";
 import type {
   AssetDescriptor,
@@ -389,10 +393,11 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
     return { id, scale: scaleOf(id) };
   };
 
-  const toLayer = (l: engine.RasterLayer, tier: AvatarTier, source: S): AvatarLayer<S> => {
+  const toLayer = (l: engine.RasterLayer, tier: AvatarTier, source: S): AvatarLayerV5<S> => {
     const key = layerKey(l.src, tier.id);
     const asset = indexes().byKey.get(key) ?? fail(`layer ${l.src} at tier ${tier.id} is not in the asset list`);
-    return { id: l.id, key, source, x: l.x, y: l.y, w: l.w, h: l.h, rig: l.rig, pixelWidth: asset.width, pixelHeight: asset.height };
+    // V5 head group: box in bust units + the body's head affine (absent on every V4 layer: plans are unchanged)
+    return { id: l.id, key, source, x: l.x, y: l.y, w: l.w, h: l.h, rig: l.rig, pixelWidth: asset.width, pixelHeight: asset.height, ...(l.transform ? { transform: l.transform } : {}) };
   };
 
   const resolveLayers: AvatarEnginePort<S>["resolveLayers"] = (config, view, pixelRatio, opts): LayerPlan<S> => {

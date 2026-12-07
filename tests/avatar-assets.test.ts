@@ -141,7 +141,7 @@ test("compose: occlusion and build-specific / tucked garments on a synthetic ful
   const part = (key: string, value: string, layer: string, build?: string) => ({ gender: "m", key, value, view: "full", ...(build ? { build } : {}), layer, src: `/avatar/raster/m/full_${key}_${value}${build ? `_${build}` : ""}.webp`, box: [200, 400, 600, 800], qa: { status: "ok", failures: [] } });
   m.parts.push(part("top", "tee", "top", "athletic"), part("top", "tee", "top", "slim"), part("top", "tee~tucked", "topTucked", "athletic"), part("bottom", "leggings", "bottom", "athletic"), part("hair", "long", "hairBack"), part("accessories", "watch", "bodyAcc"));
   const eng = R.createRasterEngine(m);
-  const look: Config = { ...E.DEFAULTS.m, hair: "crop", top: "tee", bottom: "joggers", accessories: [] };
+  const look: Config = { ...E.DEFAULTS.m, build: "athletic", hair: "crop", top: "tee", bottom: "joggers", accessories: [] };
   const srcs = (c: Config) => eng.composeRaster(c, E.DEFAULTS.m, "full").layers.map((l) => l.src);
   assert.ok(srcs({ ...look, build: "slim" }).includes("/avatar/raster/m/full_top_tee_slim.webp"));
   assert.ok(srcs(look).includes("/avatar/raster/m/full_top_tee_athletic.webp"));

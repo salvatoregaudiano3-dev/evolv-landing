@@ -25,11 +25,12 @@ import {
   type EditorSlotId,
   type EditorView,
   type Gender,
+  type RasterEngine,
 } from "@/avatar-engine";
 import { RasterAvatar } from "./RasterAvatar";
 import { decode, prefetch, whenIdle } from "./rasterCache";
 import { cropThumb, type Region } from "./cropThumb";
-import { ENG, hasDerivedEyes, studioModel } from "./studioEngine";
+import { ENG, hasDerivedEyes, studioEngine, studioModel, v5DataCount } from "./studioEngine";
 
 export const STORAGE_KEY = "evolv.avatar.v1";
 /** "dev" = internal studio (planned options, engine status). Set with ?studio=dev, cleared with ?studio=public. */
@@ -81,8 +82,8 @@ function tabsOf(m: EditorModel, dev: boolean): Tab[] {
  * option of the editor model. Anything else (an imported value, an option that needs art) stays the master, so
  * the stage never shows a pick that the art cannot draw.
  */
-function lookOf(c: AvatarConfig, m: EditorModel): AvatarConfig {
-  let out = ENG.masterLook(c, DEFAULTS[c.gender]);
+function lookOf(c: AvatarConfig, m: EditorModel, eng: RasterEngine = ENG): AvatarConfig {
+  let out = eng.masterLook(c, DEFAULTS[c.gender]);
   for (const s of m.sections)
     for (const sl of s.slots) {
       if (sl.kind === "multi") {
@@ -199,7 +200,7 @@ function Thumb({ src, color }: { src?: string; color?: string }) {
 }
 
 /** Thumbnail rendered client-side from the option's layer plan, once the tile nears the viewport. */
-function CropThumb({ config, slot, color }: { config: AvatarConfig; slot: EditorSlotId; color?: string }) {
+function CropThumb({ config, slot, color, eng = ENG }: { config: AvatarConfig; slot: EditorSlotId; color?: string; eng?: RasterEngine }) {
   const box = useRef<HTMLSpanElement>(null);
   const [near, setNear] = useState(false);
   const [url, setUrl] = useState<string>();
@@ -221,11 +222,11 @@ function CropThumb({ config, slot, color }: { config: AvatarConfig; slot: Editor
   const g = config.gender;
   const layers = useMemo(
     () =>
-      ENG.composeRaster(config, DEFAULTS[g], "bust").layers.map((l) => ({
+      eng.composeRaster(config, DEFAULTS[g], "bust").layers.map((l) => ({
         ...l,
         src: rasterTier(l.src, "md"),
       })),
-    [config, g],
+    [config, g, eng],
   );
   useEffect(() => {
     if (!near) return;
@@ -299,11 +300,13 @@ function SlotPanel({
   hidden,
   onPick,
   onIntent,
+  eng = ENG,
 }: {
   tab: Tab;
   g: Gender;
   dev: boolean;
   hidden: boolean;
+  eng?: RasterEngine;
   onPick: (slot: EditorSlotId, o: EditorOption) => void;
   onIntent: (slot: EditorSlotId, o: EditorOption) => void;
 }) {
@@ -346,6 +349,7 @@ function SlotPanel({
                     config={applyEditorOption(cropBase(g), slot.id, o.id)}
                     slot={slot.id}
                     color={o.swatch}
+                    eng={eng}
                   />
                 )}
               </Tile>
@@ -408,6 +412,9 @@ export function Customizer() {
   const [view, setView] = useState<EditorView>("bust");
   const [motion, setMotion] = useState(true);
   const [dev, setDev] = useState(false);
+  // dev only: review "experimental" V5 heads / bodies on the stage (never in the public studio)
+  const [lab, setLab] = useState(false);
+  const eng = studioEngine(dev && lab);
   const [stagePx, setStagePx] = useState(0);
   const [note, setNote] = useState<{ tone: "ok" | "warn" | "err"; text: string } | null>(null);
   const [paste, setPaste] = useState(false);
@@ -419,12 +426,12 @@ export function Customizer() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const g = cfg.gender;
-  const views = useMemo(() => ENG.rasterHasView(g, "full"), [g]);
+  const views = useMemo(() => eng.rasterHasView(g, "full"), [g, eng]);
   // Full body is framed only once a full master exists; until then the camera stays on the bust.
   const stageView: EditorView = view === "full" && !views ? "bust" : view;
-  const model = useMemo(() => studioModel(cfg, stageView), [cfg, stageView]);
+  const model = useMemo(() => studioModel(cfg, stageView, eng), [cfg, stageView, eng]);
   const fullInfo = model.views.find((v) => v.view === "full");
-  const look = useMemo(() => lookOf(cfg, model), [cfg, model]);
+  const look = useMemo(() => lookOf(cfg, model, eng), [cfg, model, eng]);
   const tabs = useMemo(() => tabsOf(model, dev), [model, dev]);
   const tab = tabs.find((t) => t.slot.id === slotId) ?? tabs[0];
 
@@ -444,10 +451,10 @@ export function Customizer() {
   if (openKey && !visited.includes(openKey)) setVisited((v) => [...v, openKey]);
 
   const rasterView = stageView === "full" ? "full" : "bust";
-  const target = ENG.rasterFrame(stageView, g);
+  const target = eng.rasterFrame(stageView, g);
   const raster = useMemo(
-    () => ENG.composeRaster(look, DEFAULTS[look.gender], rasterView),
-    [look, rasterView],
+    () => eng.composeRaster(look, DEFAULTS[look.gender], rasterView),
+    [look, rasterView, eng],
   );
   // Resolution tier: the smallest image that still covers the stage at this device pixel ratio and framing.
   const tier = stagePx ? chooseTier(stagePx, Number(target.split(" ")[2]), raster.canvas.w) : "full";
@@ -474,16 +481,16 @@ export function Customizer() {
     const sl = tab.slot;
     return whenIdle(() => {
       for (const o of sl.working)
-        for (const l of ENG.composeRaster(applyEditorOption(look, sl.id, o.id), DEFAULTS[g], rasterView).layers)
+        for (const l of eng.composeRaster(applyEditorOption(look, sl.id, o.id), DEFAULTS[g], rasterView).layers)
           prefetch(rasterTier(l.src, tier));
     });
-  }, [tab, look, g, tier, stagePx, rasterView]);
+  }, [tab, look, g, tier, stagePx, rasterView, eng]);
   const intent = useCallback(
     (slot: EditorSlotId, o: EditorOption) => {
-      for (const l of ENG.composeRaster(applyEditorOption(look, slot, o.id), DEFAULTS[g], rasterView).layers)
+      for (const l of eng.composeRaster(applyEditorOption(look, slot, o.id), DEFAULTS[g], rasterView).layers)
         void decode(rasterTier(l.src, tier));
     },
-    [look, g, rasterView, tier],
+    [look, g, rasterView, tier, eng],
   );
 
   // stage size in device pixels (drives the resolution tier)
@@ -615,7 +622,7 @@ export function Customizer() {
 
   /** Random look among the working options of the model (one per slot). */
   const randomize = () => {
-    let next = ENG.masterLook(cfg, DEFAULTS[g]);
+    let next = eng.masterLook(cfg, DEFAULTS[g]);
     for (const s of model.sections)
       for (const sl of s.slots)
         if (sl.kind !== "multi" && sl.working.length > 1) {
@@ -741,7 +748,7 @@ export function Customizer() {
             Randomize
           </button>
           <button
-            onClick={() => (commit(ENG.masterLook(DEFAULTS[g], DEFAULTS[g])), flash("ok", "Reset to default"))}
+            onClick={() => (commit(eng.masterLook(DEFAULTS[g], DEFAULTS[g])), flash("ok", "Reset to default"))}
             className="btn-chip min-h-11"
           >
             Reset
@@ -834,6 +841,7 @@ export function Customizer() {
                 hidden={pg !== g || t.slot.id !== tab?.slot.id}
                 onPick={pick}
                 onIntent={intent}
+                eng={eng}
               />
             ));
         })}
@@ -844,6 +852,15 @@ export function Customizer() {
           </div>
         )}
 
+        {dev && (
+          <label className="card flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 text-[13px] text-ivory-dim md:px-5" data-testid="v5-lab">
+            <input type="checkbox" checked={lab} onChange={(e) => setLab(e.target.checked)} className="size-4 accent-[#C8A27A]" />
+            <span>
+              <span className="font-semibold text-ivory">V5 lab (experimental)</span> — also draw V5 heads and bodies still
+              marked experimental ({v5DataCount(g).heads} heads, {v5DataCount(g).bodies} bodies in the manifest). Dev review only.
+            </span>
+          </label>
+        )}
         {dev && (
           <details className="card group p-4 text-[13px] text-ivory-dim md:p-5" data-testid="engine-status">
             <summary className="flex min-h-11 cursor-pointer list-none items-center font-semibold text-ivory">
@@ -858,6 +875,14 @@ export function Customizer() {
               {hasDerivedEyes(g)
                 ? "derived iris layers loaded (colour.ts DERIVED_COLOUR_LAYERS)."
                 : "no derived iris layers in the manifest for this base."}
+            </p>
+            <p className="mt-2" data-testid="v5-status">
+              V5 (head + body):{" "}
+              {!raster.v5
+                ? `no V5 bodies in the ${rasterView} view${lab ? "" : " with status ok"}: V4 composition.`
+                : raster.v5.active
+                  ? `active — head ${raster.v5.head}, body ${raster.v5.body}.`
+                  : `not active (missing: ${raster.v5.unmet.join(", ")}): V4 composition.`}
             </p>
             <p className="mt-2">
               Idle motion: breathing is a rigid lift of the whole figure (no scaling). Blink:{" "}

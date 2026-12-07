@@ -140,13 +140,27 @@ export const LIP_SHAPES: Opt[] = [
   { id: "bow", label: "Cupid's bow", p: { w: 21, up: 7.5, low: 9 } },
 ];
 
-/** Half-widths in units at fixed anchors; the garment generators read the same numbers. */
+/**
+ * Half-widths in units at fixed anchors; the garment generators read the same numbers. 8 builds per gender
+ * (AVATAR_INCLUSIVE_PLAN.md §1, §5): neutral labels, ordered by silhouette width (never by "progress"), none
+ * locked, default `medium`. `stocky` is male only, `curvy` female only. slim / athletic / muscular keep their
+ * former numbers and `full` takes the former `solid` ones; the other builds are interpolated between them so the
+ * vector prototype keeps drawing every id. Former ids are migrated by config.ts sanitize (LEGACY_BUILDS).
+ */
 export const BUILDS: Opt[] = [
+  { id: "very-slim", label: "Very slim", p: { shoulder: 145.2, chest: 104.4, waist: 86.8, hip: 108.6, arm: 18.6, forearm: 14.6, thigh: 44.6, calf: 27.4, neck: 31.4, mass: 0 } },
   { id: "slim", label: "Slim", p: { shoulder: 153.4, chest: 111.5, waist: 92.4, hip: 113.1, arm: 21.2, forearm: 16.1, thigh: 48.1, calf: 29.3, neck: 33.6, mass: 0 } },
+  { id: "medium", label: "Medium", p: { shoulder: 161.9, chest: 118.3, waist: 95.2, hip: 114.6, arm: 23.9, forearm: 17.6, thigh: 50.7, calf: 31.1, neck: 35.9, mass: 0.25 } },
   { id: "athletic", label: "Athletic", p: { shoulder: 170.4, chest: 125.1, waist: 98, hip: 116, arm: 26.5, forearm: 19, thigh: 53.3, calf: 32.9, neck: 38.1, mass: 0.5 } },
   { id: "muscular", label: "Muscular", p: { shoulder: 187.4, chest: 138.7, waist: 106.4, hip: 121.8, arm: 31.9, forearm: 21.8, thigh: 58.5, calf: 36.6, neck: 42.6, mass: 1 } },
-  { id: "solid", label: "Solid", p: { shoulder: 178.9, chest: 141.4, waist: 131.6, hip: 139.2, arm: 30.7, forearm: 21.3, thigh: 62.4, calf: 36.6, neck: 42.6, mass: 0.6 } },
+  { id: "stocky", label: "Stocky", genders: ["m"], p: { shoulder: 183.2, chest: 140, waist: 119, hip: 130.5, arm: 31.3, forearm: 21.6, thigh: 60.4, calf: 36.6, neck: 42.6, mass: 0.8 } },
+  { id: "curvy", label: "Curvy", genders: ["f"], p: { shoulder: 162, chest: 128, waist: 101, hip: 141, arm: 25.5, forearm: 18.4, thigh: 61, calf: 34.2, neck: 36, mass: 0.3 } },
+  { id: "full", label: "Full", p: { shoulder: 178.9, chest: 141.4, waist: 131.6, hip: 139.2, arm: 30.7, forearm: 21.3, thigh: 62.4, calf: 36.6, neck: 42.6, mass: 0.6 } },
+  { id: "very-full", label: "Very full", p: { shoulder: 186.4, chest: 153.2, waist: 148.4, hip: 154.6, arm: 34.6, forearm: 23.6, thigh: 69.2, calf: 39.8, neck: 45.8, mass: 0.6 } },
 ];
+
+/** Former build ids → current ids (saved looks keep loading; AVATAR_INCLUSIVE_PLAN.md §1). Unlisted ids are unchanged. */
+export const LEGACY_BUILDS: Readonly<Record<string, string>> = { lean: "medium", solid: "full", broad: "stocky" };
 
 export const HAIR_STYLES: Opt[] = [
   { id: "crop", label: "Textured crop", p: { len: 1 }, genders: ["m"] },
@@ -222,7 +236,7 @@ export const CATALOG_TARGET = {
   lipShapes: [6, LIP_SHAPES.length],
   beards: [10, BEARDS.length - 1],
   skinTones: [10, SKIN_TONES.length],
-  builds: [6, BUILDS.length],
+  builds: [8, BUILDS.length],
   tops: [15, TOPS.length],
   bottoms: [10, BOTTOMS.length],
   shoes: [8, SHOES.length],
@@ -274,7 +288,7 @@ export const STUDIO_TARGET: Record<StudioSlot, Record<Gender, number>> = {
   hair: { m: 20, f: 20 },
   hairColor: { m: 12, f: 12 },
   beard: { m: 10, f: 0 },
-  build: { m: 6, f: 6 },
+  build: { m: 8, f: 8 },
   top: { m: 15, f: 15 },
   bottom: { m: 10, f: 10 },
   shoes: { m: 8, f: 8 },
@@ -378,14 +392,17 @@ export const STUDIO_CATALOG: Record<StudioSlot, StudioOption[]> = {
     ["full", "Full", ["m"]],
     ["long", "Long", ["m"]],
   ]),
+  // 8 per gender, ordered by silhouette width (never by "progress"); default medium; none locked (plan §5)
   build: opts([
+    ["very-slim", "Very slim"],
     ["slim", "Slim"],
-    ["lean", "Lean"],
+    ["medium", "Medium"],
     ["athletic", "Athletic"],
     ["muscular", "Muscular"],
-    ["solid", "Solid"],
-    ["broad", "Broad", ["m"]],
+    ["stocky", "Stocky", ["m"]],
     ["curvy", "Curvy", ["f"]],
+    ["full", "Full"],
+    ["very-full", "Very full"],
   ]),
   top: opts([
     ["tee", "Performance tee"],

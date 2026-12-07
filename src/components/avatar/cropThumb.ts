@@ -1,6 +1,6 @@
 "use client";
 
-import type { RasterLayer } from "@/avatar-engine";
+import { rasterLayerBounds, type RasterLayer } from "@/avatar-engine";
 import { decode, decodedImage } from "./rasterCache";
 
 /**
@@ -21,8 +21,12 @@ export type Region = [number, number, number];
 export function cropThumb(all: RasterLayer[], region: Region): Promise<string | undefined> {
   // only the layers the region shows: the key (and the decoded sources) ignore everything outside the crop
   const [qx, qy, qs] = region;
-  const layers = all.filter((l) => l.x < qx + qs && l.x + l.w > qx && l.y < qy + qs && l.y + l.h > qy);
-  const key = `${region.join(",")}|${layers.map((l) => `${l.src}@${l.x},${l.y}`).join(";")}`;
+  // (V5 head-group layers: their bounds through the head transform)
+  const layers = all.filter((l) => {
+    const [x, y, w, h] = rasterLayerBounds(l);
+    return x < qx + qs && x + w > qx && y < qy + qs && y + h > qy;
+  });
+  const key = `${region.join(",")}|${layers.map((l) => `${l.src}@${l.x},${l.y}${l.transform ? `*${l.transform.join(",")}` : ""}`).join(";")}`;
   const hit = crops.get(key);
   if (hit) {
     crops.delete(key);
@@ -44,7 +48,16 @@ export function cropThumb(all: RasterLayer[], region: Region): Promise<string | 
       const img = decodedImage(l.src);
       if (!img || !img.naturalWidth) continue;
       // boxes are on the full canvas whatever the file's tier (md files are drawn scaled up into their box)
-      ctx.drawImage(img, (l.x - rx) * k, (l.y - ry) * k, l.w * k, l.h * k);
+      if (!l.transform) {
+        ctx.drawImage(img, (l.x - rx) * k, (l.y - ry) * k, l.w * k, l.h * k);
+        continue;
+      }
+      // V5 head group: box in bust px, then the head affine onto this canvas, then the crop
+      ctx.save();
+      ctx.setTransform(k, 0, 0, k, -rx * k, -ry * k);
+      ctx.transform(...l.transform);
+      ctx.drawImage(img, l.x, l.y, l.w, l.h);
+      ctx.restore();
     }
     const blob = await new Promise<Blob | null>((r) => cv.toBlob(r, "image/webp", 0.86));
     cv.width = cv.height = 0; // release the canvas backing store now

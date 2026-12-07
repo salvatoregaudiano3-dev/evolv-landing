@@ -46,7 +46,9 @@ const P = (gender: Gender, id: string, label: string, f: [string, string, string
 
 /**
  * 8 presets per gender (6 face shapes covered, every eye / brow / nose / lip shape used at least once).
- * p01 = the master's face (config.ts DEFAULTS). Labels describe the face, never ethnicity.
+ * p01 = the master's face (config.ts DEFAULTS). Labels describe the face, never ethnicity. p08 "Full" (full cheeks,
+ * soft rounded jaw; AVATAR_INCLUSIVE_PLAN.md §3.3, approved) replaced p08 "Gentle": a full face is offered whatever
+ * the build, never coupled to it.
  */
 export const FACE_PRESETS: Record<Gender, FacePreset[]> = {
   m: [
@@ -57,7 +59,7 @@ export const FACE_PRESETS: Record<Gender, FacePreset[]> = {
     P("m", "p05", "Long", ["long", "upturned", "fine", "narrow", "wide"], "P1"),
     P("m", "p06", "Calm", ["oval", "monolid", "straight", "narrow", "balanced"], "P1"),
     P("m", "p07", "Strong", ["square", "hooded", "thick", "wide", "full"], "P2"),
-    P("m", "p08", "Gentle", ["heart", "almond", "high", "button", "bow"], "P2"),
+    P("m", "p08", "Full", ["round", "almond", "soft", "wide", "full"], "P2"),
   ],
   f: [
     P("f", "p01", "Classic", ["heart", "almond", "soft", "narrow", "full"], "P0", true),
@@ -67,7 +69,7 @@ export const FACE_PRESETS: Record<Gender, FacePreset[]> = {
     P("f", "p05", "Long", ["long", "hooded", "straight", "aquiline", "balanced"], "P1"),
     P("f", "p06", "Calm", ["oval", "monolid", "fine", "narrow", "balanced"], "P1"),
     P("f", "p07", "Strong", ["square", "almond", "thick", "straight", "wide"], "P2"),
-    P("f", "p08", "Gentle", ["heart", "round", "soft", "button", "full"], "P2"),
+    P("f", "p08", "Full", ["round", "round", "soft", "button", "full"], "P2"),
   ],
 };
 

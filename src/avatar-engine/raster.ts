@@ -15,8 +15,9 @@
  * catalogue is split (manifest.split, above SPLIT_PARTS parts) a gender's data is merged in with
  * loadRasterGender() before its first render; below the threshold everything is inline and synchronous.
  */
-import type { Gender } from "./catalog.ts";
+import { studioSwatchOf, type Gender } from "./catalog.ts";
 import type { AvatarConfig } from "./config.ts";
+import { presetOf } from "./face-presets.ts";
 import type { Rig } from "./types.ts";
 import { blinkAt } from "./animation.ts";
 import { RASTER_LAYER_ORDER, type RasterLayerName } from "./asset-schema.ts";
@@ -63,7 +64,84 @@ export type RasterViewInfo = {
   canvas: { w: number; h: number };
   src: string;
   anchors: RasterAnchors & Partial<RasterBodyAnchors>;
+  /** V5 (AVATAR_V5_CONTRACT.md §1): body bases of this view, by build id or `${build}~${tone}`. Absent = V4 view. */
+  bodies?: Record<string, RasterBody>;
 };
+
+/**
+ * 2D affine transform [a, b, c, d, e, f] in SVG `matrix()` order: x' = a·x + c·y + e, y' = b·x + d·y + f.
+ * V5: maps bust-canvas pixels onto the canvas of a view (a body's `head`).
+ */
+export type Affine = [number, number, number, number, number, number];
+
+/** Review status of a V5 head or body (contract §1). Only `ok` (and `derived` for heads) reach the public studio. */
+export type V5Status = "ok" | "experimental" | "needs-fix" | "derived";
+
+/** V5 head layer of a face preset in a skin tone, on the BUST canvas (contract §1, `masters[g].heads`). */
+export type RasterHead = {
+  /** manifest key: `${preset}~${tone}` */
+  key: string;
+  preset: string;
+  tone: string;
+  src: string;
+  box: Box;
+  status: V5Status;
+  /** eyeL, eyeR, top, chin, earL, earR (bust px) */
+  anchors: Record<string, Pt>;
+};
+
+/** V5 body base of a view: the base WITHOUT its head, plus where the head stack goes (contract §1). */
+export type RasterBody = {
+  /** manifest key: build id or `${build}~${tone}` */
+  key: string;
+  build: string;
+  tone: string;
+  src: string;
+  box: Box;
+  /** bust px → px of this view (applied to every head-group layer) */
+  head: Affine;
+  anchors: Record<string, Pt>;
+  status: Exclude<V5Status, "derived">;
+};
+
+/**
+ * Layers of the V5 head group (contract §1): registered on the bust view, drawn in every view through the chosen
+ * body's `head` affine. Derived layers over them (eye colour) and the eyes-closed overlay follow the same transform.
+ */
+export const HEAD_GROUP_LAYERS = ["hairBack", "ears", "head", "eyes", "lidL", "lidR", "eyesClosed", "brows", "nose", "lips", "beard", "hairFront", "headAcc"] as const satisfies readonly RasterLayerName[];
+const HEAD_GROUP = new Set<string>(HEAD_GROUP_LAYERS);
+/** True when a raster layer id belongs to the V5 head group. */
+export const isHeadGroupLayer = (id: string): boolean => HEAD_GROUP.has(id);
+
+/** A point through an affine. */
+export const applyAffine = (t: Affine, [x, y]: Pt): Pt => [t[0] * x + t[2] * y + t[4], t[1] * x + t[3] * y + t[5]];
+
+/** Axis-aligned bounds [x, y, w, h] of a layer on its view's canvas: its box, through its `transform` when it has one. */
+export function rasterLayerBounds(l: { x: number; y: number; w: number; h: number; transform?: Affine }): [number, number, number, number] {
+  if (!l.transform) return [l.x, l.y, l.w, l.h];
+  const pts = ([[l.x, l.y], [l.x + l.w, l.y], [l.x, l.y + l.h], [l.x + l.w, l.y + l.h]] as Pt[]).map((p) => applyAffine(l.transform as Affine, p));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x0 = Math.min(...xs);
+  const y0 = Math.min(...ys);
+  return [x0, y0, Math.max(...xs) - x0, Math.max(...ys) - y0];
+}
+
+/**
+ * An affine as the transform list of renderers without a matrix primitive (React Native styles):
+ * translate(e, f) · rotate(rotate) · skewX(atan(skewX)) · scale(scaleX, scaleY), applied right to left, i.e.
+ * M = T · R · K · S with K = [[1, k], [0, 1]]. `rotate` and `skewAngle` in radians, `skew` = k (the tangent).
+ * Exact for any invertible affine (a similarity gives skew 0 and scaleX = scaleY).
+ */
+export function affineDecompose(t: Affine): { translateX: number; translateY: number; rotate: number; skew: number; skewAngle: number; scaleX: number; scaleY: number } {
+  const [a, b, c, d, e, f] = t;
+  const scaleX = Math.hypot(a, b);
+  if (scaleX === 0) throw new Error("affineDecompose: degenerate transform");
+  const rotate = Math.atan2(b, a);
+  const scaleY = (a * d - b * c) / scaleX;
+  const skew = scaleY === 0 ? 0 : (a * c + b * d) / (scaleX * scaleY);
+  return { translateX: e, translateY: f, rotate, skew, skewAngle: Math.atan(skew), scaleX, scaleY };
+}
 
 export type RasterMaster = {
   gender: Gender;
@@ -76,6 +154,8 @@ export type RasterMaster = {
   depicts: Partial<AvatarConfig>;
   /** every view with a master (bust always; full optional) */
   views: { bust: RasterViewInfo } & Partial<Record<RasterView, RasterViewInfo>>;
+  /** V5 (contract §1): head layers by `${preset}~${tone}`, on the bust canvas. Absent = V4 manifest. */
+  heads?: Record<string, RasterHead>;
 };
 
 /** Rectangle on the raster canvas: [x, y, w, h] in canvas pixels (multiples of 4, so × 0.75 stays integer). */
@@ -88,7 +168,20 @@ export type RasterLayerId = RasterLayerName;
  * One image layer, already resolved for a config. Coordinates are raster-canvas pixels at every tier: the
  * image file covers exactly x, y, w, h (a cropped part: its box; the master: the whole canvas).
  */
-export type RasterLayer = { id: RasterLayerId; src: string; x: number; y: number; w: number; h: number; rig: Rig };
+export type RasterLayer = {
+  id: RasterLayerId;
+  src: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rig: Rig;
+  /**
+   * V5 head group only (contract §2): the image is drawn at its box in BUST canvas px, then this affine maps it onto
+   * the view's canvas. Absent = drawn at its box on the view's canvas (every V4 layer). md tiers change only the file.
+   */
+  transform?: Affine;
+};
 
 /**
  * A part asset that replaces/overlays the master for one option. Registered as assets arrive;
@@ -135,6 +228,8 @@ export type RasterBlink = {
 type ManifestPart = { gender: string; key: string; value: string; view?: string; build?: string; layer: string; src: string; box: number[]; base?: string; baseBox?: number[]; qa: { status: string; failures: string[] } };
 type ManifestBlink = { gender: string; view: string; layer: string; src: string; box: number[]; when?: Record<string, string>; qa: { status: string; failures: string[] } };
 type ManifestThumb = { src: string; color: string };
+type ManifestHead = { src: string; box: number[]; preset: string; tone: string; status: string; anchors: Record<string, number[]> };
+type ManifestBody = { build: string; tone: string; src: string; box: number[]; head: number[]; anchors: Record<string, number[]>; status: string };
 /**
  * A derived colour layer (scripts/avatar/colour.py derive(), published by build_parts.py): a measured recolour of an
  * approved render (today: the 7 non-rendered eye colours per gender, over the bust base). Same record as colour.ts
@@ -166,7 +261,16 @@ export type RasterManifest = {
   tiers: { full: number[]; md: number[] };
   thumbSize: number;
   /** per gender: the look the masters show, and one master per view (bust; full when delivered) */
-  masters: Record<string, { depicts: Record<string, string>; views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]> }> }>;
+  masters: Record<
+    string,
+    {
+      depicts: Record<string, string>;
+      /** V5 (AVATAR_V5_CONTRACT.md §1): head layers by `${preset}~${tone}` on the bust canvas */
+      heads?: Record<string, ManifestHead>;
+      /** `bodies` (V5): body bases of the view by build id or `${build}~${tone}` */
+      views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]>; bodies?: Record<string, ManifestBody> }>;
+    }
+  >;
   /** `box` / `baseBox`: [x, y, w, h] of the cropped file on its view's canvas; the md file is the same box × 0.75 */
   parts: ManifestPart[];
   /** eyes-closed overlays (RasterBlink) */
@@ -190,6 +294,13 @@ const asBox = (b: number[]): Box => [b[0], b[1], b[2], b[3]];
 const asPt = (p: number[]): Pt => [p[0], p[1]];
 const asView = (v: string | undefined): RasterView => (v === "full" ? "full" : "bust");
 const asQa = (q: { status: string; failures: string[] }): RasterPart["qa"] => ({ status: q.status === "ok" ? "ok" : "needs-fix", failures: q.failures });
+const asPts = (a: Record<string, number[]> | undefined): Record<string, Pt> => Object.fromEntries(Object.entries(a ?? {}).map(([k, p]) => [k, asPt(p)]));
+/** Unknown statuses read as "needs-fix": never shown. */
+const asStatus = (s: string): V5Status => (s === "ok" || s === "experimental" || s === "derived" ? s : "needs-fix");
+const asAffine = (m: number[]): Affine => {
+  if (!Array.isArray(m) || m.length !== 6 || !m.every(Number.isFinite)) throw new Error(`raster manifest: a body head transform must be 6 finite numbers, got ${JSON.stringify(m)}`);
+  return [m[0], m[1], m[2], m[3], m[4], m[5]];
+};
 
 function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
   const out = {} as Record<Gender, RasterMaster>;
@@ -199,8 +310,19 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
     const views = {} as RasterMaster["views"];
     for (const [name, v] of Object.entries(m.views)) {
       const anchors = Object.fromEntries(Object.entries(v.anchors).map(([k, p]) => [k, asPt(p)])) as RasterViewInfo["anchors"];
-      views[asView(name)] = { view: asView(name), canvas: { w: v.canvas[0], h: v.canvas[1] }, src: v.src, anchors };
+      const bodies = v.bodies
+        ? Object.fromEntries(
+            Object.entries(v.bodies).map(([key, b]): [string, RasterBody] => {
+              const st = asStatus(b.status);
+              return [key, { key, build: b.build, tone: b.tone, src: b.src, box: asBox(b.box), head: asAffine(b.head), anchors: asPts(b.anchors), status: st === "derived" ? "needs-fix" : st }];
+            }),
+          )
+        : undefined;
+      views[asView(name)] = { view: asView(name), canvas: { w: v.canvas[0], h: v.canvas[1] }, src: v.src, anchors, ...(bodies ? { bodies } : {}) };
     }
+    const heads = m.heads
+      ? Object.fromEntries(Object.entries(m.heads).map(([key, h]): [string, RasterHead] => [key, { key, preset: h.preset, tone: h.tone, src: h.src, box: asBox(h.box), status: asStatus(h.status), anchors: asPts(h.anchors) }]))
+      : undefined;
     const bust = views.bust;
     const { eyeL, eyeR, top, mouth, chin, earL, earR, neck } = bust.anchors;
     out[g] = {
@@ -211,6 +333,7 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
       anchors: { eyeL, eyeR, top, mouth, chin, earL, earR, neck },
       depicts: m.depicts as Partial<AvatarConfig>,
       views,
+      ...(heads ? { heads } : {}),
     };
   }
   return out;
@@ -283,14 +406,45 @@ export type RasterResult = {
   hidden: { layers: RasterLayerId[]; accessories: string[] };
   /** eyes-closed overlay for this look and view, when one exists and passed QA (drawn only while blinking) */
   blink?: RasterLayer;
+  /** V5 selection (contract §2): present only when the view has body bases with an allowed status */
+  v5?: RasterV5;
+};
+
+/** Engine options. */
+export type RasterEngineOptions = {
+  /**
+   * Also accept V5 heads and bodies with status "experimental" (dev / lab review only, never the public studio).
+   * Default false: only "ok" (and "derived" heads).
+   */
+  experimental?: boolean;
+};
+
+/**
+ * How a config resolves against the V5 data of a view (AVATAR_V5_CONTRACT.md §2). `active`: drawn as head + body;
+ * otherwise the V4 composition is used and `unmet` says why (`build`: no body of this build in the view;
+ * `tone`: the skin hex is not a catalogue tone; `preset`: the face fields match no preset; `head`: no head for
+ * preset~tone; `body`: no body for build~tone).
+ */
+export type RasterV5 = {
+  active: boolean;
+  tone?: string;
+  preset?: string;
+  /** manifest keys of the chosen head / body */
+  head?: string;
+  body?: string;
+  unmet: ("tone" | "preset" | "head" | "build" | "body")[];
 };
 
 /**
  * The raster engine over one manifest. The module exports below are the instance built on the generated
  * RASTER_MANIFEST; tests and tools build others (e.g. a synthetic 500-part catalogue).
  */
-export function createRasterEngine(manifest: RasterManifest) {
+export function createRasterEngine(manifest: RasterManifest, options: RasterEngineOptions = {}) {
   const MASTERS = mastersOf(manifest);
+  const EXPERIMENTAL = options.experimental === true;
+  /** V5 status gate (contract §2.4) */
+  const headAllowed = (h: RasterHead | undefined): h is RasterHead => !!h && (h.status === "ok" || h.status === "derived" || (EXPERIMENTAL && h.status === "experimental"));
+  const bodyAllowed = (b: RasterBody | undefined): b is RasterBody => !!b && (b.status === "ok" || (EXPERIMENTAL && b.status === "experimental"));
   const MD_SCALE = manifest.tiers.md[0] / manifest.tiers.full[0];
   const PARTS: RasterPart[] = [];
   // indexes (built once, extended by addRasterData): O(1) per lookup whatever the catalogue size
@@ -308,7 +462,14 @@ export function createRasterEngine(manifest: RasterManifest) {
     if (l) l.push(v);
     else m.set(k, [v]);
   };
-  for (const m of Object.values(MASTERS)) for (const v of Object.values(m.views)) if (v) boxOf.set(v.src, [0, 0, v.canvas.w, v.canvas.h]);
+  for (const m of Object.values(MASTERS)) {
+    for (const v of Object.values(m.views)) {
+      if (!v) continue;
+      boxOf.set(v.src, [0, 0, v.canvas.w, v.canvas.h]);
+      for (const b of Object.values(v.bodies ?? {})) boxOf.set(b.src, b.box);
+    }
+    for (const h of Object.values(m.heads ?? {})) boxOf.set(h.src, h.box);
+  }
 
   /** Merge parts / overlays / thumbnails (the inline manifest, or one gender's split file). Idempotent. */
   function addRasterData(data: { parts: ManifestPart[]; blinks?: ManifestBlink[]; thumbs?: Record<string, Record<string, ManifestThumb>> | Record<string, ManifestThumb>; gender?: string; files?: Record<string, string> }) {
@@ -384,7 +545,8 @@ export function createRasterEngine(manifest: RasterManifest) {
 
   /** Every image URL of a gender (masters + parts + replacement bases). Used by tests and the build manifest. */
   const rasterSources = (g: Gender): string[] => [
-    ...Object.values(MASTERS[g].views).flatMap((v) => (v ? [v.src] : [])),
+    ...Object.values(MASTERS[g].views).flatMap((v) => (v ? [v.src, ...Object.values(v.bodies ?? {}).map((b) => b.src)] : [])),
+    ...Object.values(MASTERS[g].heads ?? {}).map((h) => h.src),
     ...(byGender.get(g) ?? []).flatMap((p) => (p.base ? [p.src, p.base] : [p.src])),
     ...[...blinks.entries()].filter(([k]) => k.startsWith(`${g}|`)).flatMap(([, l]) => l.map((b) => b.src)),
   ];
@@ -484,16 +646,138 @@ export function createRasterEngine(manifest: RasterManifest) {
     return { id: "eyesClosed", src: b.src, x, y, w, h, rig: "head" };
   }
 
+  /* ───────────── V5: independent head and body (AVATAR_V5_CONTRACT.md §2) ───────────── */
+
+  /** Body bases of a view that pass the status gate. */
+  const allowedBodies = (g: Gender, view: RasterView): RasterBody[] => Object.values(MASTERS[g].views[view]?.bodies ?? {}).filter(bodyAllowed);
+  /** True when a view composes V5 bodies for this engine (it has body bases with an allowed status). */
+  const rasterHasBodies = (g: Gender, view: RasterView = "bust"): boolean => allowedBodies(g, view).length > 0;
+  /** The V5 body of a build in a tone for a view, when one passes the status gate (contract §2.3). */
+  const rasterBody = (g: Gender, view: RasterView, build: string, tone: string): RasterBody | undefined => {
+    const bodies = MASTERS[g].views[view]?.bodies ?? {};
+    const byBuild = bodies[build];
+    return [bodies[`${build}~${tone}`], byBuild?.tone === tone && byBuild.build === build ? byBuild : undefined].find(bodyAllowed);
+  };
+  /** The V5 head of a preset in a tone, when it passes the status gate. */
+  const rasterHead = (g: Gender, preset: string, tone: string): RasterHead | undefined => {
+    const h = MASTERS[g].heads?.[`${preset}~${tone}`];
+    return headAllowed(h) ? h : undefined;
+  };
+  /** V5 heads that pass the status gate. */
+  const allowedHeads = (g: Gender): RasterHead[] => Object.values(MASTERS[g].heads ?? {}).filter(headAllowed);
+
+  /**
+   * The V5 selection of a config in a view (contract §2.1–2.4); undefined when the view has no allowed bodies (V4).
+   * Pass the config after compat repairs (composeRaster does).
+   */
+  function rasterV5(c: AvatarConfig, view: RasterView = "bust"): RasterV5 | undefined {
+    const v = MASTERS[c.gender].views[view];
+    if (!v || !rasterHasBodies(c.gender, view)) return undefined;
+    // 1. tone: the catalogue tone whose hex is exactly the config's skin (an off-catalogue hex never selects V5)
+    const tone = studioSwatchOf("skin", c.skin)?.id;
+    // 2. preset: the face fields' preset
+    const preset = presetOf(c)?.id;
+    // 3. head and body
+    const head = tone && preset ? rasterHead(c.gender, preset, tone) : undefined;
+    const body = tone ? rasterBody(c.gender, view, c.build, tone) : undefined;
+    const unmet: RasterV5["unmet"] = [];
+    if (!tone) unmet.push("tone");
+    if (!preset) unmet.push("preset");
+    if (!headAllowed(head)) unmet.push("head");
+    if (!allowedBodies(c.gender, view).some((b) => b.build === c.build)) unmet.push("build");
+    if (!body) unmet.push("body");
+    // 4. activation: head AND body exist with an allowed status
+    const active = headAllowed(head) && !!body;
+    return { active, ...(tone ? { tone } : {}), ...(preset ? { preset } : {}), ...(active ? { head: head.key, body: body.key } : {}), unmet };
+  }
+
+  /** Config keys V5 resolves through the chosen head (preset, tone) and body (build, tone): never parts. */
+  const V5_SELECTED = new Set<keyof AvatarConfig>(["skin", "build", "face", "eyes", "brows", "nose", "lips"]);
+  /** Keys a V5 head or body never depicts: drawn only by a part (the beard "none" needs none). */
+  const V5_PART_ONLY = new Set<keyof AvatarConfig>(["hair", "beard", "top", "bottom", "shoes"]);
+  /** A head-group part of an option: registered on the bust view, build-agnostic, on a head-group layer. */
+  const headPart = (g: Gender, key: keyof AvatarConfig, value: string): RasterPart | undefined => {
+    const p = byOption.get(`${g}|bust|${key}|${value}`);
+    return p && HEAD_GROUP.has(p.layer) ? p : undefined;
+  };
+  /** A body part of an option in a view: only the version drawn for exactly this build (contract §2.5). */
+  const bodyPart = (g: Gender, view: RasterView, key: keyof AvatarConfig, value: string, build: string): RasterPart | undefined => {
+    const p = byOption.get(`${g}|${view}|${key}|${value}@${build}`);
+    return p && !HEAD_GROUP.has(p.layer) ? p : undefined;
+  };
+
+  /** V5 composition (contract §2.5): body base, head + head group through `body.head`, garments of this build only. */
+  function composeV5(c: AvatarConfig, compat: ReturnType<typeof checkCompat>, reference: AvatarConfig, view: RasterView, v: RasterViewInfo, sel: RasterV5): RasterResult {
+    const g = c.gender;
+    const body = (v.bodies ?? {})[sel.body as string];
+    const head = (MASTERS[g].heads ?? {})[sel.head as string];
+    const T = body.head;
+    const hiddenLayers = new Set(compat.hiddenLayers);
+    const [bx, by, bw, bh] = body.box;
+    const [hx, hy, hw, hh] = head.box;
+    const layers: RasterLayer[] = [
+      { id: "base", src: body.src, x: bx, y: by, w: bw, h: bh, rig: "upper" },
+      { id: "head", src: head.src, x: hx, y: hy, w: hw, h: hh, rig: "upper", transform: [...T] },
+    ];
+    const missing: RasterResult["missing"] = [];
+    const add = (p: RasterPart) => {
+      if (hiddenLayers.has(p.layer)) return;
+      const l = partLayer(p, p.src, p.box);
+      layers.push(HEAD_GROUP.has(p.layer) ? { ...l, transform: [...T] } : l);
+    };
+    for (const key of KEYS[view]) {
+      if (V5_SELECTED.has(key)) continue;
+      const val = c[key] as string;
+      if (key === "top" || key === "bottom" || key === "shoes") {
+        // garments: only the version drawn for this build, in this view (no build-agnostic fallback, no V4 reduced base)
+        const variant = key === "top" && compat.variants.top ? bodyPart(g, view, key, `${val}~${compat.variants.top}`, c.build) : undefined;
+        const p = variant ?? bodyPart(g, view, key, val, c.build);
+        if (p) add(p);
+        else missing.push({ key, value: val });
+        continue;
+      }
+      const p = headPart(g, key, val);
+      if (p) {
+        add(p);
+        continue;
+      }
+      if (V5_PART_ONLY.has(key)) {
+        if (!(key === "beard" && val === "none")) missing.push({ key, value: val });
+        continue;
+      }
+      // colours, ears, expression: what the V4 master stands for (depicts / reference), or missing
+      const shown = (MASTERS[g].depicts[key] as string | undefined) ?? (reference[key] as string);
+      if (String(shown).toLowerCase() !== String(val).toLowerCase()) missing.push({ key, value: val });
+    }
+    for (const a of c.accessories) {
+      if (compat.hiddenAccessories.includes(a)) continue; // occluded: not drawn, and not "missing" either
+      const p = headPart(g, "accessories", a) ?? bodyPart(g, view, "accessories", a, c.build);
+      if (p) add(p);
+      else if (ACCESSORY_IDS[view].includes(a) || anyBuild.has(`${g}|${view}|accessories|${a}`)) missing.push({ key: "accessories", value: a });
+    }
+    layers.sort((a, b) => rasterLayerZ(a.id) - rasterLayerZ(b.id));
+    const lids = rasterBlink(c, "bust");
+    const blink = lids ? { ...lids, transform: [...T] as Affine } : undefined;
+    return { canvas: v.canvas, layers, missing, repairs: compat.repairs, hidden: { layers: compat.hiddenLayers, accessories: compat.hiddenAccessories }, ...(blink ? { blink } : {}), v5: sel };
+  }
+
   /**
    * Resolve a config to ordered image layers for a view (default bust; "full" needs a full-body master, see
    * rasterHasView). Values without an illustration are reported in `missing` (the UI must say so) instead of
    * being silently drawn as something else.
+   *
+   * V5 (AVATAR_V5_CONTRACT.md §2): when the view has body bases and the config's head (preset~tone) and body
+   * (build[~tone]) both exist with an allowed status, the look is drawn as body + head group (composeV5).
+   * Otherwise the V4 composition below runs unchanged; in a view with bodies it also reports `build` missing unless
+   * the master itself depicts that build (the V4 master is not the chosen body: never passed off as it).
    */
   function composeRaster(input: AvatarConfig, reference: AvatarConfig, view: RasterView = "bust"): RasterResult {
     const v = MASTERS[input.gender].views[view];
     if (!v) throw new Error(`no ${view} master for gender ${input.gender} (check rasterHasView first)`);
     const compat = checkCompat(input, view);
     const c = compat.config;
+    const sel = rasterV5(c, view);
+    if (sel?.active) return composeV5(c, compat, reference, view, v, sel);
     const hiddenLayers = new Set(compat.hiddenLayers);
     const layers: RasterLayer[] = [{ id: "base", src: v.src, x: 0, y: 0, w: v.canvas.w, h: v.canvas.h, rig: "upper" }];
     const missing: RasterResult["missing"] = [];
@@ -526,7 +810,19 @@ export function createRasterEngine(manifest: RasterManifest) {
     }
     layers.sort((a, b) => rasterLayerZ(a.id) - rasterLayerZ(b.id));
     const blink = rasterBlink(c, view);
-    return { canvas: v.canvas, layers, missing, repairs: compat.repairs, hidden: { layers: compat.hiddenLayers, accessories: compat.hiddenAccessories }, ...(blink ? { blink } : {}) };
+    if (sel && MASTERS[c.gender].depicts.build !== c.build && !missing.some((m) => m.key === "build")) missing.push({ key: "build", value: c.build });
+    return { canvas: v.canvas, layers, missing, repairs: compat.repairs, hidden: { layers: compat.hiddenLayers, accessories: compat.hiddenAccessories }, ...(blink ? { blink } : {}), ...(sel ? { v5: sel } : {}) };
+  }
+
+  /** V5 files a browsed slot may swap in: bodies of other builds / heads of other presets, in the current tone. */
+  function v5Soon(c: AvatarConfig, browsing: keyof AvatarConfig, view: RasterView, sel: RasterV5): string[] {
+    const g = c.gender;
+    if (browsing === "build") return allowedBodies(g, view).filter((b) => b.tone === sel.tone).map((b) => b.src);
+    if (browsing === "skin")
+      return [...allowedHeads(g).filter((h) => h.preset === sel.preset).map((h) => h.src), ...allowedBodies(g, view).filter((b) => b.build === c.build).map((b) => b.src)];
+    if (browsing === "face" || browsing === "eyes" || browsing === "brows" || browsing === "nose" || browsing === "lips") return allowedHeads(g).filter((h) => h.tone === sel.tone).map((h) => h.src);
+    // head-group parts live on the bust view
+    return view === "bust" ? [] : (bySlot.get(`${g}|bust|${browsing}`) ?? []).filter((p) => HEAD_GROUP.has(p.layer)).map((p) => p.src);
   }
 
   /**
@@ -541,6 +837,7 @@ export function createRasterEngine(manifest: RasterManifest) {
     const onScreen = new Set(now);
     const soon = [
       ...(browsing ? (bySlot.get(`${c.gender}|${view}|${browsing}`) ?? []).flatMap((p) => (p.base ? [p.src, p.base] : [p.src])) : []),
+      ...(browsing && r.v5?.active ? v5Soon(c, browsing, view, r.v5) : []),
       ...(r.blink ? [r.blink.src] : []),
     ].filter((s) => !onScreen.has(s));
     return { now, soon: [...new Set(soon)] };
@@ -597,6 +894,12 @@ export function createRasterEngine(manifest: RasterManifest) {
     composeRaster,
     rasterPlan,
     rasterFrame,
+    rasterV5,
+    rasterHasBodies,
+    rasterBody,
+    rasterHead,
+    /** true when this instance also accepts "experimental" V5 heads and bodies (dev / lab) */
+    experimental: EXPERIMENTAL,
   };
 }
 
@@ -648,4 +951,8 @@ export const {
   composeRaster,
   rasterPlan,
   rasterFrame,
+  rasterV5,
+  rasterHasBodies,
+  rasterBody,
+  rasterHead,
 } = ENGINE;

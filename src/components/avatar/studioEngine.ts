@@ -42,8 +42,25 @@ export function derivedParts(layers: readonly RasterDerivedLayer[] = RASTER_DERI
 export const ENG: RasterEngine = createRasterEngine(RASTER_MANIFEST);
 ENG.addRasterData({ parts: derivedParts() });
 
-/** The editor model of the studio (always against ENG). */
-export const studioModel = (c: AvatarConfig, view: EditorView): EditorModel => editorModel(c, view, { engine: ENG });
+/**
+ * V5 lab (dev studio only): the same manifest with "experimental" V5 heads and bodies accepted
+ * (createRasterEngine `{ experimental: true }`, AVATAR_V5_CONTRACT.md §2.4), so imported experimental art can be
+ * reviewed on the stage. The public studio never uses it.
+ */
+export const ENG_LAB: RasterEngine = createRasterEngine(RASTER_MANIFEST, { experimental: true });
+ENG_LAB.addRasterData({ parts: derivedParts() });
+
+/** The studio's engine: ENG, or ENG_LAB while the dev "V5 lab" toggle is on. */
+export const studioEngine = (lab: boolean): RasterEngine => (lab ? ENG_LAB : ENG);
+
+/** The editor model of the studio (against ENG unless another studio engine is passed). */
+export const studioModel = (c: AvatarConfig, view: EditorView, e: RasterEngine = ENG): EditorModel => editorModel(c, view, { engine: e });
+
+/** V5 heads / bodies in the manifest (any status), for the dev status line. */
+export const v5DataCount = (g: Gender): { heads: number; bodies: number } => {
+  const m = RASTER_MANIFEST.masters[g];
+  return { heads: Object.keys(m?.heads ?? {}).length, bodies: Object.values(m?.views ?? {}).reduce((n, v) => n + Object.keys(v.bodies ?? {}).length, 0) };
+};
 
 /** The engine draws derived eye colours for this base. */
 export const hasDerivedEyes = (g: Gender, e: RasterEngine = ENG): boolean =>

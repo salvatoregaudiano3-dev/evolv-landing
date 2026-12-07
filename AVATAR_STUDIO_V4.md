@@ -200,3 +200,84 @@ Vedi [`AVATAR_ASSET_PRODUCTION_LIST.md`](AVATAR_ASSET_PRODUCTION_LIST.md): P0 **
 - I preset per tono crescono come preset × toni × viste (8 × 10 × 2 × 2 = 320 livelli `head` a catalogo completo, più gli occhi chiusi corrispondenti).
 - Figura intera: estrazione di pantaloni/scarpe e taratura dei capelli alla scala ~3× più piccola non ancora scritte (servono le prime immagini).
 - Le soglie degli occhi chiusi sono tarate solo su fixture sintetiche.
+
+---
+
+## 7. V5: testa e corpo indipendenti (motore, dicembre 2026)
+
+Contratto: [`AVATAR_V5_CONTRACT.md`](AVATAR_V5_CONTRACT.md). Piano: [`AVATAR_INCLUSIVE_PLAN.md`](AVATAR_INCLUSIVE_PLAN.md) §1, §3.3, §5–§7.
+Codice: `raster.ts` (`createRasterEngine(manifest, { experimental })`, `rasterV5`, `rasterHasBodies`, `rasterBody`, `rasterHead`,
+`HEAD_GROUP_LAYERS`, `affineDecompose`, `rasterLayerBounds`), `editor-model.ts`, `catalog.ts`, `config.ts`, `face-presets.ts`,
+`RasterAvatar.tsx`, `cropThumb.ts`, `studioEngine.ts`, `Customizer.tsx`. Test: `tests/avatar-v5.test.ts` (manifest **sintetici**).
+
+### 7.1 Catalogo (E2) e preset p08
+
+- **Corporature: 8 per genere**, etichette neutre, ordinate per larghezza della silhouette e mai per "progresso":
+  `very-slim` Very slim, `slim` Slim, `medium` Medium (**predefinita**), `athletic` Athletic, `muscular` Muscular,
+  `stocky` Stocky (solo m) / `curvy` Curvy (solo f), `full` Full, `very-full` Very full. Nessuna si sblocca con livelli,
+  serie o acquisti; l'evoluzione non legge e non scrive `build` (test).
+- **Migrazione** dei look salvati (`config.ts` `sanitize` → vale anche per `fromJSON`, studio, `customizer-state`, adapter):
+  `lean`→`medium`, `solid`→`full`, `broad`→`stocky`; `slim`, `athletic`, `muscular`, `curvy` invariati. È un cambio di nome,
+  non una riparazione: nessun avviso. Un `broad` femminile non ha equivalente (`stocky` è solo m) → predefinita, con avviso.
+- Prototipo vettoriale: ogni id ha numeri propri (`slim`/`athletic`/`muscular` invariati, `full` = ex `solid`, gli altri
+  interpolati), quindi nulla si rompe. `catalog_ids.ts` elenca i nuovi id senza modifiche (li legge da `sanitize`).
+- **p08 "Full"** sostituisce p08 "Gentle" (approvato): m `round, almond, soft, wide, full`; f `round, round, soft, button, full`.
+  Le tuple restano uniche per genere.
+
+### 7.2 Regola del motore
+
+Per vista `v`, genere `g`, config `c` (dopo le riparazioni di `compat`):
+
+1. tono = id del catalogo studio il cui hex è esattamente `c.skin` (maiuscole/minuscole indifferenti); preset = `presetOf(c)`;
+2. testa = `heads[preset~tone]`; corpo = `bodies[build~tone]`, altrimenti `bodies[build]` solo se il suo `tone` coincide;
+3. **modalità V5** solo se la vista ha corpi con stato ammesso e testa e corpo esistono con stato ammesso;
+4. in V5: `base` = corpo (senza trasformazione); `head` e ogni parte del **gruppo testa** (`hairBack`, `ears`, `head`, `eyes`,
+   `lidL`, `lidR`, `eyesClosed`, `brows`, `nose`, `lips`, `beard`, `hairFront`, `headAcc`), presa dalla vista `bust`, con
+   `transform = body.head`; anche il colore occhi derivato (parte `eyes`) e gli occhi chiusi seguono la trasformazione;
+   capi e accessori del corpo **solo** con `build === c.build` nella vista (niente fallback senza corporatura, niente "base
+   ridotta" V4); ordine `RASTER_LAYER_ORDER` invariato;
+5. altrimenti la composizione V4, **identica byte per byte** (verificato: 6.994 coppie config × riferimento contro il motore
+   prima di V5, 0 differenze; test con dati V5 rifiutati dal filtro di stato = stesso risultato del manifest senza V5).
+
+**Mai spacciato per un altro:** se la vista ha corpi ma nessuno per la corporatura scelta, `missing` contiene `build` e si
+disegna la master V4. Lettura più severa del contratto: `build` è riportato mancante anche quando esiste il corpo ma la V5
+non si attiva (testa o tono mancanti), perché la master V4 non è il corpo scelto. Il motivo preciso è in
+`RasterResult.v5.unmet` (`tone`, `preset`, `head`, `build`, `body`). In V5 capelli, barba e capi esistono solo come parti:
+la nuova testa e il nuovo corpo non li raffigurano (barba `none` non richiede nulla).
+
+`RasterLayer.transform?: [a,b,c,d,e,f]` (ordine SVG): l'immagine si posa nel suo `box` in px busto, poi l'affine la porta sulla
+tela della vista. I tier `md` cambiano solo il file. `rasterSources`, `rasterPlan` (prefetch delle altre corporature / teste
+del tono) e `rasterDecodedBytes` / `rasterBox` includono teste e corpi.
+
+### 7.3 Stati
+
+| Stato | Testa | Corpo | Studio pubblico | Laboratorio V5 (dev) |
+|---|---|---|---|---|
+| `ok` | sì | sì | sì | sì |
+| `derived` | sì | — (letto come `needs-fix`) | sì | sì |
+| `experimental` | sì | sì | **no** | sì |
+| `needs-fix` (o sconosciuto) | sì | sì | no | no |
+
+Una vista i cui corpi sono tutti rifiutati dal filtro è, per quel motore, una vista V4: lo studio pubblico resta identico.
+
+### 7.4 Editor
+
+- `build`: con corpi ammessi nel busto lo slot è nel busto (e valutato lì); altrimenti resta della figura intera, come prima.
+  `working` solo le corporature con un corpo per la vista e il tono attuale; le altre `planned` con `requires`
+  `{g}_{vista}_base_{build}~{tono}`.
+- `skin`: `working` solo i toni con testa (preset attuale) e corpo (corporatura attuale); `preset`: solo i preset con testa nel
+  tono. Tutto deriva dal diff dei piani, come in V4: niente è presentato come funzionante senza arte.
+
+### 7.5 Studio: interruttore dev
+
+In modalità dev (`?studio=dev`) c'è **"V5 lab (experimental)"**: usa `ENG_LAB = createRasterEngine(RASTER_MANIFEST,
+{ experimental: true })` per rivedere sullo stage le teste e i corpi importati come `experimental`, e mostra in "Engine status"
+la riga V5 (attiva con quale testa/corpo, oppure cosa manca). La modalità pubblica usa sempre `ENG` e non mostra mai asset
+sperimentali. Oggi il manifest non ha dati V5: lo studio pubblico è identico (test di interazione, editor V4 e visivi).
+
+### 7.6 Renderer
+
+- Web: `RasterAvatar` scrive `transform="matrix(a b c d e f)"` sull'`<image>` (anche sugli occhi chiusi); le miniature
+  ritagliate (`cropThumb.ts`) applicano la stessa affine. Senza dati V5 nessun attributo cambia.
+- React Native (kit `integration/evolv-app`): adapter e `AvatarLayers*.tsx` supportano `transform` — **implementato, non
+  provato** (nessuna arte V5, nessun dispositivo).
