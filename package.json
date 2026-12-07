@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test --experimental-strip-types tests/unit.test.ts tests/avatar-engine.test.ts tests/avatar-portability.test.ts tests/avatar-pipeline.test.ts tests/avatar-assets.test.ts tests/avatar-evolution.test.ts tests/avatar-animation.test.ts integration/evolv-app/state.test.ts",
+    "test": "node --test --experimental-strip-types tests/unit.test.ts tests/avatar-engine.test.ts tests/avatar-portability.test.ts tests/avatar-pipeline.test.ts tests/avatar-assets.test.ts tests/avatar-evolution.test.ts tests/avatar-animation.test.ts tests/avatar-editor-model.test.ts integration/evolv-app/state.test.ts tests/avatar-colour.test.ts",
     "typecheck:engine": "tsc -p tsconfig.engine.json",
     "test:api": "node tests/api.mjs http://localhost:3000",
     "test:visual": "node tests/visual.mjs http://localhost:3000 test-results",

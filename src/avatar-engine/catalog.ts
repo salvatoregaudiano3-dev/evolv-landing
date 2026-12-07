@@ -206,22 +206,288 @@ export const optLabel = (o: Opt, g: Gender) => o.labels?.[g] ?? o.label;
 export const forGender = (list: Opt[], g: Gender) => list.filter((o) => !o.genders || o.genders.includes(g));
 export const find = <T extends { id: string }>(list: T[], id: string): T => list.find((o) => o.id === id) ?? list[0];
 
-/** Size of the planned full catalogue (brief) vs the v1 starter set, for docs/tests. */
+/**
+ * Size of the catalogue: [V4 target per gender, legacy options `sanitize` accepts today (vector prototype set)].
+ * The V4 options themselves are declared one by one in STUDIO_CATALOG below.
+ */
 export const CATALOG_TARGET = {
   bases: [2, 2],
-  faceShapes: [12, FACE_SHAPES.length],
-  hairStylesPerGender: [30, 5],
-  hairColors: [15, HAIR_COLORS.length],
-  browShapes: [10, BROW_SHAPES.length],
-  eyeShapes: [10, EYE_SHAPES.length],
-  eyeColors: [12, EYE_COLORS.length],
-  noseShapes: [10, NOSE_SHAPES.length],
-  lipShapes: [10, LIP_SHAPES.length],
-  beards: [15, BEARDS.length - 1],
-  skinTones: [15, SKIN_TONES.length],
-  builds: [8, BUILDS.length],
-  tops: [30, TOPS.length],
-  bottoms: [20, BOTTOMS.length],
-  shoes: [20, SHOES.length],
-  accessories: [30, ACCESSORIES.length],
+  faceShapes: [6, FACE_SHAPES.length],
+  hairStylesPerGender: [20, 5],
+  hairColors: [12, HAIR_COLORS.length],
+  browShapes: [6, BROW_SHAPES.length],
+  eyeShapes: [6, EYE_SHAPES.length],
+  eyeColors: [8, EYE_COLORS.length],
+  noseShapes: [6, NOSE_SHAPES.length],
+  lipShapes: [6, LIP_SHAPES.length],
+  beards: [10, BEARDS.length - 1],
+  skinTones: [10, SKIN_TONES.length],
+  builds: [6, BUILDS.length],
+  tops: [15, TOPS.length],
+  bottoms: [10, BOTTOMS.length],
+  shoes: [8, SHOES.length],
+  accessories: [15, ACCESSORIES.length],
 } as const;
+
+/* ───────────── V4 studio catalogue (targets, stable ids per gender) ───────────── */
+
+/**
+ * Editor slots of the V4 studio. Each maps to an existing AvatarConfigV1 field (config.ts is unchanged): option
+ * values are strings, colours are written into the config as hex. A face preset (face-presets.ts) is not a slot of
+ * its own: it writes face + eyes + brows + nose + lips at once.
+ */
+export type StudioSlot =
+  | "skin"
+  | "face"
+  | "eyes"
+  | "eyeColor"
+  | "brows"
+  | "nose"
+  | "lips"
+  | "hair"
+  | "hairColor"
+  | "beard"
+  | "build"
+  | "top"
+  | "bottom"
+  | "shoes"
+  | "accessories";
+
+/**
+ * One option of the V4 catalogue. `id` is stable and file-name safe (`[a-z0-9]+(-[a-z0-9]+)*`; colour ids `[a-z]+`,
+ * as import_batch.py's MASTER `_{tone}` and `~{colour}` suffixes require), so it is also the stem of its asset ids.
+ * `hex` = the value written into the config for colour slots. Ids that `sanitize` does not accept yet are DECLARED
+ * only (planned): they cannot be saved until their art passes QA and the id is promoted into the legacy list above
+ * (AVATAR_STUDIO_V4.md §2.3).
+ */
+export type StudioOption = { id: string; label: string; genders: Gender[]; hex?: string; labels?: Partial<Record<Gender, string>> };
+
+/** V4 targets per gender (the brief). `beard` counts styles without "none"; the female beard slot is "none" only. */
+export const STUDIO_TARGET: Record<StudioSlot, Record<Gender, number>> = {
+  skin: { m: 10, f: 10 },
+  face: { m: 6, f: 6 },
+  eyes: { m: 6, f: 6 },
+  eyeColor: { m: 8, f: 8 },
+  brows: { m: 6, f: 6 },
+  nose: { m: 6, f: 6 },
+  lips: { m: 6, f: 6 },
+  hair: { m: 20, f: 20 },
+  hairColor: { m: 12, f: 12 },
+  beard: { m: 10, f: 0 },
+  build: { m: 6, f: 6 },
+  top: { m: 15, f: 15 },
+  bottom: { m: 10, f: 10 },
+  shoes: { m: 8, f: 8 },
+  accessories: { m: 15, f: 15 },
+};
+
+const MF: Gender[] = ["m", "f"];
+const opts = (rows: [string, string, Gender[]?, Partial<Record<Gender, string>>?][]): StudioOption[] =>
+  rows.map(([id, label, genders, labels]) => ({ id, label, genders: genders ?? MF, ...(labels ? { labels } : {}) }));
+const swatchOpts = (rows: [string, string, string][]): StudioOption[] => rows.map(([id, label, hex]) => ({ id, label, genders: MF, hex }));
+
+export const STUDIO_CATALOG: Record<StudioSlot, StudioOption[]> = {
+  // 10 tones, each a per-render base (asset-schema COLOUR_POLICY.skin). warm = m master, beige = f master.
+  skin: swatchOpts([
+    ["porcelain", "Porcelain", "#F6DCC9"],
+    ["fair", "Fair", "#E6BD9C"],
+    ["light", "Light", "#DCAE8A"],
+    ["beige", "Beige", "#D3A07C"],
+    ["warm", "Warm", "#C99270"],
+    ["olive", "Olive", "#B07D58"],
+    ["tan", "Tan", "#A06E4C"],
+    ["bronze", "Bronze", "#825336"],
+    ["mocha", "Mocha", "#5F3A25"],
+    ["deep", "Deep", "#4E2F1F"],
+  ]),
+  face: opts([["oval", "Oval"], ["square", "Square"], ["round", "Round"], ["angular", "Angular"], ["long", "Long"], ["heart", "Heart"]]),
+  eyes: opts([["almond", "Almond"], ["round", "Round"], ["hooded", "Hooded"], ["upturned", "Upturned"], ["monolid", "Monolid"], ["downturned", "Downturned"]]),
+  eyeColor: swatchOpts([
+    ["darkbrown", "Dark brown", "#3A2418"],
+    ["brown", "Brown", "#5A3820"],
+    ["amber", "Amber", "#8A5A22"],
+    ["hazel", "Hazel", "#6E5E2E"],
+    ["green", "Green", "#46653F"],
+    ["blue", "Blue", "#41618A"],
+    ["grey", "Grey", "#6E7377"],
+    ["black", "Near black", "#1E1714"],
+  ]),
+  brows: opts([["straight", "Straight"], ["soft", "Soft arch"], ["high", "High arch"], ["thick", "Bold"], ["fine", "Fine"], ["angled", "Angled"]]),
+  nose: opts([["straight", "Straight"], ["button", "Button"], ["wide", "Wide"], ["aquiline", "Aquiline"], ["narrow", "Narrow"], ["upturned", "Upturned"]]),
+  lips: opts([["balanced", "Balanced"], ["thin", "Thin"], ["full", "Full"], ["wide", "Wide"], ["bow", "Cupid's bow"], ["soft", "Soft"]]),
+  hair: opts([
+    // shared ids (same hairstyle family, one file per gender)
+    ["curls", "Curly top"],
+    ["long", "Long straight"],
+    ["bun", "Top bun"],
+    ["afro", "Afro"],
+    ["locs", "Locs"],
+    ["waves", "Waves"],
+    ["cornrows", "Cornrows"],
+    ["twists", "Twists"],
+    ["buzz", "Buzz cut"],
+    // male
+    ["crop", "Textured crop", ["m"]],
+    ["slick", "Slick back", ["m"]],
+    ["fade", "Skin fade", ["m"]],
+    ["quiff", "Quiff", ["m"]],
+    ["side-part", "Side part", ["m"]],
+    ["undercut", "Undercut", ["m"]],
+    ["fringe", "Textured fringe", ["m"]],
+    ["taper", "Taper", ["m"]],
+    ["pompadour", "Pompadour", ["m"]],
+    ["shoulder", "Shoulder length", ["m"]],
+    ["shaved", "Shaved", ["m"]],
+    // female
+    ["ponytail", "Sleek ponytail", ["f"]],
+    ["bob", "Bob", ["f"]],
+    ["pixie", "Pixie", ["f"]],
+    ["lob", "Long bob", ["f"]],
+    ["braid", "Single braid", ["f"]],
+    ["box-braids", "Box braids", ["f"]],
+    ["high-ponytail", "High ponytail", ["f"]],
+    ["low-bun", "Low bun", ["f"]],
+    ["half-up", "Half up", ["f"]],
+    ["shag", "Shag", ["f"]],
+    ["bangs", "Curtain bangs", ["f"]],
+  ]),
+  hairColor: swatchOpts([
+    ["jet", "Jet black", "#0F0E0D"],
+    ["black", "Soft black", "#1E1915"],
+    ["espresso", "Espresso", "#2E2019"],
+    ["darkbrown", "Dark brown", "#3D2A1E"],
+    ["brown", "Brown", "#5A3C28"],
+    ["chestnut", "Chestnut", "#6E4430"],
+    ["auburn", "Auburn", "#7A3A24"],
+    ["copper", "Copper", "#9A5232"],
+    ["ash", "Ash blonde", "#A08C6E"],
+    ["honey", "Honey blonde", "#B48A55"],
+    ["platinum", "Platinum", "#DCCFB8"],
+    ["silver", "Silver", "#A7A6A3"],
+  ]),
+  beard: opts([
+    ["none", "Clean"],
+    ["stubble", "Stubble", ["m"]],
+    ["heavy-stubble", "Heavy stubble", ["m"]],
+    ["mustache", "Moustache", ["m"]],
+    ["goatee", "Goatee", ["m"]],
+    ["circle", "Circle beard", ["m"]],
+    ["van-dyke", "Van Dyke", ["m"]],
+    ["short", "Short boxed", ["m"]],
+    ["corporate", "Corporate", ["m"]],
+    ["full", "Full", ["m"]],
+    ["long", "Long", ["m"]],
+  ]),
+  build: opts([
+    ["slim", "Slim"],
+    ["lean", "Lean"],
+    ["athletic", "Athletic"],
+    ["muscular", "Muscular"],
+    ["solid", "Solid"],
+    ["broad", "Broad", ["m"]],
+    ["curvy", "Curvy", ["f"]],
+  ]),
+  top: opts([
+    ["tee", "Performance tee"],
+    ["hoodie", "Tech zip hoodie"],
+    ["tank", "Training tank", MF, { f: "Sports bra" }],
+    ["longsleeve", "Long-sleeve base"],
+    ["oversized-tee", "Oversized tee"],
+    ["compression", "Compression top"],
+    ["crewneck", "Crewneck sweatshirt"],
+    ["quarter-zip", "Quarter zip"],
+    ["henley", "Henley"],
+    ["polo", "Polo"],
+    ["oxford", "Oxford shirt"],
+    ["track-jacket", "Track jacket"],
+    ["bomber", "Bomber"],
+    ["windbreaker", "Windbreaker"],
+    ["gilet", "Gilet"],
+  ]),
+  bottom: opts([
+    ["joggers", "Tapered joggers"],
+    ["shorts", "Training shorts"],
+    ["leggings", "Leggings"],
+    ["track-pants", "Track pants"],
+    ["jeans", "Jeans"],
+    ["chinos", "Chinos"],
+    ["cargo", "Cargo pants"],
+    ["running-shorts", "Running shorts"],
+    ["biker-shorts", "Biker shorts"],
+    ["wide-leg", "Wide-leg pants"],
+  ]),
+  shoes: opts([
+    ["trainers", "Runner"],
+    ["minimal", "Minimal court"],
+    ["high", "High-top"],
+    ["trail", "Trail runner"],
+    ["training", "Cross trainer"],
+    ["slip-on", "Slip-on"],
+    ["boots", "Boots"],
+    ["slides", "Slides"],
+  ]),
+  accessories: opts([
+    ["watch", "Watch"],
+    ["glasses", "Glasses"],
+    ["chain", "Chain"],
+    ["earrings", "Studs"],
+    ["headphones", "Headphones"],
+    ["cap", "Cap"],
+    ["beanie", "Beanie"],
+    ["sunglasses", "Sunglasses"],
+    ["earbuds", "Earbuds"],
+    ["headband", "Headband"],
+    ["bracelet", "Bracelet"],
+    ["ring", "Ring"],
+    ["backpack", "Backpack"],
+    ["towel", "Towel"],
+    ["bucket-hat", "Bucket hat"],
+  ]),
+};
+
+/** Legacy lists `sanitize` validates against (config.ts LISTS), per studio slot. Colour slots: any hex. */
+const LEGACY: Partial<Record<StudioSlot, Opt[]>> = {
+  face: FACE_SHAPES,
+  eyes: EYE_SHAPES,
+  brows: BROW_SHAPES,
+  nose: NOSE_SHAPES,
+  lips: LIP_SHAPES,
+  hair: HAIR_STYLES,
+  beard: BEARDS,
+  build: BUILDS,
+  top: TOPS,
+  bottom: BOTTOMS,
+  shoes: SHOES,
+  accessories: ACCESSORIES,
+};
+
+/** Options of a slot for a gender, in catalogue order. */
+export const studioOptions = (slot: StudioSlot, g: Gender): StudioOption[] => STUDIO_CATALOG[slot].filter((o) => o.genders.includes(g));
+/** Display name of a studio option for a gender. */
+export const studioLabel = (o: StudioOption, g: Gender): string => o.labels?.[g] ?? o.label;
+
+/**
+ * True when AvatarConfigV1 `sanitize` keeps this value today (it can be saved). Colour slots take any hex. Mirrors
+ * config.ts (gender filter; female beard forced to "none"; accessories not gendered) without importing it.
+ */
+export function studioAccepted(slot: StudioSlot, g: Gender, id: string): boolean {
+  if (slot === "skin" || slot === "eyeColor" || slot === "hairColor") return true;
+  if (slot === "beard" && g === "f") return id === "none";
+  const list = LEGACY[slot] ?? [];
+  return (slot === "accessories" ? list : forGender(list, g)).some((o) => o.id === id);
+}
+
+/** Every declared studio id per gender and slot (import validation, docs). Colour slots list colour ids. */
+export function studioOptionIds(): Record<Gender, Record<StudioSlot, string[]>> {
+  const out = {} as Record<Gender, Record<StudioSlot, string[]>>;
+  for (const g of MF) {
+    const row = {} as Record<StudioSlot, string[]>;
+    for (const slot of Object.keys(STUDIO_CATALOG) as StudioSlot[]) row[slot] = studioOptions(slot, g).map((o) => o.id);
+    out[g] = row;
+  }
+  return out;
+}
+
+/** Studio colour option of a hex value (case-insensitive), if it is a catalogue swatch. */
+export const studioSwatchOf = (slot: "skin" | "eyeColor" | "hairColor", hex: string): StudioOption | undefined =>
+  STUDIO_CATALOG[slot].find((o) => o.hex !== undefined && o.hex.toUpperCase() === String(hex).toUpperCase());

@@ -4,6 +4,8 @@ _Collegato a `AVATAR_ASSET_MANIFEST.md` (regole generali) e `AVATAR_ENGINE.md` (
 
 Obiettivo: sostituire progressivamente le parti disegnate in codice con **livelli raster illustrati** (PNG con trasparenza), mantenendo invariati configurazione JSON, catalogo, UI e salvataggio. I livelli procedurali restano come fallback finché un asset non è disponibile.
 
+> **Studio V4 (dicembre 2026)**: catalogo, nomi dei file, priorità e conteggi validi sono in [`AVATAR_ASSET_PRODUCTION_LIST.md`](AVATAR_ASSET_PRODUCTION_LIST.md) e [`AVATAR_STUDIO_V4.md`](AVATAR_STUDIO_V4.md). Qui restano valide le specifiche comuni (§1), le ancore misurate (§2.0), la storia dei test (§8–14), QA e import (§15–18), figura intera (§19) e occhi chiusi (§20). I nomi dei volti di §2.2 e il riepilogo di §4 sono **storici**.
+
 ---
 
 ## 0. Cosa cambia rispetto al manifest (decisioni necessarie per le immagini AI)
@@ -97,7 +99,7 @@ Altezza testa (sommità–mento): circa 540 px uomo, circa 520 px donna.
 | `m_bust_master.png` | `Head and shoulders, crop at mid-chest. Athletic man, medium warm olive skin, oval face, defined jaw, clean-shaven, very short buzz-cut dark brown hair (almost shaved), wearing a plain fitted black crew-neck performance t-shirt. Head top at 20% of image height, chin at 55%, shoulders filling 80% of width.` |
 | `f_bust_master.png` | `Head and shoulders, crop at mid-chest. Athletic woman, medium warm skin, oval face, natural makeup, dark brown hair pulled back tightly into a hidden low bun (no loose strands, hairline fully visible), small ears visible, wearing a plain fitted black crew-neck performance t-shirt. Head top at 20% of image height, chin at 54%.` |
 
-La master è anche l'opzione predefinita "buzz / capelli raccolti", "senza barba", "t-shirt nera".
+La master è anche l'opzione predefinita. Nota: le master consegnate mostrano `crop` + `stubble` (uomo) e `ponytail` (donna), non "buzz / senza barba" come chiedeva il prompt: vale `masters.json` `depicts`.
 
 ### 2.2 Volti (preset completi: forma, naso, labbra, occhi, sopracciglia)
 Si generano **modificando la master** con la parola "face". Va aggiunto: `keep the same hair, ears position, neck and t-shirt`.
@@ -109,7 +111,9 @@ Si generano **modificando la master** con la parola "face". Va aggiunto: `keep t
 | `f_bust_face_heart.png` | `a heart-shaped face, soft cheekbones, small straight nose, full lips, soft arched brows` | `head` | idem |
 | `f_bust_face_round.png` | `a round soft face, button nose, full lips, rounded brows, slightly larger eyes` | `head` | idem |
 
-Il volto della master vale come terza opzione ("ovale"). **Il colore degli occhi** non si genera: il motore ricolora l'iride usando le ancore `eyeL/eyeR`.
+Il volto della master vale come terza opzione ("ovale"). **Il colore degli occhi** non si genera: il motore ricolora l'iride usando le ancore `eyeL/eyeR` [ipotesi, da confermare da V4-B; non ancora implementato].
+
+**V4**: la tabella sopra è storica. I volti si producono come **preset** `face-presets.ts` (p01 = master, p02–p08) con nome `{g}_{vista}_face_{preset}~{tono}` (es. `m_bust_face_p02~warm`), uno per tono di pelle: vedi AVATAR_ASSET_PRODUCTION_LIST.md §5–7.
 
 ### 2.3 Capelli (uomo): dalla master, {ELEMENTO} = hair
 | File | {DESCRIZIONE} | Livelli estratti | Compatibilità |
@@ -202,6 +206,8 @@ Le **corporature** (slim, muscular, solid) richiedono master corpo dedicate e tu
 ---
 
 ## 4. Riepilogo fase 1
+
+_Storico (piano iniziale da 46 immagini). Conteggi e priorità correnti: AVATAR_ASSET_PRODUCTION_LIST.md §8._
 
 | Gruppo | Uomo | Donna | Totale |
 |---|---|---|---|
@@ -498,7 +504,7 @@ Nessuna immagine esiste ancora. Pipeline e motore la accettano appena viene aggi
 ## 20. Occhi chiusi (overlay di blink): specifiche di produzione
 
 Nessuna immagine esiste ancora. Motore e pipeline sono pronti:
-- **Variante**: dalla master della vista, `{ELEMENTO}` = gli occhi: "the same person with both eyes gently closed, relaxed eyelids, lashes visible; nothing else changes". Stessa inquadratura, sfondo trasparente. Nome nella inbox: `{g}_{vista}_eyesclosed_base.png` (con un'altra etichetta e `when` nel file accessorio per un look specifico, es. `{"when": {"hair": "slick"}}` se una frangia arriva alle palpebre).
+- **Variante**: dalla master della vista, `{ELEMENTO}` = gli occhi: "the same person with both eyes gently closed, relaxed eyelids, lashes visible; nothing else changes". Stessa inquadratura, sfondo trasparente. Nome nella inbox: `{g}_{vista}_eyesclosed_base.png` (con un'altra etichetta e `when` nel file accessorio per un look specifico, es. `{"when": {"hair": "slick"}}` se una frangia arriva alle palpebre). **V4**: l'overlay contiene pelle e palpebre di UN volto: ogni overlay porta `when` con i 5 campi del preset e `skin` (es. `{"when": {"face":"oval","eyes":"almond","brows":"straight","nose":"straight","lips":"balanced","skin":"#C99270"}}`), altrimenti verrebbe disegnato sopra un altro preset o tono; nome `{g}_{vista}_eyesclosed_base` per p01 sul tono della master, `{g}_{vista}_eyesclosed_{preset}-{tono}` per gli altri.
 - **Estrazione** (`part: "eyes-closed"`, livello `eyesClosed`): registrazione sul volto come capelli e barba, con gli occhi esclusi dal confronto (guidano sopracciglia, naso e bocca; la riga di partenza è quella delle sopracciglia, perché a occhi chiusi non ci sono pupille scure); tono della pelle adattato sulle guance sotto gli occhi; si tiene solo la regione degli occhi: un'ellisse per occhio intorno all'ancora, ±0,42 io in larghezza, 0,20 io sopra e 0,18 io sotto, sfumata (`extract_layer.eye_regions`). Il file pubblicato è ritagliato a quella regione.
 - **QA** (`qa_thresholds.json`, `eyes-closed`): `faceDiff` ≤ 22, `outsideChange` ≤ 0,5 (nulla cambia fuori dagli occhi), `eyeChange` ≥ 2 (gli occhi sono davvero chiusi). [Ipotesi] tarate solo su fixture sintetiche: da rivedere sulla prima variante reale.
 - **Motore**: il manifest elenca gli overlay in `blinks`; `composeRaster()` restituisce `blink` (livello `eyesClosed`) solo se esiste un overlay con QA ok per genere, vista e look. `RasterAvatar` (prop `blink`) lo disegna sotto i capelli anteriori a opacità 0 e lo mostra solo nelle finestre in cui `blinkAt()` (animation.ts) è chiuso almeno a metà (`rasterBlinkWindows`): un timer per bordo di finestra, nessun lavoro per fotogramma. Oggi non esiste alcun overlay: a schermo non cambia nulla.

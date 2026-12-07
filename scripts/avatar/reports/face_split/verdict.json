@@ -1,0 +1,15 @@
+{
+ "independentFeatures": false,
+ "allowed": [
+  "eyeColor",
+  "browColor"
+ ],
+ "reasons": [
+  "eyes: cross-render swap worst best-blend excess 6.03 \u0394E (JND 2.3); alignment tolerance 0 px (seam criterion; 2 px on ghosting alone) \u2192 NO",
+  "nose: cross-render swap worst best-blend excess 5.89 \u0394E (JND 2.3); alignment tolerance 0 px (seam criterion; 2 px on ghosting alone) \u2192 NO",
+  "lips: cross-render swap worst best-blend excess 3.01 \u0394E (JND 2.3); alignment tolerance 1 px (seam criterion; 2 px on ghosting alone) \u2192 NO",
+  "same-master reshape \u00b18 % (nose, lips) with Poisson: worst excess 2.89 \u0394E \u2014 feasible only as an in-place edit of the SAME render (same light, same skin), i.e. inside a face preset, not as a free layer across presets",
+  "eyeColor and browColor: recoloured in place on the face render (colour.py masks), no geometry change \u2192 separable; eye colour is production-ready (7 derived colours per gender), brow colour follows hair colour and no hair tint passes today"
+ ],
+ "recommendation": "coherent face presets (whole face per preset, same light/skin), with eye colour and brow colour as derived overlays"
+}
