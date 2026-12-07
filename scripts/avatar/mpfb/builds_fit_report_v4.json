@@ -1,0 +1,506 @@
+{
+ "m_very-slim": {
+  "ratio": {
+   "shoulder": 0.892,
+   "chest": 0.862,
+   "waist": 0.863,
+   "hip": 0.9,
+   "arm": 0.718,
+   "thigh": 0.798,
+   "calf": 0.827,
+   "neck": 0.844,
+   "stature": 1.0
+  },
+  "target": {
+   "shoulder": 0.89,
+   "chest": 0.86,
+   "waist": 0.87,
+   "hip": 0.9,
+   "arm": 0.72,
+   "thigh": 0.8,
+   "calf": 0.82,
+   "neck": 0.84,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": 0.002,
+   "chest": 0.002,
+   "waist": -0.008,
+   "hip": 0.0,
+   "arm": -0.002,
+   "thigh": -0.003,
+   "calf": 0.009,
+   "neck": 0.004,
+   "stature": 0.0
+  },
+  "maxAbsErr": 0.009
+ },
+ "m_slim": {
+  "ratio": {
+   "shoulder": 0.944,
+   "chest": 0.926,
+   "waist": 0.935,
+   "hip": 0.947,
+   "arm": 0.862,
+   "thigh": 0.893,
+   "calf": 0.911,
+   "neck": 0.922,
+   "stature": 1.0
+  },
+  "target": {
+   "shoulder": 0.945,
+   "chest": 0.93,
+   "waist": 0.935,
+   "hip": 0.95,
+   "arm": 0.86,
+   "thigh": 0.9,
+   "calf": 0.91,
+   "neck": 0.92,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.001,
+   "chest": -0.004,
+   "waist": 0.0,
+   "hip": -0.003,
+   "arm": 0.002,
+   "thigh": -0.008,
+   "calf": 0.002,
+   "neck": 0.002,
+   "stature": 0.0
+  },
+  "maxAbsErr": 0.008
+ },
+ "m_athletic": {
+  "ratio": {
+   "shoulder": 1.067,
+   "chest": 1.071,
+   "waist": 0.982,
+   "hip": 1.0,
+   "arm": 1.138,
+   "thigh": 1.071,
+   "calf": 1.068,
+   "neck": 1.07,
+   "stature": 1.0
+  },
+  "target": {
+   "shoulder": 1.07,
+   "chest": 1.07,
+   "waist": 0.98,
+   "hip": 1.0,
+   "arm": 1.14,
+   "thigh": 1.07,
+   "calf": 1.07,
+   "neck": 1.07,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.003,
+   "chest": 0.001,
+   "waist": 0.002,
+   "hip": 0.0,
+   "arm": -0.002,
+   "thigh": 0.001,
+   "calf": -0.002,
+   "neck": 0.0,
+   "stature": 0.0
+  },
+  "maxAbsErr": 0.003
+ },
+ "m_muscular": {
+  "ratio": {
+   "shoulder": 1.156,
+   "chest": 1.172,
+   "waist": 1.119,
+   "hip": 1.065,
+   "arm": 1.328,
+   "thigh": 1.155,
+   "calf": 1.177,
+   "neck": 1.188,
+   "stature": 1.0
+  },
+  "target": {
+   "shoulder": 1.158,
+   "chest": 1.172,
+   "waist": 1.118,
+   "hip": 1.063,
+   "arm": 1.335,
+   "thigh": 1.154,
+   "calf": 1.177,
+   "neck": 1.187,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.001,
+   "chest": -0.001,
+   "waist": 0.001,
+   "hip": 0.002,
+   "arm": -0.005,
+   "thigh": 0.001,
+   "calf": 0.0,
+   "neck": 0.001,
+   "stature": 0.0
+  },
+  "maxAbsErr": 0.005
+ },
+ "m_stocky": {
+  "ratio": {
+   "shoulder": 1.125,
+   "chest": 1.184,
+   "waist": 1.245,
+   "hip": 1.141,
+   "arm": 1.305,
+   "thigh": 1.19,
+   "calf": 1.177,
+   "neck": 1.219,
+   "stature": 1.0
+  },
+  "target": {
+   "shoulder": 1.132,
+   "chest": 1.183,
+   "waist": 1.25,
+   "hip": 1.139,
+   "arm": 1.31,
+   "thigh": 1.191,
+   "calf": 1.177,
+   "neck": 1.187,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.006,
+   "chest": 0.001,
+   "waist": -0.004,
+   "hip": 0.002,
+   "arm": -0.004,
+   "thigh": -0.001,
+   "calf": 0.0,
+   "neck": 0.027,
+   "stature": 0.0
+  },
+  "maxAbsErr": 0.027
+ },
+ "m_full": {
+  "ratio": {
+   "shoulder": 1.102,
+   "chest": 1.196,
+   "waist": 1.381,
+   "hip": 1.215,
+   "arm": 1.287,
+   "thigh": 1.214,
+   "calf": 1.181,
+   "neck": 1.188,
+   "stature": 1.0
+  },
+  "target": {
+   "shoulder": 1.105,
+   "chest": 1.195,
+   "waist": 1.382,
+   "hip": 1.215,
+   "arm": 1.285,
+   "thigh": 1.231,
+   "calf": 1.177,
+   "neck": 1.187,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.003,
+   "chest": 0.001,
+   "waist": -0.001,
+   "hip": 0.0,
+   "arm": 0.002,
+   "thigh": -0.013,
+   "calf": 0.004,
+   "neck": 0.001,
+   "stature": 0.0
+  },
+  "maxAbsErr": 0.013
+ },
+ "m_very-full": {
+  "ratio": {
+   "shoulder": 1.093,
+   "chest": 1.294,
+   "waist": 1.554,
+   "hip": 1.341,
+   "arm": 1.466,
+   "thigh": 1.36,
+   "calf": 1.274,
+   "neck": 1.398,
+   "stature": 0.995
+  },
+  "target": {
+   "shoulder": 1.151,
+   "chest": 1.295,
+   "waist": 1.559,
+   "hip": 1.349,
+   "arm": 1.448,
+   "thigh": 1.365,
+   "calf": 1.28,
+   "neck": 1.276,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.051,
+   "chest": -0.0,
+   "waist": -0.003,
+   "hip": -0.006,
+   "arm": 0.012,
+   "thigh": -0.003,
+   "calf": -0.004,
+   "neck": 0.096,
+   "stature": -0.005
+  },
+  "maxAbsErr": 0.096
+ },
+ "f_very-slim": {
+  "ratio": {
+   "shoulder": 0.891,
+   "chest": 0.864,
+   "waist": 0.867,
+   "hip": 0.901,
+   "arm": 0.725,
+   "thigh": 0.797,
+   "calf": 0.819,
+   "neck": 0.84,
+   "stature": 1.001
+  },
+  "target": {
+   "shoulder": 0.89,
+   "chest": 0.86,
+   "waist": 0.87,
+   "hip": 0.9,
+   "arm": 0.72,
+   "thigh": 0.8,
+   "calf": 0.82,
+   "neck": 0.84,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": 0.001,
+   "chest": 0.004,
+   "waist": -0.003,
+   "hip": 0.001,
+   "arm": 0.007,
+   "thigh": -0.003,
+   "calf": -0.001,
+   "neck": 0.0,
+   "stature": 0.001
+  },
+  "maxAbsErr": 0.007
+ },
+ "f_slim": {
+  "ratio": {
+   "shoulder": 0.945,
+   "chest": 0.932,
+   "waist": 0.938,
+   "hip": 0.95,
+   "arm": 0.859,
+   "thigh": 0.895,
+   "calf": 0.912,
+   "neck": 0.92,
+   "stature": 1.001
+  },
+  "target": {
+   "shoulder": 0.945,
+   "chest": 0.93,
+   "waist": 0.935,
+   "hip": 0.95,
+   "arm": 0.86,
+   "thigh": 0.9,
+   "calf": 0.91,
+   "neck": 0.92,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.002,
+   "waist": 0.003,
+   "hip": 0.0,
+   "arm": -0.001,
+   "thigh": -0.005,
+   "calf": 0.002,
+   "neck": 0.0,
+   "stature": 0.001
+  },
+  "maxAbsErr": 0.005
+ },
+ "f_athletic": {
+  "ratio": {
+   "shoulder": 1.071,
+   "chest": 1.076,
+   "waist": 0.984,
+   "hip": 1.0,
+   "arm": 1.154,
+   "thigh": 1.072,
+   "calf": 1.069,
+   "neck": 1.08,
+   "stature": 1.002
+  },
+  "target": {
+   "shoulder": 1.07,
+   "chest": 1.07,
+   "waist": 0.98,
+   "hip": 1.0,
+   "arm": 1.14,
+   "thigh": 1.07,
+   "calf": 1.07,
+   "neck": 1.07,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": 0.001,
+   "chest": 0.005,
+   "waist": 0.004,
+   "hip": 0.0,
+   "arm": 0.013,
+   "thigh": 0.002,
+   "calf": -0.001,
+   "neck": 0.009,
+   "stature": 0.002
+  },
+  "maxAbsErr": 0.013
+ },
+ "f_muscular": {
+  "ratio": {
+   "shoulder": 1.126,
+   "chest": 1.174,
+   "waist": 1.086,
+   "hip": 1.066,
+   "arm": 1.336,
+   "thigh": 1.157,
+   "calf": 1.176,
+   "neck": 1.25,
+   "stature": 1.003
+  },
+  "target": {
+   "shoulder": 1.158,
+   "chest": 1.172,
+   "waist": 1.118,
+   "hip": 1.063,
+   "arm": 1.335,
+   "thigh": 1.154,
+   "calf": 1.177,
+   "neck": 1.187,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.027,
+   "chest": 0.002,
+   "waist": -0.028,
+   "hip": 0.003,
+   "arm": 0.001,
+   "thigh": 0.003,
+   "calf": -0.001,
+   "neck": 0.053,
+   "stature": 0.003
+  },
+  "maxAbsErr": 0.053
+ },
+ "f_curvy": {
+  "ratio": {
+   "shoulder": 1.0,
+   "chest": 1.083,
+   "waist": 1.055,
+   "hip": 1.232,
+   "arm": 1.074,
+   "thigh": 1.196,
+   "calf": 1.097,
+   "neck": 1.0,
+   "stature": 0.999
+  },
+  "target": {
+   "shoulder": 1.0,
+   "chest": 1.08,
+   "waist": 1.06,
+   "hip": 1.23,
+   "arm": 1.07,
+   "thigh": 1.2,
+   "calf": 1.1,
+   "neck": 1.0,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.003,
+   "waist": -0.005,
+   "hip": 0.002,
+   "arm": 0.004,
+   "thigh": -0.003,
+   "calf": -0.003,
+   "neck": 0.0,
+   "stature": -0.001
+  },
+  "maxAbsErr": 0.005
+ },
+ "f_full": {
+  "ratio": {
+   "shoulder": 1.105,
+   "chest": 1.197,
+   "waist": 1.371,
+   "hip": 1.21,
+   "arm": 1.275,
+   "thigh": 1.229,
+   "calf": 1.167,
+   "neck": 1.18,
+   "stature": 0.998
+  },
+  "target": {
+   "shoulder": 1.105,
+   "chest": 1.195,
+   "waist": 1.382,
+   "hip": 1.215,
+   "arm": 1.285,
+   "thigh": 1.231,
+   "calf": 1.177,
+   "neck": 1.187,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": 0.0,
+   "chest": 0.001,
+   "waist": -0.008,
+   "hip": -0.004,
+   "arm": -0.007,
+   "thigh": -0.002,
+   "calf": -0.009,
+   "neck": -0.006,
+   "stature": -0.002
+  },
+  "maxAbsErr": 0.009
+ },
+ "f_very-full": {
+  "ratio": {
+   "shoulder": 1.036,
+   "chest": 1.295,
+   "waist": 1.414,
+   "hip": 1.348,
+   "arm": 1.443,
+   "thigh": 1.363,
+   "calf": 1.278,
+   "neck": 1.46,
+   "stature": 0.996
+  },
+  "target": {
+   "shoulder": 1.151,
+   "chest": 1.295,
+   "waist": 1.559,
+   "hip": 1.349,
+   "arm": 1.448,
+   "thigh": 1.365,
+   "calf": 1.28,
+   "neck": 1.276,
+   "stature": 1.0
+  },
+  "err": {
+   "shoulder": -0.1,
+   "chest": 0.0,
+   "waist": -0.093,
+   "hip": -0.001,
+   "arm": -0.003,
+   "thigh": -0.002,
+   "calf": -0.002,
+   "neck": 0.144,
+   "stature": -0.004
+  },
+  "maxAbsErr": 0.144
+ }
+}

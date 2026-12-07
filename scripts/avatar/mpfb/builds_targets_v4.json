@@ -1,0 +1,9 @@
+{
+ "note": "V4 differentiation (AVATAR_BODY_V4.md §1): ratios to medium of the same gender. Builds or keys not listed keep the engine catalogue ratios (src/avatar-engine/catalog.ts BUILDS). Changed vs the catalogue: very-slim and slim further from medium (torso, limbs, neck), athletic narrower waist and bigger arms (definition), curvy hips/thighs. To keep the vector prototype coherent, catalog.ts would need the same ratios (decision for the product owner).",
+ "ratios": {
+  "very-slim": {"shoulder": 0.89, "chest": 0.86, "waist": 0.87, "hip": 0.90, "arm": 0.72, "thigh": 0.80, "calf": 0.82, "neck": 0.84},
+  "slim": {"shoulder": 0.945, "chest": 0.93, "waist": 0.935, "hip": 0.95, "arm": 0.86, "thigh": 0.90, "calf": 0.91, "neck": 0.92},
+  "athletic": {"shoulder": 1.07, "chest": 1.07, "waist": 0.98, "hip": 1.0, "arm": 1.14, "thigh": 1.07, "calf": 1.07, "neck": 1.07},
+  "curvy": {"shoulder": 1.0, "chest": 1.08, "waist": 1.06, "hip": 1.23, "arm": 1.07, "thigh": 1.20, "calf": 1.10, "neck": 1.0}
+ }
+}

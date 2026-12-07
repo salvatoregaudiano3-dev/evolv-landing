@@ -309,8 +309,12 @@ class PilotV3:
         src = LG.load_rgba(os.path.join(ROOT, "art", "avatar", "masters", f"{g}_bust_master.webp"))
         return src, P.anchors_of(g, src)
 
+    def master_of(self, job):
+        """The master a job starts from (pilot_v4: padded onto a wider bust canvas)."""
+        return self.master(job["g"])
+
     def setup(self, job):
-        src, an = self.master(job["g"])
+        src, an = self.master_of(job)
         return (bust_setup if job["view"] == "bust" else full_setup)(job, src, an, self.guides) + (src, an)
 
     def generate(self):
@@ -321,7 +325,8 @@ class PilotV3:
                 continue
             t = time.time()
             a, depth, mask, geo, src, an = self.setup(job)
-            kw = {"window": 0, "size": (768, 1536)} if job["view"] == "full" else {}
+            kw = {"window": 0, "size": tuple(job["size"])} if "size" in job else \
+                ({"window": 0, "size": (768, 1536)} if job["view"] == "full" else {})
             garment = (bust_setup if job["view"] == "bust" else full_setup).garment
             init = body_init(a, mask, depth, src, an, garment=garment)
             if self.controlnet:
@@ -354,7 +359,7 @@ class PilotV3:
             res = np.asarray(Image.open(base + ".png").convert("RGB")).astype(np.float32)
             soft = np.load(base + "_soft.npy").astype(np.float32) / 255
             a = np.load(base + "_base.npy").astype(np.float32)
-            src, an = self.master(job["g"])
+            src, an = self.master_of(job)
             an_v = self.state["params"][job["name"]].get("anchors", an)
             ref, _ = P.reference_skin(src, an)
             orig = LG.on_grey(a)
@@ -411,7 +416,7 @@ class PilotV3:
             base = os.path.join(self.work, "gen", job["name"])
             soft = np.load(base + "_soft.npy").astype(np.float32) / 255
             a = np.load(base + "_base.npy").astype(np.float32)
-            src, an = self.master(job["g"])
+            src, an = self.master_of(job)
             prm = self.state["params"][job["name"]]
             an_v = prm.get("anchors", an)
             ref, _ = P.reference_skin(src, an)

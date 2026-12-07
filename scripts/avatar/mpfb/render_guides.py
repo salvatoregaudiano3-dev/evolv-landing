@@ -65,22 +65,25 @@ BUILDS = {
     # "_arm": factor on --arm-angle (heavier builds keep the arms further from the torso)
     # "_targets": the torso/measure-* targets are the fine calibration of shoulder / chest / waist / hip widths
     # against the catalogue's ratios to medium (scripts/avatar/mpfb/calibrate.py; --spec overrides this table).
-    "very-slim": {"weight": 0.0, "muscle": 0.35, "proportions": 0.6},
-    "slim": {"weight": 0.25, "muscle": 0.45, "proportions": 0.6},
+    # V4 (AVATAR_BODY_V4.md): height is NOT a build property (macro height 0.5 for all, fitted to medium's
+    # stature by calibrate.py); the macros set the character of each build, calibrate.py fits the widths.
+    "very-slim": {"weight": 0.0, "muscle": 0.3, "proportions": 0.55},
+    "slim": {"weight": 0.2, "muscle": 0.45, "proportions": 0.55},
     "medium": {"weight": 0.5, "muscle": 0.5, "proportions": 0.5},
-    "athletic": {"weight": 0.5, "muscle": 0.8, "proportions": 0.7, "_arm": 0.95},
-    "muscular": {"weight": 0.6, "muscle": 1.0, "proportions": 0.8, "_arm": 0.85},
-    "stocky": {"weight": 0.85, "muscle": 0.8, "proportions": 0.25, "height": 0.4, "_arm": 0.8, "_genders": "m"},
-    "curvy": {"weight": 0.6, "muscle": 0.4, "proportions": 0.3, "_arm": 0.85, "_genders": "f",
-              "_targets": {"hip/hip-scale-horiz-incr": 0.6}},
-    "full": {"weight": 0.8, "muscle": 0.35, "proportions": 0.25, "_arm": 0.75},
+    "athletic": {"weight": 0.4, "muscle": 0.85, "proportions": 0.75, "_arm": 0.95},
+    "muscular": {"weight": 0.65, "muscle": 1.0, "proportions": 0.8, "_arm": 0.85},
+    "stocky": {"weight": 0.85, "muscle": 0.75, "proportions": 0.3, "_arm": 0.8, "_genders": "m"},
+    "curvy": {"weight": 0.6, "muscle": 0.4, "proportions": 0.35, "_arm": 0.85, "_genders": "f",
+              "_targets": {"hip/hip-scale-horiz-incr": 0.6, "buttocks/buttocks-volume-incr": 0.4}},
+    "full": {"weight": 0.85, "muscle": 0.3, "proportions": 0.25, "_arm": 0.75,
+             "_targets": {"stomach/stomach-pregnant-incr": 0.15}},
     "very-full": {"weight": 1.0, "muscle": 0.0, "proportions": 0.0, "_arm": 0.65,
                   "_targets": {"stomach/stomach-pregnant-incr": 0.35}},
 }
 GENDERS = {"m": 1.0, "f": 0.0}
 
 FULL_RES = (1024, 2048)
-BUST_RES = (1024, 1536)
+BUST_RES = (1024, 1536)  # --bust-res overrides (V4: 1536x1536, the master anchors shifted by (W-1024)/2)
 
 
 def parse_args():
@@ -102,10 +105,12 @@ def parse_args():
     p.add_argument("--spec", help="JSON file {build: macro dict} overriding BUILDS (calibration)")
     p.add_argument("--views", default="full,bust", help="comma list of views to render")
     p.add_argument("--no-sheet", action="store_true")
+    p.add_argument("--bust-res", default="1024x1536", help="bust canvas WxH; wider than 1024 centres the master")
     return p.parse_args(argv)
 
 
 ARGS = parse_args()
+BUST_RES = tuple(int(v) for v in ARGS.bust_res.lower().split("x"))
 if ARGS.spec:
     BUILDS.update(json.load(open(ARGS.spec)))
 
@@ -287,7 +292,8 @@ def anchors_world(basemesh, rig):
     a = {}
     for key, grp in (("eyeL", "joint-l-eye"), ("eyeR", "joint-r-eye"), ("mouth", "joint-mouth"),
                      ("neck", "joint-neck"), ("shoulderL", "joint-l-shoulder"), ("shoulderR", "joint-r-shoulder"),
-                     ("wristL", "joint-l-hand"), ("wristR", "joint-r-hand"), ("kneeL", "joint-l-knee"),
+                     ("wristL", "joint-l-hand"), ("wristR", "joint-r-hand"),
+                     ("elbowL", "joint-l-elbow"), ("elbowR", "joint-r-elbow"), ("kneeL", "joint-l-knee"),
                      ("kneeR", "joint-r-knee"), ("ankleL", "joint-l-ankle"), ("ankleR", "joint-r-ankle"),
                      ("pelvis", "joint-pelvis"), ("waist", "joint-spine-3")):
         c = group_centre(grp)
@@ -368,6 +374,8 @@ def bust_framing(anchors, gender, res):
         target = m.get(gender, {}).get("views", {}).get("bust", {}).get("anchors")
     if not target:
         target = {"top": [512, 203], "eyeL": [434, 439], "eyeR": [608, 437], "chin": [522, 700]}
+    dx = (w - 1024) / 2.0  # master anchors are on a 1024-wide canvas: a wider canvas centres it (same head size)
+    target = {k: [v[0] + dx, v[1]] for k, v in target.items()}
     # pairs (world x,z) -> (px x, px y). Master eyeL is at image left = character's right.
     pairs = []
     for key, wkey in (("top", "top"), ("chin", "chin"), ("eyeL", "eyeR"), ("eyeR", "eyeL")):

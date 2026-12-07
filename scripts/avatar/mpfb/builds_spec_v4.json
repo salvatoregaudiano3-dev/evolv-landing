@@ -1,0 +1,296 @@
+{
+ "very-slim@m": {
+  "weight": 0.0,
+  "muscle": 0.3,
+  "proportions": 0.55,
+  "_genders": "m",
+  "_targets": {
+   "torso/measure-shoulder-dist-decr": 1.0,
+   "torso/measure-bust-circ-decr": 0.284,
+   "torso/measure-waist-circ-incr": 0.015,
+   "torso/measure-hips-circ-decr": 0.672,
+   "arms/measure-upperarm-circ-decr": 0.106,
+   "legs/measure-thigh-circ-incr": 0.311,
+   "legs/measure-calf-circ-incr": 0.034,
+   "neck/measure-neck-circ-incr": 0.227,
+   "torso/torso-scale-horiz-decr": 0.109,
+   "torso/torso-vshape-decr": 0.088
+  },
+  "height": 0.487
+ },
+ "slim@m": {
+  "weight": 0.2,
+  "muscle": 0.45,
+  "proportions": 0.55,
+  "_genders": "m",
+  "_targets": {
+   "torso/measure-shoulder-dist-decr": 0.915,
+   "torso/measure-bust-circ-decr": 0.291,
+   "torso/measure-waist-circ-decr": 0.677,
+   "torso/measure-hips-circ-decr": 0.387,
+   "arms/measure-upperarm-circ-decr": 0.136,
+   "legs/measure-thigh-circ-incr": 0.054,
+   "legs/measure-calf-circ-decr": 0.136,
+   "neck/measure-neck-circ-decr": 0.198
+  },
+  "height": 0.5
+ },
+ "medium@m": {
+  "weight": 0.5,
+  "muscle": 0.5,
+  "proportions": 0.5,
+  "_genders": "m",
+  "_targets": {},
+  "height": 0.5
+ },
+ "athletic@m": {
+  "weight": 0.4,
+  "muscle": 0.85,
+  "proportions": 0.75,
+  "_arm": 0.95,
+  "_genders": "m",
+  "_targets": {
+   "torso/measure-shoulder-dist-incr": 0.041,
+   "torso/measure-bust-circ-incr": 0.033,
+   "torso/measure-waist-circ-decr": 0.388,
+   "torso/measure-hips-circ-incr": 0.057,
+   "arms/measure-upperarm-circ-incr": 0.215,
+   "legs/measure-thigh-circ-incr": 0.374,
+   "legs/measure-calf-circ-incr": 0.494,
+   "neck/measure-neck-circ-incr": 0.692
+  },
+  "height": 0.5
+ },
+ "muscular@m": {
+  "weight": 0.65,
+  "muscle": 1.0,
+  "proportions": 0.8,
+  "_arm": 0.85,
+  "_genders": "m",
+  "_targets": {
+   "torso/measure-shoulder-dist-incr": 0.363,
+   "torso/measure-bust-circ-decr": 0.087,
+   "torso/measure-waist-circ-incr": 1.0,
+   "torso/measure-hips-circ-incr": 0.231,
+   "arms/measure-upperarm-circ-incr": 0.213,
+   "legs/measure-thigh-circ-incr": 0.17,
+   "legs/measure-calf-circ-incr": 0.477,
+   "neck/measure-neck-circ-decr": 0.063,
+   "hip/hip-scale-horiz-incr": 0.027,
+   "torso/torso-scale-horiz-incr": 0.019,
+   "torso/torso-vshape-decr": 0.016
+  },
+  "height": 0.503
+ },
+ "stocky@m": {
+  "weight": 0.85,
+  "muscle": 0.75,
+  "proportions": 0.3,
+  "_arm": 0.8,
+  "_genders": "m",
+  "_targets": {
+   "torso/measure-shoulder-dist-incr": 1.0,
+   "torso/measure-bust-circ-incr": 0.309,
+   "torso/measure-waist-circ-incr": 1.0,
+   "torso/measure-hips-circ-decr": 0.067,
+   "arms/measure-upperarm-circ-incr": 0.314,
+   "legs/measure-thigh-circ-incr": 0.255,
+   "legs/measure-calf-circ-incr": 0.337,
+   "neck/measure-neck-circ-decr": 1.0,
+   "hip/hip-scale-horiz-incr": 0.305,
+   "torso/torso-scale-horiz-incr": 0.013,
+   "torso/torso-vshape-incr": 0.137
+  },
+  "height": 0.505
+ },
+ "full@m": {
+  "weight": 0.85,
+  "muscle": 0.3,
+  "proportions": 0.25,
+  "_arm": 0.75,
+  "_targets": {
+   "stomach/stomach-pregnant-incr": 0.15,
+   "torso/measure-shoulder-dist-incr": 1.0,
+   "torso/measure-bust-circ-incr": 0.417,
+   "torso/measure-waist-circ-incr": 1.0,
+   "torso/measure-hips-circ-incr": 0.107,
+   "arms/measure-upperarm-circ-incr": 0.449,
+   "legs/measure-thigh-circ-incr": 0.592,
+   "legs/measure-calf-circ-incr": 0.499,
+   "neck/measure-neck-circ-incr": 0.802,
+   "hip/hip-scale-horiz-incr": 0.133,
+   "torso/torso-scale-horiz-incr": 0.177,
+   "torso/torso-vshape-incr": 0.079
+  },
+  "_genders": "m",
+  "height": 0.519
+ },
+ "very-full@m": {
+  "weight": 1.0,
+  "muscle": 0.0,
+  "proportions": 0.0,
+  "_arm": 0.65,
+  "_targets": {
+   "stomach/stomach-pregnant-incr": 0.35,
+   "torso/measure-shoulder-dist-incr": 1.0,
+   "torso/measure-bust-circ-incr": 0.425,
+   "torso/measure-waist-circ-decr": 0.307,
+   "torso/measure-hips-circ-decr": 0.655,
+   "arms/measure-upperarm-circ-incr": 0.471,
+   "legs/measure-thigh-circ-incr": 0.451,
+   "legs/measure-calf-circ-incr": 0.163,
+   "neck/measure-neck-circ-decr": 1.0,
+   "torso/torso-scale-horiz-decr": 0.262,
+   "torso/torso-vshape-incr": 1.0
+  },
+  "_genders": "m",
+  "height": 0.477
+ },
+ "very-slim@f": {
+  "weight": 0.0,
+  "muscle": 0.3,
+  "proportions": 0.55,
+  "_genders": "f",
+  "_targets": {
+   "torso/measure-shoulder-dist-decr": 1.0,
+   "torso/measure-bust-circ-decr": 0.548,
+   "torso/measure-waist-circ-incr": 0.847,
+   "torso/measure-hips-circ-incr": 0.278,
+   "arms/measure-upperarm-circ-decr": 0.261,
+   "legs/measure-thigh-circ-incr": 0.156,
+   "legs/measure-calf-circ-incr": 0.355,
+   "neck/measure-neck-circ-decr": 0.127,
+   "torso/torso-scale-horiz-decr": 0.023,
+   "torso/torso-vshape-decr": 0.018
+  },
+  "height": 0.489
+ },
+ "slim@f": {
+  "weight": 0.2,
+  "muscle": 0.45,
+  "proportions": 0.55,
+  "_genders": "f",
+  "_targets": {
+   "torso/measure-shoulder-dist-decr": 0.476,
+   "torso/measure-bust-circ-decr": 0.252,
+   "torso/measure-waist-circ-incr": 0.467,
+   "torso/measure-hips-circ-incr": 0.121,
+   "arms/measure-upperarm-circ-decr": 0.188,
+   "legs/measure-calf-circ-incr": 0.12,
+   "neck/measure-neck-circ-decr": 0.38
+  },
+  "height": 0.49
+ },
+ "medium@f": {
+  "weight": 0.5,
+  "muscle": 0.5,
+  "proportions": 0.5,
+  "_genders": "f",
+  "_targets": {},
+  "height": 0.5
+ },
+ "athletic@f": {
+  "weight": 0.4,
+  "muscle": 0.85,
+  "proportions": 0.75,
+  "_arm": 0.95,
+  "_genders": "f",
+  "_targets": {
+   "torso/measure-shoulder-dist-incr": 0.616,
+   "torso/measure-bust-circ-incr": 0.153,
+   "torso/measure-waist-circ-incr": 0.986,
+   "torso/measure-hips-circ-incr": 0.364,
+   "arms/measure-upperarm-circ-incr": 0.419,
+   "legs/measure-thigh-circ-incr": 0.31,
+   "legs/measure-calf-circ-incr": 0.54,
+   "neck/measure-neck-circ-incr": 0.395,
+   "hip/hip-scale-horiz-incr": 0.006
+  },
+  "height": 0.491
+ },
+ "muscular@f": {
+  "weight": 0.65,
+  "muscle": 1.0,
+  "proportions": 0.8,
+  "_arm": 0.85,
+  "_genders": "f",
+  "_targets": {
+   "torso/measure-shoulder-dist-incr": 1.0,
+   "torso/measure-bust-circ-incr": 0.464,
+   "torso/measure-waist-circ-incr": 1.0,
+   "torso/measure-hips-circ-decr": 0.484,
+   "arms/measure-upperarm-circ-incr": 0.528,
+   "legs/measure-thigh-circ-decr": 0.147,
+   "legs/measure-calf-circ-incr": 0.699,
+   "neck/measure-neck-circ-decr": 1.0,
+   "hip/hip-scale-horiz-incr": 1.0,
+   "torso/torso-scale-horiz-decr": 0.306,
+   "torso/torso-vshape-incr": 0.05
+  },
+  "height": 0.483
+ },
+ "curvy@f": {
+  "weight": 0.6,
+  "muscle": 0.4,
+  "proportions": 0.35,
+  "_arm": 0.85,
+  "_genders": "f",
+  "_targets": {
+   "buttocks/buttocks-volume-incr": 0.4,
+   "torso/measure-shoulder-dist-incr": 0.046,
+   "torso/measure-bust-circ-incr": 0.202,
+   "torso/measure-waist-circ-decr": 0.423,
+   "torso/measure-hips-circ-incr": 0.843,
+   "arms/measure-upperarm-circ-incr": 0.024,
+   "legs/measure-thigh-circ-incr": 0.594,
+   "legs/measure-calf-circ-incr": 0.319,
+   "neck/measure-neck-circ-decr": 0.15,
+   "hip/hip-scale-horiz-incr": 0.025
+  },
+  "height": 0.51
+ },
+ "full@f": {
+  "weight": 0.85,
+  "muscle": 0.3,
+  "proportions": 0.25,
+  "_arm": 0.75,
+  "_targets": {
+   "stomach/stomach-pregnant-incr": 0.15,
+   "torso/measure-shoulder-dist-incr": 0.811,
+   "torso/measure-bust-circ-incr": 0.225,
+   "torso/measure-waist-circ-incr": 1.0,
+   "torso/measure-hips-circ-incr": 0.03,
+   "arms/measure-upperarm-circ-incr": 0.126,
+   "legs/measure-thigh-circ-incr": 0.096,
+   "legs/measure-calf-circ-incr": 0.306,
+   "neck/measure-neck-circ-incr": 0.23,
+   "hip/hip-scale-horiz-incr": 0.525,
+   "torso/torso-scale-horiz-incr": 0.068,
+   "torso/torso-vshape-decr": 0.103
+  },
+  "_genders": "f",
+  "height": 0.522
+ },
+ "very-full@f": {
+  "weight": 1.0,
+  "muscle": 0.0,
+  "proportions": 0.0,
+  "_arm": 0.65,
+  "_targets": {
+   "stomach/stomach-pregnant-incr": 0.35,
+   "torso/measure-shoulder-dist-incr": 1.0,
+   "torso/measure-bust-circ-incr": 0.783,
+   "torso/measure-waist-circ-incr": 1.0,
+   "torso/measure-hips-circ-decr": 0.74,
+   "arms/measure-upperarm-circ-decr": 0.409,
+   "legs/measure-thigh-circ-decr": 0.516,
+   "legs/measure-calf-circ-decr": 0.103,
+   "neck/measure-neck-circ-decr": 1.0,
+   "hip/hip-scale-horiz-incr": 1.0,
+   "torso/torso-scale-horiz-decr": 1.0,
+   "torso/torso-vshape-incr": 0.133
+  },
+  "_genders": "f",
+  "height": 0.495
+ }
+}
