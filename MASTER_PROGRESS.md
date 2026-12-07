@@ -122,7 +122,12 @@ Testo della landing corretto: elenca solo le opzioni funzionanti e non promette 
   - ZIP per `import_batch.py`.
 
   Guida: `AVATAR_KAGGLE_PILOT.md`.
-- **Collaudo:** eseguito cella per cella su CPU in modalità ridotta. **Mai eseguito su Kaggle**, perché da qui non è raggiungibile.
+- **Collaudo:** notebook intero su CPU in modalità ridotta (3 passi, 16 varianti).
+  - Identità bit per bit: 16/16.
+  - ZIP importabile: 8/8 con `import_batch.py --dry-run`.
+  - Ripresa dopo la morte del kernel: provata.
+  - I controlli non vedono gli artefatti locali: i fogli vanno guardati a vista.
+  - **Mai eseguito su Kaggle**, perché da qui non è raggiungibile.
 - **MPFB2:** prova reale riuscita (Blender senza schermo, 10 corpi, mappe di profondità, normali e sagoma, circa 8 s per corpo). Il plus-size morbido è credibile. Collo e spalle vanno allineati alla master maschile. ControlNet non ancora provata.
 - **Licenze:** i termini di Kaggle gratuito risultano limitare l'uso a scopi personali e non commerciali [Probabile, da verificare sul sito]. I pesi BiRefNet sono in zona grigia (dataset DIS5K). Tutto il resto è compatibile con l'uso commerciale.
 

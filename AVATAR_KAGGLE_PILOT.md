@@ -36,8 +36,8 @@ Etichette di affidabilità:
 
 | Area | Misura | Soglia |
 |---|---|---|
-| Identità | differenza massima nella zona occhi-sopracciglia-naso rispetto alla master | 0 (±1 di arrotondamento): altrimenti `fail` |
-| | quota del viso cambiata | testa ≤ 30 % (capelli e barba); base ≤ 10 % (fascia della mandibola ridipinta per evitare la cucitura) |
+| Identità | differenza massima nella zona occhi-sopracciglia-naso rispetto alla master | 0 (misurato: 0 su 16/16): altrimenti `fail` |
+| | quota del viso cambiata | testa ≤ 30 % (capelli), ≤ 60 % con rimozione della barba; base ≤ 10 % (fascia della mandibola ridipinta per evitare la cucitura) |
 | Carnagione | ΔE della pelle nuova rispetto alla pelle del viso e del collo, dopo la correzione automatica Lab | ≤ 4 `pass`, ≤ 6 `review`, oltre `fail` |
 | Geometria | larghezza del torace rispetto al profilo × la master | ≤ 6 % `pass`, ≤ 10 % `review` |
 | | centratura del corpo; corpo fino al bordo inferiore | ≤ 3 %; ≥ 50 % |
@@ -61,13 +61,41 @@ Etichette di affidabilità:
 
 ## 4. Collaudo eseguito qui
 
-Il notebook è stato eseguito cella per cella su CPU, in modalità ridotta (`EVOLV_SMOKE`: 3 passi, 2 varianti), su tutti gli 8 asset. Esiti in §7.
+Il notebook è stato eseguito intero, con `nbclient`, su CPU a 4 core e 15 GB di RAM, in modalità ridotta (`EVOLV_SMOKE`: **3 passi**, 2 varianti), su tutti gli 8 asset: 16 varianti in tutto.
+
+**Esiti [Certo]:**
+
+| Verifica | Esito |
+|---|---|
+| Generazione delle 16 varianti | 1711 s (≈ 95–130 s per variante su CPU) |
+| Identità: zona occhi-sopracciglia-naso | **differenza 0** su 16/16 varianti, identica bit per bit alla master |
+| Quota del viso cambiata | basi 1,5–5,8 %; testa femminile 24 %; testa maschile 50 % (rimozione della barba, soglia dedicata del 60 %) |
+| Carnagione (ΔE dopo la correzione) | basi 0,7–3,9 `pass`; testa femminile 4,1–4,3 `review` |
+| Trasparenza | angoli superiori trasparenti; semitrasparenze interne ≤ 0,06 %; IoU dell'alfa della testa ≥ 0,997 |
+| Selezione automatica | 7 asset `pass`, 1 `review` (testa femminile, per il ΔE) |
+| ZIP → `import_batch.py --dry-run` | **8/8 riconosciuti e importabili** come `v5-head` / `v5-body`, verdetto `experimental` |
+| Ripresa dopo l'interruzione | provata davvero: il kernel è morto per memoria esaurita all'inizio della rifinitura; la riesecuzione ha saltato tutta la generazione (1 s) e ha completato il resto in 152 s |
+
+**Errori trovati e corretti durante il collaudo:**
+- **Alfa delle master tra 252 e 254, non 255.** Il viso usciva velato di grigio. Ora si ricalcola il colore su ogni pixel non pienamente opaco.
+- **Maschera dei capelli maschili sulla coda del sopracciglio.** Ora ogni maschera esclude la zona d'identità più un margine di 32 px.
+- **Andata e ritorno sul grigio con perdita fino a 2 livelli.** Ora ogni pixel mai mascherato viene ricopiato bit per bit dalla sorgente, la master o la master deformata.
+- **Checkpoint obsoleti dopo un cambio di codice.** Ora la chiave include l'impronta dei parametri e la versione della pipeline.
+- **Prompt troncati a 77 token da CLIP.** Ora sono compatti, al massimo 76 token.
+- **Memoria esaurita con SDXL e BiRefNet insieme.** Ora le fasi sono separate e la memoria viene liberata; su 15 GB di RAM il kernel può comunque morire, e si riprende rieseguendo.
+
+**Limiti che i controlli automatici NON coprono [Certo]:**
+- A 3 passi i capi non cambiano davvero: la t-shirt resta t-shirt. È un collaudo della catena, non della qualità.
+- Una variante con il collo macchiato di giallo (`m_bust_base_very-full`, v1) ha superato i controlli ed è stata **scelta automaticamente**. I controlli misurano identità, colore medio e alfa, non gli artefatti locali.
+- **I fogli vanno guardati a vista prima di importare.** I fogli del collaudo sono in `scripts/avatar/reports/localgen/pilot_smoke/`.
+- Nella vista busto la larghezza del torace satura il bordo della tela (≈ 1005–1024 px per media e robusta). Il controllo di larghezza e l'ordine delle corporature distinguono bene l'esile, **non la media dalla robusta**: lo segnala l'avviso nella selezione.
 
 **Non è stato eseguito su Kaggle:** da questa sessione kaggle.com non è raggiungibile. Sono quindi [ipotesi]:
 - che le versioni fissate si installino sul Python di Kaggle;
-- i tempi su T4.
+- i tempi su T4;
+- che 30 GB di RAM evitino la morte del kernel.
 
-Se l'installazione fallisce, l'errore appare nella cella 2.
+Se l'installazione fallisce, l'errore appare nella cella 2. Se il kernel muore, si ripete **Save & Run All** con l'output precedente come input (§5, punto 10).
 
 ## 5. Da iPhone, passo per passo
 

@@ -1,0 +1,45 @@
+{
+ "f_bust_base_medium.png": {
+  "status": "pass",
+  "variant": "f_bust_base_medium__v2",
+  "warning": "builds not ordered by chest width: {'very-slim': 860, 'medium': 1012, 'very-full': 1005}",
+  "why": "auto"
+ },
+ "f_bust_base_very-full.png": {
+  "status": "pass",
+  "variant": "f_bust_base_very-full__v1",
+  "warning": "builds not ordered by chest width: {'very-slim': 860, 'medium': 1012, 'very-full': 1005}",
+  "why": "auto"
+ },
+ "f_bust_base_very-slim.png": {
+  "status": "pass",
+  "variant": "f_bust_base_very-slim__v2",
+  "warning": "builds not ordered by chest width: {'very-slim': 860, 'medium': 1012, 'very-full': 1005}",
+  "why": "auto"
+ },
+ "f_bust_face_p01~beige.png": {
+  "status": "review",
+  "variant": "f_bust_face_p01~beige__v1",
+  "why": "auto"
+ },
+ "m_bust_base_medium.png": {
+  "status": "pass",
+  "variant": "m_bust_base_medium__v2",
+  "why": "auto"
+ },
+ "m_bust_base_very-full.png": {
+  "status": "pass",
+  "variant": "m_bust_base_very-full__v1",
+  "why": "auto"
+ },
+ "m_bust_base_very-slim.png": {
+  "status": "pass",
+  "variant": "m_bust_base_very-slim__v2",
+  "why": "auto"
+ },
+ "m_bust_face_p01~warm.png": {
+  "status": "pass",
+  "variant": "m_bust_face_p01~warm__v1",
+  "why": "auto"
+ }
+}

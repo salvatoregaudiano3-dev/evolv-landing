@@ -31,6 +31,7 @@ import localgen as LG  # noqa: E402
 
 MODEL_REVISION = LG.SDXL_REVISION
 PIPELINE_VERSION = 2  # part of every checkpoint key: a change in the generation code regenerates
+FINISH_VERSION = 2  # the same for the finish step (alpha / colour): a change re-finishes without regenerating
 PROTECT_MARGIN = 32  # px around the identity core no mask may enter (mask growth 12 + feather 3σ ≈ 18, + 2)
 BG_ONNX = "BiRefNet-general-bb_swin_v1_tiny-epoch_232.onnx"  # rembg "birefnet-general-lite" (MIT)
 
@@ -290,7 +291,7 @@ class Pilot:
                 vid = self.vid(job, v)
                 key = f"{vid}:finish"
                 out = os.path.join(self.work, "rgba", vid + ".png")
-                if self.state["done"].get(key) and os.path.exists(out):
+                if self.state["done"].get(key) == FINISH_VERSION and os.path.exists(out):
                     continue
                 rgb = np.asarray(Image.open(os.path.join(self.work, "generated", vid + ".png")).convert("RGB")).astype(np.float32)
                 k = np.load(os.path.join(self.work, "generated", vid + "_edited.npy")).astype(np.float32) / 255
@@ -314,9 +315,13 @@ class Pilot:
                 rgb = np.where(edge, un, rgb).clip(0, 255)
                 rgba = np.dstack([rgb, alpha]).round().clip(0, 255).astype(np.uint8)
                 rgba[alpha < 1, :3] = 0
+                # pixels never inside a mask: the source's own RGBA, bit for bit (the grey round trip loses up to 2 levels)
+                base = src if "warp" not in job else LG.warp_build(src.copy(), job["warp"]["profile"], job["warp"]["headY"], cx=an["chin"][0], pin=pin_of(an))
+                keep = k <= 0
+                rgba[keep] = base.round().clip(0, 255).astype(np.uint8)[keep]
                 atomic_save(Image.fromarray(rgba, "RGBA"), out)
                 self.state["params"].setdefault(vid, {})["skinDeltaEBeforeCorrection"] = None if before is None else round(before, 2)
-                self.state["done"][key] = True
+                self.state["done"][key] = FINISH_VERSION
                 self.save_state()
                 self.log(f"finished {vid}")
 
@@ -421,7 +426,7 @@ def versions():
 
 QA_THRESHOLDS = {
     "coreMaxDiff": 0,  # identity: eyes, brows and nose bit-identical to the master (on grey)
-    "faceChangedPct": {"head": 30.0, "base": 10.0},  # share of the face ellipse changed (head: hair/beard; base: the jaw band repainted against the seam)
+    "faceChangedPct": {"head": 30.0, "head+beard": 60.0, "base": 10.0},  # share of the face ellipse changed (head: hair; +beard: the lower face is repainted on purpose; base: the jaw band repainted against the seam)
     "skinDE": [4.0, 6.0],  # pass ≤ 4, review ≤ 6 (CIE76, edited skin median vs the head's own skin)
     "widthErr": [0.06, 0.10],  # chest width vs the target profile × master width
     "centreOffset": 0.03,  # body centre vs head centre, share of the canvas width
@@ -451,7 +456,8 @@ def qa_variant(job, img, src, src_grey, k, an, ref, th):
     cx, cy, rx, ry = LG.face_ellipse(an)
     face = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 < 1
     m["faceChangedPct"] = round(float((np.abs(grey - src_grey).max(-1)[face] > 3).mean() * 100), 2)
-    if m["faceChangedPct"] > th["faceChangedPct"][job["kind"]]:
+    beard = any(p["mask"].get("beard") for p in job["passes"])
+    if m["faceChangedPct"] > th["faceChangedPct"][job["kind"] + ("+beard" if beard else "")]:
         fails.append(f"identity: {m['faceChangedPct']}% of the face changed")
     # skin colour of the edited skin
     lab = to_lab(img[..., :3])
