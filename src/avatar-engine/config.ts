@@ -80,7 +80,7 @@ export const DEFAULTS: Record<Gender, AvatarConfig> = {
   },
   f: {
     gender: "f",
-    skin: "#DCAE8A",
+    skin: "#D3A07C",
     build: "athletic",
     face: "heart",
     ears: "small",

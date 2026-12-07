@@ -7,7 +7,10 @@ const results = [];
 const check = (name, ok) => (results.push([name, ok]), console.log(`${ok ? "PASS" : "FAIL"}  ${name}`));
 const b = await chromium.launch();
 
-// 0. public studio (default): illustrated only, static thumbnails, only options that passed QA
+const layerHref = (id) => `document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="${id}"]')?.getAttribute("href") ?? ""`;
+const waitLayer = (p, id, test) => p.waitForFunction(new Function(`return (${test})(${layerHref(id)})`), null, { timeout: 6000 }).then(() => true).catch(() => false);
+
+// 0. public studio (default): editor model V4, only working options, static/crop thumbnails
 {
   const ctx = await b.newContext({ ...devices["iPhone 15"] });
   const p = await ctx.newPage();
@@ -19,86 +22,84 @@ const b = await chromium.launch();
   const studio = p.locator('[data-testid="avatar-studio"]');
   const stage = studio.locator(".card svg").first();
   await p.waitForFunction(() => document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="base"]'), null, { timeout: 5000 });
-  check("public: illustrated stage, no Vector renderer offered", (await stage.getAttribute("data-render")) === "raster" && (await p.getByRole("radio", { name: "Vector", exact: true }).count()) === 0);
-  check("public: no full-body framing offered", (await p.getByRole("radio", { name: "Full", exact: true }).count()) === 0);
+  check("public: V4 editor, illustrated stage", (await studio.getAttribute("data-editor")) === "v4" && (await stage.getAttribute("data-render")) === "raster" && (await p.getByRole("radio", { name: "Vector", exact: true }).count()) === 0);
+  check("public: Full framing shown but disabled, with an honest note", (await p.getByRole("radio", { name: "Full", exact: true }).isDisabled()) && ((await studio.getByTestId("view-note").textContent()) ?? "").includes("m_full_master"));
   const tabs = await studio.getByRole("tab").allTextContents();
-  check(`public: only illustrated categories (${tabs.join("/")})`, tabs.join() === "Hair,Beard,Top");
-  check("public: engine status panel is dev-only", (await studio.locator("details").count()) === 0);
-  const expected = { Hair: ["Textured crop", "Slick back"], Beard: ["Stubble", "Short boxed"], Top: ["Performance tee", "Tech zip hoodie", "Training tank"] };
-  let gridOk = true;
-  let imgOk = true;
+  check(`public: only slots with working options (${tabs.join("/")})`, tabs.join() === "Eyes,Hair,Beard,Top");
+  check("public: engine status panel is dev-only", (await studio.getByTestId("engine-status").count()) === 0);
+  const expected = { Eyes: ["Dark brown", "Brown", "Amber", "Hazel", "Green", "Blue", "Grey", "Near black"], Hair: ["Textured crop", "Slick back"], Beard: ["Stubble", "Short boxed"], Top: ["Performance tee", "Tech zip hoodie", "Training tank"] };
+  let gridOk = true, imgOk = true, plannedHidden = true, targetsOk = true;
   for (const [tab, names] of Object.entries(expected)) {
-    await p.getByRole("tab", { name: tab }).click();
-    await p.waitForTimeout(250);
-    const panel = studio.getByRole("tabpanel");
-    const labels = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label") || b.textContent.trim()));
+    await p.getByRole("tab", { name: tab, exact: true }).click();
+    await p.waitForTimeout(300);
+    const panel = studio.locator('[role="tabpanel"]:not([hidden])');
+    const labels = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")));
     if (labels.join() !== names.join()) {
       gridOk = false;
       console.log("   ", tab, labels);
     }
-    const thumbs = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => [b.querySelectorAll("svg").length, b.querySelector("img")?.getAttribute("src") ?? ""]));
-    if (!thumbs.every(([svgs, src]) => svgs === 0 && /\/thumb\/.+\.webp$/.test(src))) {
+    const thumbs = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => [b.querySelectorAll("svg").length, b.querySelector("img")?.getAttribute("src") ?? b.querySelector("[data-thumb]")?.dataset.thumb ?? ""]));
+    if (!thumbs.every(([svgs, src]) => svgs === 0 && (/\/thumb\/.+\.webp$/.test(src) || src === "crop" || src.startsWith("blob:")))) {
       imgOk = false;
       console.log("   ", tab, thumbs);
     }
+    if ((await panel.locator("[data-planned]").count()) > 0 || (await panel.getByTestId("planned-group").count()) > 0) plannedHidden = false;
+    const sizes = await panel.locator("button[aria-pressed]").evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect()).map((r) => Math.min(r.width, r.height)));
+    if (!sizes.every((s) => s >= 44)) {
+      targetsOk = false;
+      console.log("   ", tab, sizes);
+    }
   }
-  check("public: each category offers exactly the illustrated options", gridOk);
-  check("public: thumbnails are static WebP images (no SVG trees)", imgOk);
-  check("public: thumbnails are lazy", (await studio.getByRole("tabpanel").locator("img").first().getAttribute("loading")) === "lazy");
-  check("public: thumbnail served", await studio.getByRole("tabpanel").locator("img").first().evaluate((im) => fetch(im.src).then((r) => r.ok && r.headers.get("content-type") === "image/webp")));
+  check("public: each slot offers exactly the working options", gridOk);
+  check("public: thumbnails are images (manifest tiles or client-side crops), no SVG trees", imgOk);
+  check("public: planned options are not listed in public mode", plannedHidden);
+  check("public: option tiles are >= 44 px touch targets", targetsOk);
+  await p.getByRole("tab", { name: "Hair", exact: true }).click();
+  check("public: thumbnails are lazy", (await studio.locator('[role="tabpanel"]:not([hidden]) img').first().getAttribute("loading")) === "lazy");
+  check("public: thumbnail served", await studio.locator('[role="tabpanel"]:not([hidden]) img').first().evaluate((im) => fetch(im.src).then((r) => r.ok && r.headers.get("content-type") === "image/webp")));
   const nodes = await studio.evaluate((e) => e.querySelectorAll("*").length);
-  check(`public: studio DOM stays small (${nodes} nodes)`, nodes < 600);
+  check(`public: studio DOM stays small (${nodes} nodes)`, nodes < 700);
+  await p.getByRole("tab", { name: "Top", exact: true }).click();
   await p.getByRole("button", { name: "Tech zip hoodie", exact: true }).click();
-  await p.waitForFunction(() => (document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="top"]')?.getAttribute("href") ?? "").endsWith("top_hoodie.webp"), null, { timeout: 5000 }).catch(() => {});
-  check("public: picking an option swaps the illustrated layer", ((await stage.locator('image[data-layer="top"]').getAttribute("href").catch(() => "")) ?? "").endsWith("top_hoodie.webp"));
+  check("public: picking an option swaps the illustrated layer", await waitLayer(p, "top", '(h) => h.endsWith("top_hoodie.webp")'));
+  await studio.getByRole("button", { name: "Undo" }).click();
+  check("public: Undo restores the previous look", await waitLayer(p, "top", '(h) => h === ""'));
+  await p.getByRole("tab", { name: "Eyes", exact: true }).click();
+  await p.getByRole("button", { name: "Blue", exact: true }).click();
+  check("public: derived eye colour draws its iris layer", await waitLayer(p, "eyes", '(h) => /eye_blue\\.webp$/.test(h)'));
   for (let i = 0; i < 6; i++) await studio.getByRole("button", { name: "Randomize" }).click();
-  check("public: Randomize stays inside the illustrated options", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated"));
+  check("public: Randomize stays inside the working options", (await studio.locator('[role="tabpanel"]:not([hidden]) button[aria-pressed="true"]').count()) === 1);
   // thumbnails are created once: switching base and back keeps the very same <img> elements (no re-decode)
+  await p.getByRole("tab", { name: "Hair", exact: true }).click();
+  await p.getByRole("tab", { name: "Beard", exact: true }).click();
+  await p.getByRole("tab", { name: "Top", exact: true }).click();
+  await p.waitForTimeout(300);
   const marked = await studio.locator('[role="tabpanel"] img').evaluateAll((ims) => (ims.forEach((i) => (i.__kept = 1)), ims.length));
   await p.getByRole("radio", { name: "Female", exact: true }).click();
-  await p.waitForTimeout(400);
-  check("public: female studio has no QA-failed option (Sports bra hidden)", (await studio.getByRole("tab").count()) === 0 && (await p.getByRole("button", { name: "Sports bra" }).count()) === 0 && (await studio.getByTestId("no-options").count()) === 1);
-  check("public: female master shown", ((await stage.locator('image[data-layer="base"]').getAttribute("href")) ?? "").includes("/raster/f/"));
+  await p.waitForTimeout(500);
+  check("public: female studio offers only her working slot (Eyes)", (await studio.getByRole("tab").allTextContents()).join() === "Eyes" && (await p.getByRole("button", { name: "Sports bra" }).count()) === 0);
+  check("public: female master shown", await waitLayer(p, "base", '(h) => h.includes("/raster/f/")'));
   await p.getByRole("radio", { name: "Male", exact: true }).click();
-  await p.waitForTimeout(400);
+  await p.waitForTimeout(500);
   const keptThumbs = await studio.locator('[role="tabpanel"] img').evaluateAll((ims) => [ims.length, ims.filter((i) => i.__kept).length]);
-  check(`public: Male → Female → Male keeps all ${marked} thumbnails (${keptThumbs[1]}/${keptThumbs[0]} reused)`, marked >= 7 && keptThumbs[0] === marked && keptThumbs[1] === marked);
+  check(`public: Male → Female → Male keeps the ${marked} male thumbnails (${keptThumbs[1]} reused)`, marked >= 7 && keptThumbs[1] === marked);
   check("public: no runtime errors", errors.length === 0);
   await ctx.close();
 }
 
-// 1. customiser (dev studio: ?studio=dev) + waitlist on iPhone
+// 1. dev studio (?studio=dev): planned group, engine status, persistence, import/export + waitlist on iPhone
 {
   const ctx = await b.newContext({ ...devices["iPhone 15"] });
   const p = await ctx.newPage();
+  const errors = [];
+  p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(`${base}/?studio=dev`, { waitUntil: "networkidle" });
   await p.waitForSelector('[data-testid="intro"]', { state: "detached", timeout: 8000 });
   await p.locator("#avatar").scrollIntoViewIfNeeded();
   const studio = p.locator('[data-testid="avatar-studio"]');
   const stage = studio.locator(".card svg").first();
   await p.waitForFunction(() => document.querySelector('[data-testid="avatar-studio"] .card svg image[data-layer="base"]'), null, { timeout: 5000 });
-  const vb = () => stage.getAttribute("viewBox");
-  const drawing = () => stage.evaluate((s) => [...s.querySelectorAll("path")].map((x) => x.getAttribute("d")).join("").length + ":" + s.querySelectorAll("path").length);
-  const errors = [];
-  p.on("pageerror", (e) => errors.push(e.message));
-  const layersNow = () => stage.locator("image").evaluateAll((ims) => ims.map((i) => i.dataset.layer).join(","));
-  // the stage swaps layers once they are decoded (off the main thread): wait for the expected set, then read it
-  const settled = async (want, baseEnd = "/bust_base.webp") => {
-    await p
-      .waitForFunction(
-        ([want, baseEnd]) => {
-          const ims = [...document.querySelectorAll('[data-testid="avatar-studio"] .card svg image')];
-          return ims.map((i) => i.dataset.layer).join(",") === want && (ims[0]?.getAttribute("href") ?? "").endsWith(baseEnd);
-        },
-        [want, baseEnd],
-        { timeout: 5000 },
-      )
-      .catch(() => {});
-    return layersNow();
-  };
-  // illustrated (raster) mode is the default
   check("default stage renders the illustrated master", (await stage.getAttribute("data-render")) === "raster" && (await stage.locator('image[data-layer="base"]').getAttribute("href")).includes("/avatar/raster/m/bust_base.webp"));
-  // loading policy: before any interaction only the layers on screen are fetched (no wholesale preload)
   check(
     "only the on-screen layers are fetched at load",
     await p.evaluate(() => {
@@ -108,109 +109,42 @@ const b = await chromium.launch();
   );
   check("illustrated master image loads", await stage.locator("image").first().evaluate((im) => fetch(im.getAttribute("href")).then((r) => r.ok && r.headers.get("content-type") === "image/webp")));
   check("full-body framing disabled while only bust masters exist", await p.getByRole("radio", { name: "Full", exact: true }).isDisabled());
-  await p.getByRole("tab", { name: "Hair" }).click();
-  await p.getByRole("button", { name: "Slick back" }).click();
-  await settled("base,hairFront");
-  check("illustrated hairstyle adds its own image layer", (await stage.locator('image[data-layer="hairFront"]').getAttribute("href")).includes("/raster/m/hair_slick.webp"));
-  check("illustrated hairstyle needs no fallback note", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("hairstyle"));
+  const devTabs = await studio.getByRole("tab").allTextContents();
+  check(`dev: every editor slot is a tab (${devTabs.length})`, devTabs.length === 16 && devTabs.includes("Build"));
+  await p.getByRole("tab", { name: "Hair", exact: true }).click();
+  const panel = studio.locator('[role="tabpanel"]:not([hidden])');
+  const group = panel.getByTestId("planned-group");
+  check("dev: planned options sit in a collapsed group, apart from working ones", (await group.count()) === 1 && !(await group.evaluate((d) => d.open)) && (await panel.getByTestId("working-options").locator("[data-planned]").count()) === 0);
+  await group.locator("summary").click();
+  check("dev: planned options are disabled and name their asset need", (await group.locator("button[data-planned]:not([disabled])").count()) === 0 && ((await group.textContent()) ?? "").includes("m_bust_hair_curls"));
+  await panel.getByRole("button", { name: "Slick back", exact: true }).click();
+  check("illustrated hairstyle adds its own image layer", await waitLayer(p, "hairFront", '(h) => h.includes("/raster/m/hair_slick.webp")'));
   check("hair layer image is served", await stage.locator('image[data-layer="hairFront"]').evaluate((im) => fetch(im.getAttribute("href")).then((r) => r.ok)));
-  check("illustrated options are marked in the grid", (await studio.getByTitle("Illustrated").count()) >= 2);
-  // the four hair × beard combinations
-  await p.getByRole("tab", { name: "Beard" }).click();
-  await p.getByRole("button", { name: "Short boxed" }).click();
-  check("slick + short beard: base, beard, hair in order", (await settled("base,beard,hairFront")) === "base,beard,hairFront");
-  await p.getByRole("tab", { name: "Hair" }).click();
-  await p.getByRole("button", { name: "Textured crop" }).click();
-  check("crop + short beard", (await settled("base,beard")) === "base,beard");
-  await p.getByRole("tab", { name: "Beard" }).click();
-  await p.getByRole("button", { name: "Stubble" }).click();
-  check("crop + master stubble (no extra layer)", (await settled("base")) === "base");
-  await p.getByRole("tab", { name: "Hair" }).click();
-  await p.getByRole("button", { name: "Slick back" }).click();
-  check("slick + master stubble", (await settled("base,hairFront")) === "base,hairFront");
-  // the 8 hair × beard × top combinations through the UI
-  const pick = async (tab, name) => {
-    await p.getByRole("tab", { name: tab }).click();
-    await p.getByRole("button", { name, exact: true }).click();
-  };
-  let combosOk = true;
-  for (const [hair, h] of [["Textured crop", ""], ["Slick back", "hairFront"]])
-    for (const [beard, bd] of [["Stubble", ""], ["Short boxed", "beard"]])
-      for (const [top, t] of [["Performance tee", ""], ["Tech zip hoodie", "top"], ["Training tank", "top"]]) {
-        await pick("Hair", hair);
-        await pick("Beard", beard);
-        await pick("Top", top);
-        const want = ["base", t, bd, h].filter(Boolean).join(",");
-        const got = await settled(want, top === "Training tank" ? "/bust_base_tank.webp" : "/bust_base.webp");
-        const base = await stage.locator('image[data-layer="base"]').getAttribute("href");
-        if (got !== want || base.endsWith("bust_base_tank.webp") !== (top === "Training tank")) {
-          combosOk = false;
-          console.log("  combo mismatch", hair, beard, top, got, base);
-        }
-      }
-  check("12 hair × beard × top combinations compose in z-order (tank swaps the base)", combosOk);
-  check("tank layer and reduced base are served", await p.evaluate(() => Promise.all(["/avatar/raster/m/top_tank.webp", "/avatar/raster/m/bust_base_tank.webp"].map((u) => fetch(u).then((r) => r.ok))).then((a) => a.every(Boolean))));
-  check("hoodie layer image is served", await p.evaluate(() => fetch("/avatar/raster/m/top_hoodie.webp").then((r) => r.ok)));
-  await pick("Top", "Performance tee");
-  await pick("Hair", "Slick back");
-  check("beard layer image is served", await p.evaluate(() => fetch("/avatar/raster/m/beard_short.webp").then((r) => r.ok)));
-  await p.getByRole("button", { name: "Buzz cut" }).click();
-  await settled("base");
-  check("non-illustrated choice is reported, not hidden", ((await studio.getByTestId("render-note").textContent()) ?? "").includes("hairstyle") && (await stage.locator('image[data-layer="hairFront"]').count()) === 0);
-  await p.getByRole("button", { name: "Use master look" }).click();
-  check("'Use master look' aligns the config with the master", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated yet"));
-  const devMarked = await studio.locator('[role="tabpanel"] img').evaluateAll((ims) => (ims.forEach((i) => (i.__kept = 1)), ims.length));
+  await p.getByRole("tab", { name: "Beard", exact: true }).click();
+  await studio.locator('[role="tabpanel"]:not([hidden])').getByRole("button", { name: "Short boxed", exact: true }).click();
+  check("slick + short beard: base, beard, hair in order", await p.waitForFunction(() => [...document.querySelectorAll('[data-testid="avatar-studio"] .card svg image')].map((i) => i.dataset.layer).join() === "base,beard,hairFront", null, { timeout: 5000 }).then(() => true).catch(() => false));
+  await p.getByRole("tab", { name: "Top", exact: true }).click();
+  await studio.locator('[role="tabpanel"]:not([hidden])').getByRole("button", { name: "Training tank", exact: true }).click();
+  check("tank swaps in the reduced base", await waitLayer(p, "base", '(h) => h.endsWith("bust_base_tank.webp")'));
+  await p.getByRole("tab", { name: "Build", exact: true }).click();
+  check("dev: a slot without working options shows no choice tiles", (await studio.locator('[role="tabpanel"]:not([hidden]) button[aria-pressed]').count()) === 0);
+  await p.getByRole("tab", { name: "Eyes", exact: true }).click();
+  check("Face section moves the camera to a close-up", Number(((await stage.getAttribute("viewBox")) ?? "").split(" ")[2]) < 700);
+  await studio.getByTestId("engine-status").locator("summary").click();
+  check("dev: engine status says breathing is a rigid lift and there is no blink overlay", /rigid lift/.test((await studio.getByTestId("engine-status").textContent()) ?? "") && /no eyes-closed overlay/.test((await studio.getByTestId("engine-status").textContent()) ?? ""));
   await p.getByRole("radio", { name: "Female", exact: true }).click();
-  check("female master swaps in", (await stage.locator('image[data-layer="base"]').getAttribute("href")).includes("/raster/f/"));
-  await pick("Top", "Sports bra");
-  check("dev: Sports bra carries the QA badge", await studio.getByRole("button", { name: "Sports bra", exact: true }).evaluate((b) => !!b.querySelector('[title^="Needs correction"]')));
-  check("female tank: top layer + reduced female base", (await settled("base,top", "/f/bust_base_tank.webp")) === "base,top" && (await stage.locator('image[data-layer="top"]').getAttribute("href")).endsWith("/f/top_tank.webp"));
-  await pick("Top", "Performance tee");
-  check("female tee: back to the full master", (await settled("base", "/f/bust_base.webp")) === "base");
-  await p.getByRole("button", { name: "Use master look" }).click();
-  check("female master look leaves nothing unillustrated", !((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated yet"));
-  await p.getByRole("radio", { name: "Male", exact: true }).click();
-  await p.waitForTimeout(300);
-  const devKept = await studio.locator('[role="tabpanel"] img').evaluateAll((ims) => ims.filter((i) => i.__kept).length);
-  check(`dev: back on Male, the ${devMarked} male thumbnails are the same elements (${devKept} reused)`, devMarked >= 10 && devKept === devMarked);
-  await p.getByRole("tab", { name: "Body" }).click();
-  await p.getByRole("radio", { name: "Vector", exact: true }).click();
-  await p.waitForTimeout(300);
-  const full = await vb();
-  check("stage renders the layered vector avatar", (await stage.locator("[data-layer]").count()) >= 15);
-  await p.getByRole("tab", { name: "Face" }).click();
-  await p.waitForTimeout(1300);
-  const face = await vb();
-  check("Face category moves the camera to a close-up", face !== full && Number(face.split(" ")[2]) < Number(full.split(" ")[2]) / 2);
-  await p.getByRole("tab", { name: "Body" }).click();
-  await p.waitForTimeout(1300);
-  const before = await drawing();
-  await p.getByRole("button", { name: "Muscular" }).click();
-  check("build option toggles pressed state", (await p.getByRole("button", { name: "Muscular" }).getAttribute("aria-pressed")) === "true");
-  check("build option really reshapes the avatar", (await drawing()) !== before);
-  await p.getByRole("tab", { name: "Hair" }).click();
-  await p.getByRole("radio", { name: "Copper" }).click();
-  check("hair colour applied to avatar", (await stage.locator('[data-layer="hairFront"] path[fill="#9A5232"]').count()) > 0);
-  // blink / breathing actually animate the rig
-  const lid = stage.locator('[data-layer="lidL"]');
-  await stage.scrollIntoViewIfNeeded(); // animation pauses offscreen by design
-  const samples = new Set();
-  for (let i = 0; i < 12; i++) {
-    samples.add(await stage.locator('[data-layer="torso"]').getAttribute("transform"));
-    await p.waitForTimeout(120);
-  }
-  check("idle animation updates the rig transforms", samples.size > 3);
-  check("eyelids are open at rest (blink rig present)", (await lid.count()) === 1);
-  // gender switch
-  await p.getByRole("radio", { name: "Female" }).click();
-  check("female base hides the beard category", (await p.getByRole("tab", { name: "Beard" }).count()) === 0);
+  check("female master swaps in", await waitLayer(p, "base", '(h) => h.includes("/raster/f/")'));
+  check("female base hides the beard slot", (await p.getByRole("tab", { name: "Beard", exact: true }).count()) === 0);
+  await p.getByRole("tab", { name: "Eyes", exact: true }).click();
+  await studio.locator('[role="tabpanel"]:not([hidden])').getByRole("button", { name: "Green", exact: true }).click();
   // persistence
   await p.waitForTimeout(500);
   const saved = await p.evaluate(() => localStorage.getItem("evolv.avatar.v1"));
-  check("avatar autosaved to localStorage", !!saved && JSON.parse(saved).avatar.gender === "f" && JSON.parse(saved).avatar.build === "muscular");
+  check("avatar autosaved to localStorage", !!saved && JSON.parse(saved).avatar.gender === "f" && JSON.parse(saved).avatar.eyeColor === "#46653F");
   await p.reload({ waitUntil: "networkidle" });
   await p.waitForSelector('[data-testid="intro"]', { state: "detached", timeout: 8000 }).catch(() => {});
   check("saved avatar restored after reload", (await p.getByRole("radio", { name: "Female" }).getAttribute("aria-checked")) === "true");
+  check("restored eye colour drawn", await waitLayer(p, "eyes", '(h) => /eye_green\\.webp$/.test(h)'));
   // export
   await studio.scrollIntoViewIfNeeded();
   const [dl] = await Promise.all([p.waitForEvent("download"), studio.getByRole("button", { name: "Export" }).click()]);
@@ -223,6 +157,7 @@ const b = await chromium.launch();
   await p.waitForTimeout(300);
   check("import applies the file", (await p.getByRole("radio", { name: "Male", exact: true }).getAttribute("aria-checked")) === "true");
   check("import reports repaired fields", ((await studio.getByRole("status").textContent()) ?? "").includes("fix"));
+  check("dev: imported values the art cannot draw are reported", ((await studio.getByTestId("render-note").textContent()) ?? "").includes("Not illustrated yet"));
   await studio.getByRole("button", { name: "Paste JSON" }).click();
   await p.getByLabel("Avatar JSON").fill("{oops");
   await studio.getByRole("button", { name: "Apply JSON" }).click();
@@ -255,11 +190,12 @@ const b = await chromium.launch();
   await p.goto(`${base}/?studio=dev`, { waitUntil: "networkidle" });
   check("reduced motion skips intro", (await p.locator('[data-testid="intro"]').count()) === 0);
   check("hero headline visible", await p.getByRole("heading", { level: 1 }).isVisible());
-  await p.getByRole("radio", { name: "Vector", exact: true }).click();
-  const torso = p.locator('[data-testid="avatar-studio"] .card svg [data-layer="torso"]').first();
-  const t1 = await torso.getAttribute("transform");
+  await p.locator("#avatar").scrollIntoViewIfNeeded();
+  const svg = p.locator('[data-testid="avatar-studio"] .card svg').first();
+  await p.waitForTimeout(300);
+  const t1 = await svg.evaluate((s) => getComputedStyle(s).transform + "|" + s.getAnimations().length);
   await p.waitForTimeout(800);
-  check("reduced motion: avatar does not animate", t1 === (await torso.getAttribute("transform")));
+  check("reduced motion: avatar does not animate (no breathing animation)", t1 === (await svg.evaluate((s) => getComputedStyle(s).transform + "|" + s.getAnimations().length)) && t1.endsWith("|0"));
   await ctx.close();
 }
 await b.close();

@@ -67,3 +67,6 @@ export const cacheStats = () => ({
   prefetched: prefetched.size,
   approxDecodedMB: +(warm.reduce((a, s) => a + rasterDecodedBytes(s), 0) / 1048576).toFixed(1),
 });
+
+/** The decoded element of a layer (after `decode(src)` resolved), to draw it into a thumbnail canvas. */
+export const decodedImage = (src: string): HTMLImageElement | undefined => pinned.get(src)?.img;

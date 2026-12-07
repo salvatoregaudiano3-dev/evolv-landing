@@ -14,13 +14,14 @@
  *   to top. Cropped layers (manifest v3) need nothing special: the box already says where the crop sits;
  * - a layer whose image changes (same `id`, new `key`) crossfades: the new image fades in over the old one once it
  *   has loaded (no blank frame), then the old one is unmounted;
- * - optional `breathScale` (port `pose("breathing", t).breathScale`) scales the `upper` rig about the bottom of the
- *   stage, as the landing does. Drive it from Reanimated or a timer in the parent; at 60 fps prefer moving this
+ * - optional `breathLift` (canvas px, ≤ 0 = up; engine `sampleIdle(t).breathLift`, ±BREATH_LIFT_PX = 3) lifts the
+ *   `upper` rig rigidly, as the landing's raster stage does since V4: no scaling, so the face never stretches.
+ *   `breathScale` (legacy, port `pose("breathing", t).breathScale`) still scales about the bottom edge; prefer the lift. Drive it from Reanimated or a timer in the parent; at 60 fps prefer moving this
  *   transform to Reanimated (`useAnimatedStyle`) so it runs on the UI thread;
  * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`.
  */
 import { useState } from "react";
-import { Animated, Image, StyleSheet, View } from "react-native";
+import { Animated, Image, Platform, StyleSheet, View } from "react-native";
 import type { ImageSourcePropType } from "react-native";
 
 import type { AvatarLayer, LayerPlan } from "@evolv/avatar-engine";
@@ -36,8 +37,10 @@ export type AvatarLayersProps = {
   fit?: "cover" | "contain";
   /** crossfade duration when a layer changes, ms (0 = swap) */
   crossfadeMs?: number;
-  /** vertical scale of the `upper` rig (breathing), 1 = rest */
+  /** vertical scale of the `upper` rig (legacy breathing), 1 = rest; prefer `breathLift` */
   breathScale?: number;
+  /** rigid vertical lift of the `upper` rig in canvas units (engine sampleIdle().breathLift, ≤ 0 = up), 0 = rest */
+  breathLift?: number;
   overlay?: AvatarLayer<ImageSourcePropType>;
   /** eyelid closure 0..1 (port pose().eyelid); the overlay shows from 0.5 */
   eyelid?: number;
@@ -71,7 +74,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
   const onLoad = () => {
     if (!state.previous) return;
     const started = state.opacity;
-    Animated.timing(started, { toValue: 1, duration: crossfadeMs, useNativeDriver: true }).start(({ finished }) => {
+    Animated.timing(started, { toValue: 1, duration: crossfadeMs, useNativeDriver: Platform.OS !== "web" }).start(({ finished }) => {
       if (finished) setState((s) => (s.opacity === started ? { ...s, previous: null } : s));
     });
   };
@@ -84,7 +87,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
   );
 }
 
-export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs = 180, breathScale = 1, overlay, eyelid = 0, layerOrder, accessibilityLabel }: AvatarLayersProps) {
+export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs = 180, breathScale = 1, breathLift = 0, overlay, eyelid = 0, layerOrder, accessibilityLabel }: AvatarLayersProps) {
   const t = stageTransform(plan, width, height, fit);
   const upper = plan.layers.filter((l) => l.rig === "upper");
   const other = plan.layers.filter((l) => l.rig !== "upper");
@@ -93,7 +96,9 @@ export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs =
   const order = layerOrder ?? [];
   const lid = order.indexOf("lidR");
   const cut = lid < 0 ? upper.length : upper.filter((l) => order.indexOf(l.id) <= lid).length;
-  const breath = breathScale === 1 ? undefined : [{ translateY: (height * (1 - breathScale)) / 2 }, { scaleY: breathScale }];
+  const lift = breathLift * t.scale;
+  const breath =
+    breathScale === 1 && lift === 0 ? undefined : [{ translateY: (height * (1 - breathScale)) / 2 + lift }, { scaleY: breathScale }];
 
   return (
     <View style={{ width, height, overflow: "hidden" }} accessibilityRole="image" accessibilityLabel={accessibilityLabel}>

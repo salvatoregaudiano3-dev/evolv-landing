@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { AvatarGender } from "@evolv/contracts";
 import { createAvatarEngineV04 } from "../src/adapter-v04";
+import { editorExtension } from "../src/editor-port";
 import type { AssetResolver } from "../src/port";
 import SOURCE from "../vendor/SOURCE.json";
 import * as engine from "../vendor/src/avatar-engine/index.ts";
@@ -229,5 +230,68 @@ describe("adapter v04 — paths the vendored manifest does not exercise yet (syn
     expect(p.availability("m", "hair", "slick")).toBe("illustrated");
     expect(p.views().find((v) => v.view === "full")?.availability).toBe("planned");
     expect(p.clips().find((c) => c.id === "breathing")).toMatchObject({ illustrated: "ready", vector: "planned" });
+  });
+});
+
+describe("adapter v04 — editor extension (editor-port.ts) and derived colour layers", () => {
+  const ed = editorExtension(port);
+  it("is offered by this adapter, and the guard refuses an engine without it", () => {
+    expect(ed).toBeDefined();
+    const { editor: _e, applyOption: _a, colours: _c, ...bare } = port;
+    void _e;
+    void _a;
+    void _c;
+    expect(editorExtension(bare as typeof port)).toBeUndefined();
+  });
+  it("published derived eye colours are illustrated options drawn by resolveLayers (iris layer, real file)", () => {
+    for (const g of ["m", "f"] as AvatarGender[]) {
+      const derived = (engine.RASTER_MANIFEST.derived ?? []).filter((d) => d.gender === g && d.slot === "eyeColor");
+      expect(derived.length).toBe(7);
+      for (const d of derived) {
+        expect(port.availability(g, "eyeColor", d.value.toUpperCase())).toBe("illustrated");
+        const plan = port.resolveLayers({ ...port.illustratedLook(port.defaults(g)), eyeColor: d.value.toUpperCase() }, "face", 3);
+        expect(plan.status).toBe("ok");
+        if (plan.status !== "ok") continue;
+        const eyes = plan.layers.find((l) => l.id === "eyes");
+        expect(eyes?.source).toMatch(new RegExp(`${g}/(md/)?eye_${d.id}\\.webp$`));
+        expect(existsSync(assetPath(eyes?.source as string))).toBe(true);
+      }
+    }
+  });
+  it("editor model: working options change the plan, planned ones carry what they need and are never selectable", () => {
+    for (const g of ["m", "f"] as AvatarGender[]) {
+      const base = port.illustratedLook(port.defaults(g));
+      const m = ed!.editor(base, "bust");
+      expect(m.views.find((v) => v.view === "full")?.available).toBe(false);
+      const eye = m.sections.flatMap((s) => s.slots).find((s) => s.id === "eyeColor");
+      expect(eye?.working.length).toBe(8);
+      expect(eye?.region.w).toBeGreaterThan(0);
+      const sig = (c: typeof base) => {
+        const p = port.resolveLayers(c, "bust", 3);
+        return p.status === "ok" ? p.layers.map((l) => `${l.id}:${l.key}`).join() : p.status;
+      };
+      for (const s of m.sections)
+        for (const sl of s.slots) {
+          for (const o of sl.planned) {
+            expect(o.selectable).toBe(false);
+            expect(o.requires.length + (o.reason ? 1 : 0)).toBeGreaterThan(0);
+          }
+          if (sl.kind === "multi") continue;
+          const sigs = new Set(sl.working.map((o) => sig(ed!.applyOption(base, sl.id, o.id))));
+          expect(sigs.size).toBe(sl.working.length);
+          for (const o of sl.working) {
+            expect(o.selectable).toBe(true);
+            if (o.thumbnail) expect(o.thumbnail.source).toBeDefined();
+          }
+        }
+      expect(m.counts.working).toBe(g === "m" ? 15 : 8);
+    }
+  });
+  it("colours: eye colours 8/8 realised (1 rendered + 7 derived and published), hair needs renders", () => {
+    for (const g of ["m", "f"] as AvatarGender[]) {
+      const eyes = ed!.colours(g, "eyeColor");
+      expect(eyes.filter((c) => c.status === "rendered" || c.published).length).toBe(8);
+      expect(ed!.colours(g, "hairColor").filter((c) => c.status === "derived").length).toBe(0);
+    }
   });
 });

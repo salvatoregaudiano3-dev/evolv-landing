@@ -213,3 +213,20 @@ overlay occhi chiusi) è in **`integration/evolv-app/`** (README in inglese per 
 - `app-patch.diff`: tutte le modifiche da applicare all'app (senza `vendor/`), import con `--ref 74d55a9`, applicare con `git apply`.
 - Richieste di contratto (loader del manifest split, overlay nel piano, viste per genere, stato di evoluzione,
   transizioni, pose per rig): elencate nel README; i contratti dell'app non sono stati toccati.
+
+## 12. Editor V4 nell'app (aggiornamento V4-D, dicembre 2026)
+
+- Problema (test del proprietario su iPhone): l'editor dell'app mostra molte opzioni PLANNED selezionabili che non
+  cambiano nulla. Soluzione: l'editor si guida **solo** dal modello editor V4 del motore (`editor-model.ts`): opzioni
+  `working` (provate dal diff del piano raster), `fixed`, `planned` separate e mai selezionabili.
+- Kit (`integration/evolv-app/`): estensione `editor-port.ts` (`editorExtension(engine)` → `editor`, `applyOption`,
+  `colours`; la porta v1 non cambia), adapter v04 che registra i livelli colore derivati del manifest (`derived`) come
+  parti (colore occhi 8/8 per base, disegnato da `resolveLayers`), `rn/AvatarEditorV4.tsx` (tile ≥ 44 pt, gruppo
+  "Coming with new art" chiuso, solo con `showPlanned`), `AvatarLayers` con `breathLift` (respiro = sollevamento
+  rigido, niente scala). **[Verificato]** su una copia temporanea di evolv-app f20edca con import `1f3001b`:
+  avatar-engine 151 passati / 7 saltati / 0 falliti, mobile tsc ok + 61/61. **[Non verificato]** su device:
+  `AvatarEditorV4` e `breathLift` non sono mai stati renderizzati.
+- Opzioni funzionanti oggi: uomo 15 (occhi 8, capelli 2, barba 2, top 3), donna 8 (occhi 8). Vista `full`
+  disabilitata (manca il master a figura intera). Nessun blink (nessun overlay occhi chiusi pubblicato).
+- Studio web della landing: stesso modello, stesse regole (`src/components/avatar/Customizer.tsx`, test
+  `tests/avatar-editor-v4.mjs`: ogni opzione working cambia l'immagine dello stage, ogni planned è disabilitata).
