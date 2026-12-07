@@ -535,9 +535,14 @@ def plan_v5(it, inbox, src, v, ids):
     if v["kind"] == "garment" and id_status(ids, g, v["key"], v["value"]) not in (None, "saveable"):
         it["reasons"].append(f"{v['key']}:{v['value']} is not a saveable catalogue id for {g} (valid: {', '.join(valid_ids(ids, g, v['key'])) or 'none'})")
         return
-    if v["kind"] in ("hair", "hair-lab") and id_status(ids, g, "hair", v["value"]) not in (None, "saveable", "declared"):
-        it["reasons"].append(f"hair:{v['value']} is not a catalogue id for {g} (valid: {', '.join(valid_ids(ids, g, 'hair')) or 'none'})")
-        return
+    if v["kind"] in ("hair", "hair-lab"):
+        st = id_status(ids, g, "hair", v["value"])
+        if st not in (None, "saveable", "declared"):
+            it["reasons"].append(f"hair:{v['value']} is not a catalogue id for {g} (valid: {', '.join(valid_ids(ids, g, 'hair')) or 'none'})")
+            return
+        if st == "declared" and v["kind"] == "hair":  # studio id, not saveable yet: a lab-only layer (not published)
+            v = {**v, "lab": True}
+            it["warnings"].append(f"hair:{v['value']} is declared but not saveable yet: lab-only layer (art/avatar/lab/)")
     try:
         rgba, warns = inspect(os.path.join(inbox, src), VIEW_CANVAS[v["view"]])
     except ValueError as e:
@@ -554,7 +559,7 @@ def plan_v5(it, inbox, src, v, ids):
         return
     note = {"head": lambda: f"head {v['key']}" + (" (V5 reference)" if v.get("reference") else ""), "body": lambda: f"body {v['view']} {v['key']}",
             "outfit": lambda: f"outfit-default {v['build']} → top, bottom, shoes", "garment": lambda: f"{v['key']}:{v['value']} for build {v['build']}",
-            "hair": lambda: f"hair:{v['value']} vs the V5 head reference", "hair-lab": lambda: f"hair:{v['value']}~{v['colour']}: lab input (not published)"}[v["kind"]]()
+            "hair": lambda: f"hair:{v['value']} vs the V5 head reference" + (" (lab only)" if v.get("lab") else ""), "hair-lab": lambda: f"hair:{v['value']}~{v['colour']}: lab input (not published)"}[v["kind"]]()
     it.update(status="import", kind=kind, v5=v, image=rgba, dest=dest, note=note)
 
 
@@ -751,8 +756,7 @@ def run(a, source):
             with open(parts_file, "w") as f:
                 f.write(json.dumps(parts + [it["row"] for it in todo], indent=2))
         if v5todo:
-            saveable = {g: {"hair": ids.get(g, {}).get("hair", [])} for g in views.GENDERS} if ids else None
-            v5res = V5.process(".", config, saveable=saveable)
+            v5res = V5.process(".", config)
             for pnd in v5res["pending"]:
                 print("V5 pending:", pnd)
         cmd = [sys.executable, "-I", os.path.join(HERE, "build_parts.py"), "--config", config]

@@ -632,8 +632,9 @@ def full_anchors(face_anc, M, body_anc):
 
 # ───────────── process ─────────────
 def process(root=".", config=None, saveable=None, log=print):
-    """Recompute every V5 output from the stored sources. `saveable`: {g: {key: [ids]}} of the catalogue (hair ids
-    not saveable stay lab-only); None = every hair id is published. Returns {written, pending, records}."""
+    """Recompute every V5 output from the stored sources. Hair stored under art/avatar/lab/ (the importer puts a hair
+    id the catalogue does not save yet there) gives a lab-only layer; `saveable` ({g: {"hair": [ids]}}) can force
+    the same for ids missing from it. Returns {written, pending}."""
     config = config or os.path.join(root, "scripts", "avatar")
     mpath, ppath = os.path.join(config, "masters.json"), os.path.join(config, "parts.json")
     masters = json.load(open(mpath))
@@ -752,7 +753,7 @@ def process(root=".", config=None, saveable=None, log=print):
                 if ref_im is None:
                     pending.append(f"{r['stem']}: needs the V5 head reference")
                     continue
-                lab = saveable is not None and r["value"] not in (saveable.get(g, {}).get("hair") or [])
+                lab = r["lab"] or (saveable is not None and r["value"] not in (saveable.get(g, {}).get("hair") or []))
                 if lab:
                     lay, rep = extract_hair(ref_im, ref_anc, load_im(r["path"], root))
                     save_if_changed(lay, os.path.join(root, lab_layer(g, f"hair_{r['value']}.webp")), written)

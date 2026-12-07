@@ -55,6 +55,7 @@ import align as A
 import extract_layer as X
 import masking
 import qa
+import v5 as V5
 import views
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -323,6 +324,8 @@ def published_files(manifest):
     urls = []
     for m in manifest["masters"].values():
         urls += [v["src"] for v in m["views"].values()]
+        urls += [h["src"] for h in (m.get("heads") or {}).values()]
+        urls += [b["src"] for v in m["views"].values() for b in (v.get("bodies") or {}).values()]
     for p in manifest["parts"]:
         urls += [p["src"]] + ([p["base"]] if p.get("base") else [])
     urls += [b["src"] for b in manifest.get("blinks", [])]
@@ -428,6 +431,43 @@ def write_manifest(manifest, split, path=MANIFEST_TS):
         f.write("export const RASTER_MANIFEST: RasterManifest = " + json.dumps(manifest, indent=2) + ";\n")
 
 
+V5_EXPERIMENTAL = "experimental (V5): awaiting a favourable lab verdict (v5_lab.py --promote)"
+
+
+def v5_promoted(config):
+    """Asset ids promoted by v5_lab.py --promote (reports/v5/verdicts.json `promoted`): `{g}:head:{key}`,
+    `{g}:body:{view}:{key}`, `{g}:part:{view}:{key}:{value}:{build|-}`. Anything else of V5 stays experimental."""
+    f = os.path.join(config, "reports", "v5", "verdicts.json")
+    try:
+        return set(json.load(open(f)).get("promoted") or [])
+    except (OSError, ValueError):
+        return set()
+
+
+def v5_part_id(p):
+    return f"{p['gender']}:part:{views.part_view(p)}:{p['key']}:{p['value']}:{p.get('build') or '-'}"
+
+
+def publish_v5(masters, codec, promoted):
+    """Heads and bodies (AVATAR_V5_CONTRACT §1): each full-canvas layer source (v5.process) cropped on the 4 px grid
+    with its md tier, like a part. Returns ({g: heads}, {(g, view): bodies}, QA report rows)."""
+    heads, bodies, rows = {}, {}, []
+    for g in views.GENDERS:
+        for key, h in sorted((masters[g].get("heads") or {}).items()):
+            box, _ = export_cropped(h["layer"], h["src"], codec)
+            st = "ok" if f"{g}:head:{key}" in promoted and h.get("status") != "needs-fix" else h.get("status") if h.get("status") == "needs-fix" else "experimental"
+            heads.setdefault(g, {})[key] = {"src": web(h["src"]), "box": box, "preset": h["preset"], "tone": h["tone"], "status": st, "anchors": h["anchors"]}
+            rows.append(f"| {g} | head {key} | {st} | {box} | {kb(h['src'])} / {kb(md_path(h['src']))} | {json.dumps(h.get('qa', {}).get('registration', {}))} |")
+        for vn, v in masters[g]["views"].items():
+            for key, b in sorted((v.get("bodies") or {}).items()):
+                box, _ = export_cropped(b["layer"], b["src"], codec)
+                st = "ok" if f"{g}:body:{vn}:{key}" in promoted and b.get("status") != "needs-fix" else b.get("status") if b.get("status") == "needs-fix" else "experimental"
+                bodies.setdefault((g, vn), {})[key] = {"build": b["build"], "tone": b["tone"], "src": web(b["src"]), "box": box, "head": b["head"],
+                                                       "anchors": b["anchors"], "status": st}
+                rows.append(f"| {g} | {vn} body {key} | {st} | {box} | {kb(b['src'])} / {kb(md_path(b['src']))} | scale {b['qa']['headScale']}, rot {b['qa']['headRotationDeg']}°, residual {b['qa']['registration'].get('residualPx')} px |")
+    return heads, bodies, rows
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", help="substring of the variant file name: re-extract only those parts")
@@ -451,15 +491,26 @@ def main(argv=None):
     for p in parts:  # a part's view must exist before anything is written
         views.view_of(masters, p["gender"], views.part_view(p))
 
+    promoted = v5_promoted(a.config)
+    # 0. V5: heads, bodies and V5 part layers from art/avatar/v5 (full rebuild only; the importer runs it itself)
+    if not a.only and not a.post and wanted is None and any(os.path.isdir(os.path.join(d, g)) for d in (V5.SRC_DIR, V5.LAB_DIR) for g in views.GENDERS):
+        res = V5.process(".", a.config)
+        print(f"V5 process: {len(res['written'])} file(s) written, {len(res['pending'])} pending")
+        masters = views.load(a.config)
+        parts = json.load(open(os.path.join(a.config, "parts.json")))
     # 1-2. bases and extraction
+    for g in views.GENDERS:  # a view registered from a V5 base (v5.process) has no other step that writes its base
+        for vn, v in masters[g]["views"].items():
+            if v.get("v5") and (a.post or a.only or wanted is not None):
+                export_base(v["master"], v["base"])
     if not a.only and not a.post and wanted is None:
         for g in views.GENDERS:
             for vn, v in masters[g]["views"].items():
                 export_base(v["master"], v["base"])
                 print(f"base {g} {vn} → {v['base']}")
     for p in parts:
-        if a.post or (a.only and a.only not in p["variant"]) or (wanted is not None and p["variant"] not in wanted):
-            continue
+        if a.post or p.get("v5") or (a.only and a.only not in p["variant"]) or (wanted is not None and p["variant"] not in wanted):
+            continue  # V5 rows are extracted by v5.process (step 0)
         g = p["gender"]
         v = views.view_of(masters, g, views.part_view(p))
         base_src = qa.source_of(p["baseOut"]) if p.get("baseOut") else None
@@ -490,6 +541,7 @@ def main(argv=None):
 
     # 3b. derived colour layers (colour.py derive(): measured recolours of approved renders that pass QA)
     derived = publish_derived(masters, a.crop_codec) if a.derived else []
+    v5_heads, v5_bodies, v5_rows = publish_v5(masters, a.crop_codec, promoted)
 
     # 4-5. thumbnails + QA
     thresholds = json.load(open(thresholds_file))
@@ -513,14 +565,22 @@ def main(argv=None):
         anc = v["anchors"]
         overlay = p["part"] in OVERLAY_KINDS
         out = None
-        if not overlay and (vn == "bust" or (g, p["key"], p["value"]) not in bust_options):
+        v5row = p.get("v5")
+        if v5row and (f"{p['key']}:{p['value']}" in thumbs[g] or p.get("build") not in (None, V5.DEFAULT_BUILD)):
+            pass  # V5 rows never replace a thumbnail; the default build illustrates an option that has none
+        elif not overlay and (vn == "bust" or (g, p["key"], p["value"]) not in bust_options):
             b = Image.open(qa.source_of(p["baseOut"]) if p.get("baseOut") else v["base"]).convert("RGBA")
             composed = Image.alpha_composite(b, Image.open(qa.source_of(p["out"])).convert("RGBA"))
             out = thumb_path(g, p["key"], p["value"])
             thumbs[g][f"{p['key']}:{p['value']}"] = {"src": web(out), "color": make_thumb(composed, THUMB_OF_KIND.get(p["part"], p["key"]), anc, out)}
-        rf = report_path(p, reports=reports)
+        rf = report_path(p, reports=os.path.join(reports, "v5", "process") if v5row else reports)
         rep = json.load(open(rf)) if os.path.exists(rf) else None
-        r = qa.check_part(p, masters, rep, thresholds)
+        if v5row:  # QA of a V5 part = its lab verdict (the V4 checks compare with the view master, not its body)
+            ok = v5_part_id(p) in promoted
+            r = {"status": "ok" if ok else "needs-fix", "failures": [] if ok else [V5_EXPERIMENTAL],
+                 "metrics": {"coverage": (rep or {}).get("coverage"), "alignResidual": ((rep or {}).get("align") or {}).get("residual")}}
+        else:
+            r = qa.check_part(p, masters, rep, thresholds)
         verdict = {"status": r["status"], "failures": r["failures"]}
         if overlay:
             blink = {"gender": g, "view": vn, "layer": LAYER_OF[p["part"]], "src": web(p["out"]), "box": boxes[p["out"]]}
@@ -559,6 +619,10 @@ def main(argv=None):
         }
         for g in views.GENDERS
     }
+    for g, hs in v5_heads.items():  # AVATAR_V5_CONTRACT §1 (only when V5 data exists: byte-identical otherwise)
+        mast[g]["heads"] = hs
+    for (g, vn), bs in v5_bodies.items():
+        mast[g]["views"][vn]["bodies"] = bs
     manifest = {"version": MANIFEST_VERSION, "tiers": {"full": list(CANVAS), "md": list(MD)}, "thumbSize": THUMB, "masters": mast, "parts": entries, "blinks": blinks, "thumbs": thumbs}
     if derived:
         manifest["derived"] = derived
@@ -573,6 +637,9 @@ def main(argv=None):
     # 7. consolidated QA report
     with open(os.path.join(reports, "QA_REPORT.md"), "w") as f:
         f.write(qa_report_md(rows, derived))
+        if v5_rows:
+            f.write("\n## V5 heads and bodies (AVATAR_V5_CONTRACT.md)\n\nStatus `experimental` until `v5_lab.py --promote` records a favourable verdict.\n\n"
+                    "| g | asset | status | box | KB full / md | registration |\n|---|---|---|---|---|---|\n" + "\n".join(v5_rows) + "\n")
     bad = [r for r in rows if r["status"] != "ok"]
     print(f"QA report → {os.path.join(reports, 'QA_REPORT.md')}: {len(rows) - len(bad)} ok, {len(bad)} needs-fix")
     if a.strict and bad:
