@@ -1,0 +1,78 @@
+# EVOLV — Contratto V5: testa e corpo indipendenti (manifest, motore, pipeline)
+
+_Dicembre 2026. È l'interfaccia condivisa tra la pipeline Python (`scripts/avatar/`) e il motore TypeScript (`src/avatar-engine/`). Piano: `AVATAR_INCLUSIVE_PLAN.md` §2.2, §6 (E1–E4)._
+
+Ogni campo nuovo è **facoltativo**. Un manifest senza questi campi produce **esattamente** la composizione V4: master busto con testa e corpo insieme, parti sopra.
+
+## 1. Manifest (`RasterManifest.masters[g]`)
+
+```ts
+masters[g].heads?: Record<string, {      // chiave `${preset}~${tone}`, es. "p01~warm"
+  src: string;                           // livello testa sulla tela BUSTO (1024×1536), ritagliato a `box`
+  box: number[];                         // [x,y,w,h], multipli di 4; tier md = box × 0,75
+  preset: string;                        // "p01".."p08" (face-presets.ts)
+  tone: string;                          // id del tono del catalogo (porcelain … deep)
+  status: "ok" | "experimental" | "needs-fix" | "derived";
+  anchors: Record<string, number[]>;     // eyeL, eyeR, top, chin, earL, earR (px busto)
+}>;
+
+masters[g].views[view].bodies?: Record<string, {  // chiave: id corporatura, oppure `${build}~${tone}`
+  build: string;                         // id corporatura (very-slim … very-full)
+  tone: string;                          // tono della pelle del corpo
+  src: string; box: number[];            // corpo sulla tela della vista: la base SENZA la sua testa
+                                         // (alfa 0 sopra la linea della mandibola, collo conservato, bordo sfumato)
+  head: number[];                        // affine [a,b,c,d,e,f] (ordine SVG matrix): px busto → px della vista
+                                         // x' = a·x + c·y + e ; y' = b·x + d·y + f
+  anchors: Record<string, number[]>;     // full: neck, shoulderL/R, waist, wristL/R, kneeL/R, ankleL/R, ground
+                                         // bust: neck, shoulderL/R
+  status: "ok" | "experimental" | "needs-fix";
+}>;
+```
+
+- **Parti:** il record `ManifestPart` non cambia.
+  - I capi per corporatura usano il campo `build`, che esiste già, nella propria vista (`bust` o `full`).
+  - Le parti del **gruppo testa** sono registrate sulla vista `bust` e valgono per tutte le viste.
+  - Il gruppo testa comprende i livelli `hairBack`, `ears`, `head`, `eyes`, `lidL`, `lidR`, `eyesClosed`, `brows`, `nose`, `lips`, `beard`, `hairFront`, `headAcc`.
+- **Livelli derivati** (`derived`) **e occhi chiusi** (`blinks`) del busto fanno parte del gruppo testa allo stesso modo.
+
+## 2. Regola di composizione (motore)
+
+Per la vista `v`, il genere `g` e il config `c`:
+
+1. **Tono:** `tone` = id del tono del catalogo il cui hex è esattamente `c.skin`. Un hex fuori catalogo non attiva la modalità V5.
+2. **Preset:** `preset` = `presetOf(c)?.id`.
+3. **Selezione** `head` e `body`:
+   - `head` = `heads[`${preset}~${tone}`]`;
+   - `body` = `bodies[`${c.build}~${tone}`]`, altrimenti `bodies[c.build]`, ma quest'ultimo solo se il suo `tone` è uguale a `tone`.
+4. **Attivazione:** la **modalità V5** si attiva solo se la vista ha `bodies` e se `head` e `body` esistono con stato ammesso.
+   - Lo stato ammesso è `ok` (più `derived` per le teste).
+   - Con l'opzione del motore `{ experimental: true }` (solo dev / laboratorio) è ammesso anche `experimental`.
+   - Altrimenti si usa la composizione V4 invariata.
+   - Se la vista ha `bodies` ma non per la corporatura scelta, il motore riporta `missing: build` e non disegna un corpo diverso spacciandolo per quello scelto.
+5. **Livelli in modalità V5:**
+   - `base` = `body` (nessuna trasformazione);
+   - capi e accessori del corpo della vista `v`: **solo** parti con `build === c.build`. Un capo senza versione per quella corporatura risulta `missing`. La "base ridotta" V4 (`part.base`) non si applica;
+   - `head` = livello testa (`id: "head"`, con `transform: body.head`);
+   - parti del gruppo testa dalla vista `bust` (capelli, barba, accessori della testa, colore occhi derivato), ognuna con `transform: body.head`;
+   - `blink` dal busto, con la stessa trasformazione.
+6. **Ordinamento:** `RASTER_LAYER_ORDER` invariato. La trasformazione cambia solo la posizione, non l'ordine.
+
+`RasterLayer` riceve `transform?: [a,b,c,d,e,f]`: l'immagine si disegna nel suo `box` in coordinate busto, poi si applica l'affine alla tela della vista. I tier `md` cambiano solo la risoluzione del file, non le coordinate.
+
+**Renderer:**
+- Web (`RasterAvatar`): `transform="matrix(a b c d e f)"` o l'equivalente CSS.
+- React Native (`AvatarLayers`, kit): trasformazione dello stile. È implementata ma non provata su dispositivo finché nessuno la prova.
+
+## 3. Pipeline (importatore e build)
+
+- **E1:** la vista `full` accetta tele 1:2 e 2:3.
+  - **1:2:** riscalatura uniforme a 1024 di larghezza.
+  - **2:3:** riscalatura uniforme a 1024 × 1536, poi 256 righe trasparenti sopra e sotto per arrivare a 1024 × 2048.
+  - Mai deformare. Il report indica "padded from W×H".
+- **Riferimento V5 (testa p01 con capelli corti):** si salva come nuovo file (`art/avatar/masters/{g}_bust_head_p01.webp`). **Le master originali non si toccano né si eliminano.**
+- **Trasformazione `head`:**
+  - **busto:** registrazione per similitudine della faccia della base sulla testa di riferimento (di solito quasi l'identità);
+  - **figura intera:** stima iniziale della scala dalla larghezza della testa nell'alfa, poi registrazione per similitudine (`align.py`) della testa di riferimento ridotta sulla testa della base.
+- **Ancore del corpo:** calcolate dalla silhouette e sovrascrivibili a mano in `masters.json`.
+- **Stato:** tutto ciò che arriva dal lotto sperimentale entra come `experimental`. Passa a `ok` solo con QA `ok` **e** verdetto favorevole del test di laboratorio pertinente (`scripts/avatar/reports/v5/verdicts.json`).
+- **Identità:** senza dati V5, `build_parts.py --post` produce gli stessi byte di oggi.
