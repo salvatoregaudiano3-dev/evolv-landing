@@ -114,7 +114,7 @@ export function AvatarEditorV4({ engine, config, onChange, view = "bust", showPl
           >
             <View style={[styles.thumb, { width: tile - 8, height: tile - 8 }]}>
               {o.thumbnail?.source !== undefined ? (
-                <Image source={o.thumbnail.source} style={StyleSheet.absoluteFill} resizeMode="cover" />
+                <Image alt="" source={o.thumbnail.source} style={StyleSheet.absoluteFill} resizeMode="cover" />
               ) : (
                 <CropTile engine={engine} config={ed.applyOption(config, slot.id, o.id)} slot={slot} size={tile - 8} pixelRatio={pixelRatio} />
               )}
