@@ -498,3 +498,15 @@ test("face presets: p08 is Full (m round/almond/soft/wide/full, f round/round/so
     assert.equal(c.build, DEFAULTS[g].build, "a face preset never touches the build");
   }
 });
+
+test("V5 body depicts: the minimal base already wears the tank / sports bra; no layer, not missing", () => {
+  const m = v5Manifest();
+  for (const v of Object.values(m.masters.m.views)) for (const b of Object.values(v.bodies ?? {})) (b as { depicts?: Record<string, string> }).depicts = { top: "tank" };
+  const e = createRasterEngine(m);
+  const tank = e.composeRaster({ ...M0, top: "tank" }, DEFAULTS.m, "bust");
+  assert.equal(tank.v5?.active, true);
+  assert.ok(!tank.missing.some((x) => x.key === "top"), "the base wears it");
+  assert.ok(!tank.layers.some((l) => l.id === "top"), "no extra layer");
+  // anything else the base does not wear is still a per-build part or missing
+  assert.ok(e.composeRaster({ ...M0, top: "hoodie" }, DEFAULTS.m, "bust").missing.some((x) => x.key === "top"));
+});

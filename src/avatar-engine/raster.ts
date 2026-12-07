@@ -102,6 +102,8 @@ export type RasterBody = {
   head: Affine;
   anchors: Record<string, Pt>;
   status: Exclude<V5Status, "derived">;
+  /** garments the base itself wears (minimal base: m `top: "tank"`, f `top: "tank"` = sports bra): shown with no extra layer */
+  depicts?: Partial<Record<keyof AvatarConfig, string>>;
 };
 
 /**
@@ -229,7 +231,7 @@ type ManifestPart = { gender: string; key: string; value: string; view?: string;
 type ManifestBlink = { gender: string; view: string; layer: string; src: string; box: number[]; when?: Record<string, string>; qa: { status: string; failures: string[] } };
 type ManifestThumb = { src: string; color: string };
 type ManifestHead = { src: string; box: number[]; preset: string; tone: string; status: string; anchors: Record<string, number[]> };
-type ManifestBody = { build: string; tone: string; src: string; box: number[]; head: number[]; anchors: Record<string, number[]>; status: string };
+type ManifestBody = { build: string; tone: string; src: string; box: number[]; head: number[]; anchors: Record<string, number[]>; status: string; depicts?: Record<string, string> };
 /**
  * A derived colour layer (scripts/avatar/colour.py derive(), published by build_parts.py): a measured recolour of an
  * approved render (today: the 7 non-rendered eye colours per gender, over the bust base). Same record as colour.ts
@@ -314,7 +316,7 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
         ? Object.fromEntries(
             Object.entries(v.bodies).map(([key, b]): [string, RasterBody] => {
               const st = asStatus(b.status);
-              return [key, { key, build: b.build, tone: b.tone, src: b.src, box: asBox(b.box), head: asAffine(b.head), anchors: asPts(b.anchors), status: st === "derived" ? "needs-fix" : st }];
+              return [key, { key, build: b.build, tone: b.tone, src: b.src, box: asBox(b.box), head: asAffine(b.head), anchors: asPts(b.anchors), status: st === "derived" ? "needs-fix" : st, ...(b.depicts ? { depicts: b.depicts as RasterBody["depicts"] } : {}) }];
             }),
           )
         : undefined;
@@ -733,7 +735,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
         const variant = key === "top" && compat.variants.top ? bodyPart(g, view, key, `${val}~${compat.variants.top}`, c.build) : undefined;
         const p = variant ?? bodyPart(g, view, key, val, c.build);
         if (p) add(p);
-        else missing.push({ key, value: val });
+        else if (body.depicts?.[key] !== val) missing.push({ key, value: val }); // the base wears it: nothing to add
         continue;
       }
       const p = headPart(g, key, val);

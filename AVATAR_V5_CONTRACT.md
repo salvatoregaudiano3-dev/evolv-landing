@@ -26,6 +26,8 @@ masters[g].views[view].bodies?: Record<string, {  // chiave: id corporatura, opp
   anchors: Record<string, number[]>;     // full: neck, shoulderL/R, waist, wristL/R, kneeL/R, ankleL/R, ground
                                          // bust: neck, shoulderL/R
   status: "ok" | "experimental" | "needs-fix";
+  depicts?: Record<string, string>;      // capi che la base minima indossa già: m e f { top: "tank" }
+                                         // (canotta / reggiseno sportivo) → opzione funzionante senza livello aggiuntivo
 }>;
 ```
 
