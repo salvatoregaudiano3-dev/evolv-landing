@@ -3,6 +3,24 @@
 
   python3 -I scripts/avatar/import_batch.py --dry-run   # validate the inbox and print the plan, write nothing
   python3 -I scripts/avatar/import_batch.py             # import every valid file, flag the others
+  python3 -I scripts/avatar/import_batch.py --from ~/Downloads/delivery.zip --dry-run   # a whole delivery (zip or dir)
+  python3 -I scripts/avatar/import_batch.py --no-align  # legacy: no registration step (rows imported without "align")
+
+V4 additions (AVATAR_PIPELINE.md):
+- `--from PATH`: a delivery folder or .zip is read in place of the inbox (zip members are unpacked, basenames only,
+  into a temporary folder; nothing is written next to the source). Names are normalised before parsing (lowercase,
+  spaces/hyphens between the first fields → "_", download suffixes " (1)" / " copy" dropped, .PNG → .png): every
+  name of AVATAR_ASSET_PRODUCTION_LIST.md is recognised without a sidecar; a renamed file says so in its warnings;
+- alignment (`--align`, default on): every accepted file is registered on its view's master with align.py
+  (similarity + exposure); a `reject` verdict rejects the file, warnings are reported; the row gets "align": true
+  and build_parts.py re-applies the (deterministic) registration before extracting. The stored variant stays the
+  delivered pixels (lossless), so idempotency is unchanged;
+- kinds: face presets (`{g}_{view}_face_{id}` → layer `head`), accessories (`{g}_{view}_acc_{id}` → headAcc /
+  bodyAcc / accFront by id), full-view bottom / shoes are extracted by masking.py when their view's master exists;
+  hair-back, expressions, `~tucked` / `~tone` variants, backpacks, planned accessory ids and new masters stay staged
+  (masking.STATUS says why);
+- report: scripts/avatar/reports/last_import.json carries, per file, kind, alignment (shift, scale, rotation,
+  residual, inliers, exposure delta, corrected), QA metrics and an overall verdict; a summary table is printed.
 
 Inbox: art/avatar/inbox/ (contents ignored by git, see its README.md). One file per variant, named
   {g}_{view}_{slot}_{value}.{png,webp}      e.g. m_bust_hair_buzz.png, f_bust_top_hoodie.webp
@@ -33,13 +51,15 @@ art/avatar/staging/<kind>/ plus art/avatar/staging/STAGED.json saying what block
 Exit status: 0 ok, 2 some files rejected (valid ones are still imported), 1 build failed (rolled back).
 Run from the repository root (or pass --root).
 """
-import argparse, json, os, re, shutil, subprocess, sys
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 
 import numpy as np
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import align as A  # noqa: E402
+import masking  # noqa: E402
 import views  # noqa: E402
 
 NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[a-z0-9]+(?:-[a-z0-9]+)*(?:~[a-z]+)?)\.(?P<ext>png|webp)$")
@@ -47,10 +67,16 @@ NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[
 # AVATAR_ASSET_PRODUCTION_LIST.md §8). They are validated and staged, never silently dropped or hand-sorted:
 # lossless copy into art/avatar/staging/<kind>/ + art/avatar/staging/STAGED.json (what, why, what unblocks it).
 MASTER = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_master(?:_(?P<tone>[a-z]+))?\.(?P<ext>png|webp)$")
-STAGED_SLOTS = {"bottom": "bottom", "shoes": "shoes", "acc": "accessory", "face": "head", "hairback": "hair-back", "expression": "expression"}
+STAGED_SLOTS = {"hairback": "hair-back", "expression": "expression"}
 # Canvas of a view before its master exists (bust: the approved masters; full: AVATAR_AI_ASSET_LIST §19).
 VIEW_CANVAS = {"bust": (1024, 1536), "full": (1024, 2048)}
-KIND_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "eyesclosed": "eyes-closed"}
+KIND_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "eyesclosed": "eyes-closed", "face": "head", "acc": "acc", "bottom": "bottom", "shoes": "shoes"}
+# config key of a slot (catalogue check, parts.json "key"); eyes-closed is an overlay, not a catalogue option
+KEY_OF_SLOT = {"hair": "hair", "beard": "beard", "top": "top", "face": "face", "acc": "accessories", "bottom": "bottom", "shoes": "shoes"}
+# accessory id → part kind (asset-schema.ts ASSET_SLOTS: headAcc / bodyAcc / accFront / accBack)
+ACC_KIND = {"glasses": "acc-head", "headphones": "acc-head", "earrings": "acc-head", "cap": "acc-head", "chain": "acc-body", "watch": "acc-body",
+            "towel": "acc-front", "backpack": "acc-back"}
+FULL_ONLY = ("bottom", "shoes")  # not visible in the bust frame
 SIDECAR_KEYS = {"part", "opts", "hairLum", "when"}
 IGNORED = {"README.md", ".gitignore", ".gitkeep"}
 
@@ -75,8 +101,15 @@ def out_paths(g, view, slot, value, kind):
     return out, base
 
 
-def stage_kind(f, masters):
+def stage_kind(f, masters, ids=None):
     """(kind, reason, canvas, needs alpha) for a recognised file the pipeline cannot extract yet, else None."""
+    m = NAME.match(f)
+    if m and m["g"] in views.GENDERS and m["view"] in VIEW_CANVAS and m["slot"] == "acc" and "~" not in m["value"]:
+        kind = ACC_KIND.get(m["value"])
+        if kind and masking.STATUS[kind]["extract"] is None:
+            return (kind, f"{kind} layer ({m['value']}): {masking.STATUS[kind]['blocked']}", VIEW_CANVAS[m["view"]], True)
+        if kind and ids is not None and m["g"] in ids and m["value"] not in ids[m["g"]].get("accessories", []):
+            return (kind, f"accessory {m['value']}: planned id, not in the catalogue yet (asset-schema PLANNED_IDS)", VIEW_CANVAS[m["view"]], True)
     m = MASTER.match(f)
     if m and m["g"] in views.GENDERS and m["view"] in VIEW_CANVAS:
         if m["tone"]:
@@ -91,9 +124,9 @@ def stage_kind(f, masters):
         return None  # not visible in the bust view: rejected by the normal path
     if m["slot"] in STAGED_SLOTS:
         kind = STAGED_SLOTS[m["slot"]]
-        return (kind, f"{kind} layer: extraction not calibrated yet (written on the first real image, production list §8)", VIEW_CANVAS[m["view"]], True)
+        return (kind, f"{kind} layer: {masking.STATUS[kind]['blocked']}", VIEW_CANVAS[m["view"]], True)
     if "~" in m["value"]:
-        return ("variant-" + m["value"].split("~")[1], f"{m['slot']} variant {m['value']}: variant extraction not written yet (~tucked: rule top-tucked-in-leggings; ~{tone}: skin-tone part, needs the tone base)", VIEW_CANVAS[m["view"]], True)
+        return ("variant-" + m["value"].split("~")[1], f"{m['slot']} variant {m['value']}: variant extraction not written yet (~tucked: rule top-tucked-in-leggings; ~{{tone}}: skin-tone part, needs the tone base)", VIEW_CANVAS[m["view"]], True)
     if m["slot"] in KIND_OF_SLOT and not views.has_view(masters, m["g"], m["view"]):
         return (f"{m['view']}-{m['slot']}", f"no {m['view']} master for {m['g']} yet: staged until the master is registered", VIEW_CANVAS[m["view"]], True)
     return None
@@ -134,29 +167,85 @@ def inspect(path, canvas, need_alpha=True):
     return rgba, warnings
 
 
-def plan(inbox, masters, parts, ids, variants_dir):
-    """Validate the inbox. Returns a list of items {file, status: import|skip|reject, reasons, warnings, row, image}."""
+DOWNLOAD_SUFFIX = re.compile(r"(?:\s*\(\d+\)|[ _-]copy(?:[ _-]?\d+)?)$")
+
+
+def normalise_name(f):
+    """Delivery file name → pipeline name: lowercase extension and fields, download suffixes (" (1)", " copy")
+    dropped, spaces / hyphens separating the gender, view and slot fields → "_" (the value keeps its hyphens)."""
+    stem, ext = os.path.splitext(f)
+    stem = DOWNLOAD_SUFFIX.sub("", stem.strip()).strip().lower()
+    parts = re.split(r"[\s_-]+", stem, maxsplit=3)
+    if len(parts) == 4 and parts[0] in views.GENDERS and parts[1] in VIEW_CANVAS:
+        stem = "_".join(parts[:3] + [re.sub(r"\s+", "-", parts[3])])
+    elif len(parts) >= 3 and parts[0] in views.GENDERS and parts[1] in VIEW_CANVAS and parts[2] == "master":
+        stem = "_".join(re.split(r"[\s_-]+", stem))
+    return stem + ext.lower()
+
+
+class Aligner:
+    """align.py against the view masters, loaded once per (gender, view)."""
+
+    def __init__(self, masters):
+        self.masters, self.cache = masters, {}
+
+    def __call__(self, g, view, kind, rgba):
+        if (g, view) not in self.cache:
+            v = views.view_of(self.masters, g, view)
+            self.cache[(g, view)] = (Image.open(v["master"]).convert("RGBA"), v["anchors"])
+        master, anc = self.cache[(g, view)]
+        _, rep = A.align(master, rgba, kind, anc)
+        return rep
+
+
+def align_summary(rep):
+    t = rep["transform"]
+    return {"verdict": rep["verdict"], "shiftPx": t["refShiftPx"], "scale": t["scale"], "rotationDeg": t["rotationDeg"], "residual": rep["residual"],
+            "inliers": rep["inliers"], "exposureDelta": rep["exposure"]["exposureDelta"], "exposureCorrected": rep["exposureCorrected"], "snapped": rep["snapped"],
+            "reasons": rep["reasons"], "warnings": rep["warnings"]}
+
+
+def stage_align_kind(kind):
+    """Region prior used to check a staged file against its master (variant-~x kinds use their slot's kind)."""
+    return kind if kind in masking.STATUS else "acc-front"
+
+
+def plan(inbox, masters, parts, ids, variants_dir, aligner=None):
+    """Validate the inbox. Returns a list of items {file, status: import|skip|reject, reasons, warnings, row, image}.
+    `aligner` (Aligner or None): registration of every accepted / staged file on its master (align.py)."""
     items = []
     files = sorted(f for f in os.listdir(inbox) if f not in IGNORED and not f.startswith(".") and not f.endswith(".json")) if os.path.isdir(inbox) else []
+    names = {f: normalise_name(f) for f in files}
     stems = {}
     for f in files:
-        if f.lower().endswith((".png", ".webp")):  # a stray .jpg etc. is rejected on its own, it must not block its twin
-            stems.setdefault(os.path.splitext(f)[0], []).append(f)
+        if names[f].endswith((".png", ".webp")):  # a stray .jpg etc. is rejected on its own, it must not block its twin
+            stems.setdefault(os.path.splitext(names[f])[0], []).append(f)
     by_option = {(p["gender"], views.part_view(p), p.get("key"), p.get("value")): p for p in parts}
     by_out = {o: p for p in parts for o in [p["out"]] + ([p["baseOut"]] if p.get("baseOut") else [])}
     claimed = {}
-    for f in files:
-        it = {"file": f, "status": "reject", "reasons": [], "warnings": []}
+    for src in files:
+        f = names[src]
+        it = {"file": src, "status": "reject", "reasons": [], "warnings": []}
+        if f != src:
+            it["warnings"].append(f"read as {f}")
         items.append(it)
-        st = stage_kind(f, masters)
+        st = stage_kind(f, masters, ids)
         if st:
             kind, why, canvas, need_alpha = st
             try:
-                rgba, warns = inspect(os.path.join(inbox, f), canvas, need_alpha)
+                rgba, warns = inspect(os.path.join(inbox, src), canvas, need_alpha)
             except ValueError as e:
                 it["reasons"].append(str(e))
                 continue
-            it.update(status="stage", reasons=[why], warnings=warns, image=rgba,
+            sm = NAME.match(f) or MASTER.match(f)
+            if aligner and sm and views.has_view(masters, sm["g"], sm["view"]):
+                rep = aligner(sm["g"], sm["view"], stage_align_kind(kind), rgba)
+                it["align"] = align_summary(rep)
+                if rep["verdict"] == "reject":
+                    it["reasons"] += rep["reasons"]
+                    continue
+                warns = warns + rep["warnings"]
+            it.update(status="stage", reasons=[why], warnings=it["warnings"] + warns, image=rgba,
                       staged=os.path.join("art/avatar/staging", kind, os.path.splitext(f)[0] + ".webp"), kind=kind)
             continue
         m = NAME.match(f)
@@ -177,11 +266,21 @@ def plan(inbox, masters, parts, ids, variants_dir):
         elif g in views.GENDERS and not views.has_view(masters, g, view):
             it["reasons"].append(f"no {view} master for {g} in masters.json yet (add the master and its anchors first)")
         kind = KIND_OF_SLOT.get(slot)
+        if slot in FULL_ONLY and view == "bust":
+            kind = None
+        ckey = KEY_OF_SLOT.get(slot)
         if kind is None:
-            it["reasons"].append(f"slot {slot}: no extraction kind yet (supported: {', '.join(KIND_OF_SLOT)})")
-        elif kind != "eyes-closed" and g in ids and value not in ids[g].get(slot, []):
-            it["reasons"].append(f"{slot}:{value} is not a catalogue id for {g} (valid: {', '.join(ids[g].get(slot, [])) or 'none'})")
-        side = os.path.join(inbox, stem + ".json")
+            where = f" in the {view} view" if slot in FULL_ONLY else ""
+            it["reasons"].append(f"slot {slot}: no extraction kind{where} yet (supported: {', '.join(KIND_OF_SLOT)}; bottom/shoes: full view only)")
+        elif kind != "eyes-closed" and g in ids and value not in ids[g].get(ckey, []):
+            it["reasons"].append(f"{slot}:{value} is not a catalogue id for {g} (valid: {', '.join(ids[g].get(ckey, [])) or 'none'})")
+        elif kind == "acc":
+            kind = ACC_KIND.get(value)
+            if kind is None:
+                it["reasons"].append(f"accessory {value}: no layer known for it (masking/import_batch ACC_KIND)")
+        side = os.path.join(inbox, os.path.splitext(src)[0] + ".json")
+        if not os.path.exists(side):
+            side = os.path.join(inbox, stem + ".json")
         extra = {}
         if os.path.exists(side):
             try:
@@ -203,10 +302,10 @@ def plan(inbox, masters, parts, ids, variants_dir):
                 kind = "top-reveal"
                 it["warnings"].append(f"kind top-reveal (as {other[0]['gender']} {value}); sidecar {{\"part\": \"top\"}} overrides")
         kind = extra.get("part", kind)
-        key = "eyesClosed" if kind == "eyes-closed" else slot
+        key = "eyesClosed" if kind == "eyes-closed" else ckey
         canvas = views.view_of(masters, g, view)["canvas"]
         try:
-            rgba, warns = inspect(os.path.join(inbox, f), canvas)
+            rgba, warns = inspect(os.path.join(inbox, src), canvas)
             it["warnings"] += warns
         except ValueError as e:
             it["reasons"].append(str(e))
@@ -235,6 +334,17 @@ def plan(inbox, masters, parts, ids, variants_dir):
         clash = [o for o in [out, base] if o and (o in by_out or o in claimed)]
         if clash:
             it["reasons"].append(f"conflict: output {clash[0]} already used")
+            continue
+        if aligner:
+            rep = aligner(g, view, kind, rgba)
+            it["align"] = align_summary(rep)
+            if rep["verdict"] == "reject":
+                it["reasons"] += rep["reasons"]
+                continue
+            it["warnings"] += rep["warnings"]
+            row["align"] = True
+        elif masking.STATUS.get(kind, {}).get("extract") == "masking":
+            it["reasons"].append(f"{kind}: extracted by masking.py, which needs the alignment step (run without --no-align)")
             continue
         for o in [out, base]:
             if o:
@@ -271,6 +381,68 @@ def print_report(items, dry):
     return n
 
 
+def item_kind(it):
+    return (it.get("row") or {}).get("part") or it.get("kind") or "—"
+
+
+def overall(entry):
+    """One verdict per file: rejected | staged | skipped | needs-fix | warn | ok | planned (dry run)."""
+    if entry["status"] in ("reject", "stage", "skip"):
+        return {"reject": "rejected", "stage": "staged", "skip": "skipped"}[entry["status"]]
+    qa = (entry.get("qa") or {}).get("status")
+    if qa == "needs-fix":
+        return "needs-fix"
+    if (entry.get("align") or {}).get("verdict") == "warn" or entry.get("warnings"):
+        return "warn"
+    return "ok" if qa == "ok" else "planned"
+
+
+def print_summary(entries):
+    """Summary table: one line per file (kind, alignment, exposure, QA, verdict) + counts per kind."""
+    print(f"\n{'file':40} {'kind':12} {'shift px':>8} {'scale':>7} {'rot °':>6} {'resid':>6} {'expo Δ':>6} {'QA':9} verdict")
+    for e in entries:
+        al = e.get("align") or {}
+        f = lambda k, fmt: format(al[k], fmt) if k in al else "—"  # noqa: E731
+        print(f"{e['file'][:40]:40} {e['kind'][:12]:12} {f('shiftPx', '8.1f'):>8} {f('scale', '7.4f'):>7} {f('rotationDeg', '6.2f'):>6} {f('residual', '6.1f'):>6} "
+              f"{f('exposureDelta', '6.1f'):>6} {str((e.get('qa') or {}).get('status') or '—'):9} {e['verdict']}")
+    kinds = {}
+    for e in entries:
+        kinds.setdefault(e["kind"], {}).setdefault(e["verdict"], 0)
+        kinds[e["kind"]][e["verdict"]] += 1
+    print("per kind: " + "; ".join(f"{k} " + ", ".join(f"{n} {v}" for v, n in sorted(c.items())) for k, c in sorted(kinds.items())))
+
+
+def read_delivery(src, dest):
+    """A delivery folder or .zip → flat folder `dest` (basenames only; nested folders flattened; hidden files, macOS
+    resource forks and members above 64 MB skipped; two members with the same basename → error)."""
+    seen = {}
+
+    def take(name, data_fn):
+        base = os.path.basename(name.replace("\\", "/"))
+        if not base or base.startswith(".") or "__MACOSX" in name or base in IGNORED:
+            return
+        if base in seen:
+            raise SystemExit(f"delivery: two files named {base} ({seen[base]}, {name})")
+        seen[base] = name
+        with open(os.path.join(dest, base), "wb") as f:
+            f.write(data_fn())
+
+    if os.path.isdir(src):
+        for d, _, fs in sorted(os.walk(src)):
+            for fn in sorted(fs):
+                p = os.path.join(d, fn)
+                if os.path.getsize(p) <= 64 << 20:
+                    take(os.path.relpath(p, src), lambda p=p: open(p, "rb").read())
+    elif zipfile.is_zipfile(src):
+        with zipfile.ZipFile(src) as z:
+            for info in z.infolist():
+                if not info.is_dir() and info.file_size <= 64 << 20:
+                    take(info.filename, lambda info=info: z.read(info))
+    else:
+        raise SystemExit(f"--from {src}: not a folder or a zip file")
+    return len(seen)
+
+
 def stage(items):
     """Lossless copy of the staged files + STAGED.json index (idempotent: same pixels → same entry)."""
     staged = [it for it in items if it["status"] == "stage"]
@@ -287,6 +459,8 @@ def stage(items):
                 os.remove(out)
                 raise SystemExit(f"lossless staging of {it['file']} is not pixel-identical")
         index[os.path.basename(out)] = {"source": it["file"], "kind": it["kind"], "file": out, "blockedBy": it["reasons"][0], "warnings": it["warnings"]}
+        if it.get("align"):
+            index[os.path.basename(out)]["align"] = it["align"]
     with open(index_file, "w") as f:
         json.dump(dict(sorted(index.items())), f, indent=2)
     print(f"staged {len(staged)} file(s) → art/avatar/staging/ (index: {index_file})")
@@ -300,8 +474,24 @@ def main(argv=None):
     ap.add_argument("--dry-run", action="store_true", help="validate and print the plan only")
     ap.add_argument("--catalog", help="catalogue ids as JSON file (default: computed from the engine)")
     ap.add_argument("--strict", action="store_true", help="passed to build_parts.py: fail when any part is needs-fix")
+    ap.add_argument("--from", dest="source", help="a delivery folder or .zip, read instead of the inbox (never modified)")
+    ap.add_argument("--align", action=argparse.BooleanOptionalAction, default=True, help="register every file on its master (align.py) and reject what cannot be (default on)")
     a = ap.parse_args(argv)
+    source = os.path.abspath(a.source) if a.source else None
     os.chdir(a.root)
+    tmp = None
+    if source:
+        tmp = tempfile.mkdtemp(prefix="avatar-delivery-")
+        print(f"delivery {source}: {read_delivery(source, tmp)} file(s)")
+        a.inbox = tmp
+    try:
+        return run(a, source)
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+def run(a, source):
     config = os.path.abspath(a.config or "scripts/avatar")
     reports = os.path.join(config, "reports")
     masters = views.load(config)
@@ -309,13 +499,14 @@ def main(argv=None):
     parts_text = open(parts_file).read()
     parts = json.loads(parts_text)
     ids = json.load(open(a.catalog)) if a.catalog else catalogue_ids()
-    items = plan(a.inbox, masters, parts, ids, "art/avatar/variants")
+    items = plan(a.inbox, masters, parts, ids, "art/avatar/variants", Aligner(masters) if a.align else None)
     n = print_report(items, a.dry_run)
     todo = [it for it in items if it["status"] == "import"]
     rejected = 2 if n["reject"] else 0
     if not a.dry_run:
         stage(items)
     if a.dry_run or not todo:
+        print_summary([summary_entry(it, None) for it in items])
         return rejected
     new_files = []
     try:
@@ -349,19 +540,33 @@ def main(argv=None):
                 os.remove(p)
         subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_parts.py"), "--config", config, "--post"], capture_output=True, text=True)
         return 1
-    summary = []
-    for it in items:
-        entry = {"file": it["file"], "status": it["status"], "reasons": it["reasons"], "warnings": it["warnings"]}
-        if it["status"] == "import":
-            row = it["row"]
+    summary = [summary_entry(it, reports) for it in items]
+    for e in summary:
+        if e["status"] == "import":
+            q = e["qa"]
+            print(f"imported {e['file']}: QA {q.get('status')}" + (f" ({'; '.join(q['failures'])})" if q.get("failures") else ""))
+    print_summary(summary)
+    with open(os.path.join(reports, "last_import.json"), "w") as f:
+        json.dump({"inbox": source or a.inbox, "align": a.align, "items": summary}, f, indent=2)
+    return rejected
+
+
+def summary_entry(it, reports):
+    """Per-file record of last_import.json: status, kind, alignment, QA (after the build), overall verdict."""
+    entry = {"file": it["file"], "status": it["status"], "kind": item_kind(it), "reasons": it["reasons"], "warnings": it["warnings"]}
+    if it.get("align"):
+        entry["align"] = it["align"]
+    if it["status"] == "import":
+        row = it["row"]
+        entry["row"] = row
+        if reports:
             qf = os.path.join(reports, f"{row['gender']}_{os.path.basename(row['out'])}.qa.json")
             q = json.load(open(qf)) if os.path.exists(qf) else {}
-            entry.update(row=row, qa={"status": q.get("status"), "failures": q.get("failures"), "metrics": q.get("metrics")})
-            print(f"imported {it['file']}: QA {q.get('status')}" + (f" ({'; '.join(q['failures'])})" if q.get("failures") else ""))
-        summary.append(entry)
-    with open(os.path.join(reports, "last_import.json"), "w") as f:
-        json.dump({"inbox": a.inbox, "items": summary}, f, indent=2)
-    return rejected
+            entry["qa"] = {"status": q.get("status"), "failures": q.get("failures"), "metrics": q.get("metrics")}
+    if it["status"] == "stage":
+        entry["staged"] = it["staged"]
+    entry["verdict"] = overall(entry)
+    return entry
 
 
 if __name__ == "__main__":

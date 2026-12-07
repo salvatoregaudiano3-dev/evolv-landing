@@ -201,7 +201,9 @@ class Import(unittest.TestCase):
         cls.cfg = os.path.join(T, "scripts/avatar")
         cat = os.path.join(T, "catalog.json")
         json.dump(catalogue(), open(cat, "w"))
-        cls.args = ["--root", T, "--catalog", cat]
+        # legacy path (no registration step): the exact rows and layers of the pre-V4 importer; the aligned path is
+        # covered by test_align_masking.py
+        cls.args = ["--root", T, "--catalog", cat, "--no-align"]
 
     @classmethod
     def tearDownClass(cls):

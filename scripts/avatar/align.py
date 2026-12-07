@@ -275,8 +275,12 @@ def exposure(master, aligned, prior, robust):
     gains, offs, deltas = [], [], []
     for c in range(3):
         x, y = m[..., c][sel], v[..., c][sel]
-        A = np.stack([x, np.ones_like(x)], -1)
-        (g, o), *_ = np.linalg.lstsq(A, y, rcond=None)
+        keep = np.ones_like(x, bool)
+        for _ in range(3):  # trimmed least squares: pixels the edit changed (left by the robust weights) drop out
+            A = np.stack([x[keep], np.ones_like(x[keep])], -1)
+            (g, o), *_ = np.linalg.lstsq(A, y[keep], rcond=None)
+            r = np.abs(y - (g * x + o))
+            keep = r <= max(3.0, 2.5 * 1.4826 * float(np.median(r[keep])))
         gains.append(round(float(g), 4))
         offs.append(round(float(o), 3))
         deltas.append(float(np.abs((g - 1) * x + o).mean()))

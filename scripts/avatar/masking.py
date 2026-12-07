@@ -166,7 +166,9 @@ def stable_prior(kind, anc, shape):
     ch = change_prior(kind, anc, shape)
     if kind in FACE_REFERENCED:
         ref = np.maximum(g.face_core(), g.ellipse(g.cx, g.eye, 1.3 * io, 0.5 * io, 0.15 * io))
-        return np.clip(ref * (1 - 0.9 * ch), 0, 1).astype(np.float32) if kind != "hair" else ref.astype(np.float32)
+        if kind in ("hair", "acc-head"):  # their change region surrounds / covers the face: the robust weights do the rest
+            return ref.astype(np.float32)
+        return np.clip(ref * (1 - 0.9 * ch), 0, 1).astype(np.float32)
     if kind in NECK_REFERENCED:
         neck = g.band(g.chin - 0.1 * io, g.neck + 0.15 * io, 0.15 * io, g.cx - 0.9 * io, g.cx + 0.9 * io)
         if kind == "head":
@@ -198,13 +200,20 @@ def open_close(mask, r_open, r_close):
 
 
 def fill_holes(mask):
-    """Holes = background pixels not connected to the canvas border (flood fill from a padded corner)."""
-    h, w = mask.shape
-    pad = np.zeros((h + 2, w + 2), np.uint8)
-    pad[1:-1, 1:-1] = mask.astype(np.uint8) * 255
-    im = Image.fromarray(pad, "L")
+    """Holes = background pixels not connected to the outside (flood fill from a padded corner of the mask's
+    bounding box: holes are inside it, and the fill stays small)."""
+    ys, xs = np.where(mask)
+    if not len(xs):
+        return mask.copy()
+    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+    sub = mask[y0:y1, x0:x1]
+    pad = np.zeros((sub.shape[0] + 2, sub.shape[1] + 2), np.uint8)
+    pad[1:-1, 1:-1] = sub.astype(np.uint8) * 255
+    im = Image.fromarray(pad, "L").copy()  # fromarray shares a read-only buffer: floodfill would silently do nothing
     ImageDraw.floodfill(im, (0, 0), 128)
-    return np.asarray(im)[1:-1, 1:-1] != 128
+    out = mask.copy()
+    out[y0:y1, x0:x1] = np.asarray(im)[1:-1, 1:-1] != 128
+    return out
 
 
 def feather(mask, radius):
@@ -221,13 +230,16 @@ def colour_distance(a, b):
     return np.maximum(d, np.abs(a[..., 3].astype(np.float32) - b[..., 3].astype(np.float32)))
 
 
-def noise_floor(dist, stable, q=0.9):
-    """Robust noise level of a redraw on the stable region: the q-quantile of the difference there
-    (a regenerated image never matches its master exactly, even where nothing was asked to change)."""
-    w = stable > 0.5
-    if w.sum() < 100:
-        return 8.0
-    return float(np.quantile(dist[w], q))
+def noise_floor(dist, change, figure, q=0.9):
+    """Noise level of a redraw: the q-quantile of the difference on the figure OUTSIDE the kind's change prior
+    (a regenerated, re-registered image never matches its master exactly, even where nothing was asked to change).
+    Falls back to median + 3 MAD over the whole figure when the change prior covers it."""
+    w = figure & (change < 0.5)
+    if w.sum() >= 1000:
+        return float(np.quantile(dist[w], q))
+    d = dist[figure] if figure.any() else dist.ravel()
+    med = float(np.median(d))
+    return med + 3 * 1.4826 * float(np.median(np.abs(d - med)))
 
 
 # --------------------------------------------------------------------------------------------- mask + extract
@@ -238,10 +250,9 @@ def difference_mask(master, aligned, kind, anc, k=2.5, floor=10.0):
     shape = m.shape[:2]
     dist = colour_distance(m, v)
     dist_s = np.asarray(_L(dist / 255).filter(ImageFilter.GaussianBlur(1.5)), np.float32)
-    stable = stable_prior(kind, anc, shape)
-    noise = noise_floor(dist_s, stable)
-    thr = max(floor, k * noise)
     prior = change_prior(kind, anc, shape)
+    noise = noise_floor(dist_s, prior, (m[..., 3] > 0) | (v[..., 3] > 0))
+    thr = max(floor, k * noise)
     io = Geo(anc, shape).io
     strong = (dist_s > thr) & (prior > 0.5)
     weak = (dist_s > 0.5 * thr) & (prior > 0.25)
