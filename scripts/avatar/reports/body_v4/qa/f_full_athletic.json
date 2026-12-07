@@ -1,0 +1,30 @@
+{
+ "fails": [
+  "seamDE 13.6",
+  "skinDE 8.08"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 1.96,
+  "blotchWorstDE": 16.3,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.033,
+  "guideSilhouetteIoU": 0.7715,
+  "offHuePct": 0.7,
+  "seamDE": 13.6,
+  "seamLine": 4.3,
+  "skinDE": 8.08,
+  "widths": {
+   "hip": 338,
+   "shoulder": 410,
+   "waist": 269
+  }
+ },
+ "name": "f_full_athletic",
+ "reviews": [
+  "blotchPct 1.96",
+  "seamLine 4.3"
+ ],
+ "status": "fail"
+}

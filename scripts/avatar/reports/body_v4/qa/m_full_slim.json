@@ -1,0 +1,26 @@
+{
+ "fails": [
+  "seamLine 11.6"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 50.0,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 16.2,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.8996,
+  "offHuePct": 0.08,
+  "seamDE": 0.0,
+  "seamLine": 11.6,
+  "skinDE": 4.65,
+  "widths": {
+   "hip": 441,
+   "shoulder": 451,
+   "waist": 460
+  }
+ },
+ "name": "m_full_slim",
+ "reviews": [],
+ "status": "fail"
+}

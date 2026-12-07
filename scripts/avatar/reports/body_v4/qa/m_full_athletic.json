@@ -1,0 +1,28 @@
+{
+ "fails": [
+  "seamLine 11.9"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 2.38,
+  "blotchWorstDE": 17.0,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.001,
+  "guideSilhouetteIoU": 0.8786,
+  "offHuePct": 0.28,
+  "seamDE": 0.0,
+  "seamLine": 11.9,
+  "skinDE": 4.65,
+  "widths": {
+   "hip": 452,
+   "shoulder": 456,
+   "waist": 468
+  }
+ },
+ "name": "m_full_athletic",
+ "reviews": [
+  "blotchPct 2.38"
+ ],
+ "status": "fail"
+}

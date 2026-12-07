@@ -1,0 +1,27 @@
+{
+ "fails": [
+  "blotchPct 4.63",
+  "seamLine 11.0"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 4.63,
+  "blotchWorstDE": 16.3,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.001,
+  "guideSilhouetteIoU": 0.8909,
+  "offHuePct": 0.21,
+  "seamDE": 0.0,
+  "seamLine": 11.0,
+  "skinDE": 4.86,
+  "widths": {
+   "hip": 492,
+   "shoulder": 511,
+   "waist": 534
+  }
+ },
+ "name": "m_full_muscular",
+ "reviews": [],
+ "status": "fail"
+}

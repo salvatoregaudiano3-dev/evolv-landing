@@ -1,0 +1,28 @@
+{
+ "fails": [
+  "blotchPct 14.55",
+  "seamDE 12.2",
+  "skinDE 7.4"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 14.55,
+  "blotchWorstDE": 19.9,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.015,
+  "guideSilhouetteIoU": 0.7858,
+  "offHuePct": 1.03,
+  "seamDE": 12.2,
+  "seamLine": 2.0,
+  "skinDE": 7.4,
+  "widths": {
+   "hip": 328,
+   "shoulder": 369,
+   "waist": 262
+  }
+ },
+ "name": "f_full_very-slim",
+ "reviews": [],
+ "status": "fail"
+}

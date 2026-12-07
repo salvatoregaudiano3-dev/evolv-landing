@@ -145,6 +145,24 @@ Documento: `AVATAR_PILOT_V3.md`. Fogli: `scripts/avatar/reports/pilot_v3/`. Codi
 - **Kaggle e Colab: non approvati** (fonti ufficiali irraggiungibili da qui).
 - **Composizione modulare:** con il trasferimento dei capi tra corporature, il catalogo passerebbe da ≈ 625 a ≈ 470 [ipotesi, non provato su figura intera].
 
+## 2026-12-07 — Rifinitura corporature V4 (validazione)
+
+Documento: `AVATAR_BODY_V4.md`. Fogli: `scripts/avatar/reports/body_v4/`. Guide: `art/avatar/guides_v4/` (busto 1536×1536). Codice: `scripts/avatar/pilot_v4.py`, `mpfb/calibrate.py`, `mpfb/builds_sheet.py`, `mpfb/builds_targets_v4.json`.
+
+- **Corporature:**
+  - taratura su 9 misure (anche braccio, coscia, polpaccio, collo e statura): 12 su 14 entro ±3 %;
+  - altezza uguale per tutte;
+  - 3 dei 4 scarti V3 risolti;
+  - very-full con il collo ancora largo.
+- **Differenziazione:** il lato magro si separa di più, ma slim↔medium resta all'8–9 %. Muscular↔stocky al 6 %, senza la differenza di altezza.
+- **Tela del busto 1536×1536:** le corporature si vedono nel busto. Il motore va adattato in 5 punti (inquadratura, costanti, riquadro degli occhi, script, test); +50 % di memoria per livello. Le master vanno rigenerate sotto la mascella, non solo allargate.
+- **Avatar di prova (20, 25 passi):**
+  - uomo: corporature distinte anche vestite;
+  - donna: 6 su 8 con le braccia dietro la schiena e strisce chiare ai fianchi;
+  - controlli: 0 superati, 3 da rivedere, 17 bocciati;
+  - identità del volto intatta in 20 su 20.
+- **Da decidere:** sagome, aggiornamento di `catalog.ts`, ramo motore per la tela larga. Prima di produrre serve un giro sulle figure femminili.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

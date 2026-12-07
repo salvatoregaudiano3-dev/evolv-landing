@@ -1,0 +1,27 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.6,
+  "blotchPct": 0.8,
+  "blotchWorstDE": 19.1,
+  "chromaNoise": 0.97,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.8524,
+  "offHuePct": 0.22,
+  "seamDE": 3.2,
+  "seamLine": 3.1,
+  "skinDE": 3.22,
+  "widths": {
+   "chest": 961,
+   "lower": 950,
+   "neck": 393,
+   "shoulder": 918
+  }
+ },
+ "name": "f_wbust_very-slim",
+ "reviews": [
+  "seamLine 3.1"
+ ],
+ "status": "review"
+}

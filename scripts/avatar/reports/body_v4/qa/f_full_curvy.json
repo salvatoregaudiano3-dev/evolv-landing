@@ -1,0 +1,29 @@
+{
+ "fails": [
+  "seamDE 9.4",
+  "skinDE 7.27"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 1.92,
+  "blotchWorstDE": 12.6,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.018,
+  "guideSilhouetteIoU": 0.8014,
+  "offHuePct": 0.23,
+  "seamDE": 9.4,
+  "seamLine": 3.0,
+  "skinDE": 7.27,
+  "widths": {
+   "hip": 447,
+   "shoulder": 401,
+   "waist": 381
+  }
+ },
+ "name": "f_full_curvy",
+ "reviews": [
+  "blotchPct 1.92"
+ ],
+ "status": "fail"
+}

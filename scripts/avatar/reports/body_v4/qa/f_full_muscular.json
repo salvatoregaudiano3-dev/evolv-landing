@@ -1,0 +1,31 @@
+{
+ "fails": [
+  "seamDE 11.8",
+  "skinDE 8.23"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 3.61,
+  "blotchWorstDE": 16.7,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.652,
+  "guideSilhouetteIoU": 0.7401,
+  "offHuePct": 0.13,
+  "seamDE": 11.8,
+  "seamLine": 4.0,
+  "skinDE": 8.23,
+  "widths": {
+   "hip": 338,
+   "shoulder": 406,
+   "waist": 276
+  }
+ },
+ "name": "f_full_muscular",
+ "reviews": [
+  "blotchPct 3.61",
+  "seamLine 4.0",
+  "greyResiduePct 0.652"
+ ],
+ "status": "fail"
+}

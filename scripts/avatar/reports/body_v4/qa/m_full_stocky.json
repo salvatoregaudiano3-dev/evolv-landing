@@ -1,0 +1,28 @@
+{
+ "fails": [
+  "seamLine 9.8"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 2.81,
+  "blotchWorstDE": 18.1,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.8847,
+  "offHuePct": 0.43,
+  "seamDE": 0.0,
+  "seamLine": 9.8,
+  "skinDE": 4.38,
+  "widths": {
+   "hip": 513,
+   "shoulder": 513,
+   "waist": 534
+  }
+ },
+ "name": "m_full_stocky",
+ "reviews": [
+  "blotchPct 2.81"
+ ],
+ "status": "fail"
+}

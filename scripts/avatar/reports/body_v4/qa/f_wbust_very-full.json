@@ -1,0 +1,28 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.46,
+  "blotchPct": 2.15,
+  "blotchWorstDE": 23.2,
+  "chromaNoise": 0.88,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9553,
+  "offHuePct": 0.96,
+  "seamDE": 2.1,
+  "seamLine": 5.1,
+  "skinDE": 5.09,
+  "widths": {
+   "chest": 1201,
+   "lower": 1242,
+   "neck": 595,
+   "shoulder": 1086
+  }
+ },
+ "name": "f_wbust_very-full",
+ "reviews": [
+  "blotchPct 2.15",
+  "seamLine 5.1"
+ ],
+ "status": "review"
+}
