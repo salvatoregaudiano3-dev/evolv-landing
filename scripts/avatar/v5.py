@@ -116,9 +116,10 @@ def parse_name(f):
     return None
 
 
-def source_path(rec, root="."):
+def source_path(rec, root=None):
     d = LAB_DIR if rec.get("lab") else SRC_DIR
-    return os.path.join(root, d, rec["g"], rec["stem"] + ".webp")
+    rel = os.path.join(d, rec["g"], rec["stem"] + ".webp")
+    return rel if root in (None, ".", "") else os.path.join(root, rel)
 
 
 def check_catalogue(ids):

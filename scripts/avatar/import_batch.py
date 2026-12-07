@@ -54,12 +54,13 @@ Run from the repository root (or pass --root).
 import argparse, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import align as A  # noqa: E402
 import masking  # noqa: E402
+import v5 as V5  # noqa: E402
 import views  # noqa: E402
 
 NAME = re.compile(r"^(?P<g>[a-z]+)_(?P<view>[a-z]+)_(?P<slot>[a-z]+)_(?P<value>[a-z0-9]+(?:-[a-z0-9]+)*(?:~[a-z]+)?)\.(?P<ext>png|webp)$")
@@ -166,8 +167,109 @@ def stage_kind(f, masters, ids=None):
     return None
 
 
+FULL_ASPECTS = {"1:2": 2048, "2:3": 1536}  # E1: full-view deliveries, content height at 1024 px wide
+
+
+def fit_full(im, canvas):
+    """E1 (AVATAR_V5_CONTRACT §3): a full-view image of aspect 1:2 or 2:3 → the 1024 × 2048 canvas by UNIFORM
+    scaling to 1024 px wide (none when already 1024 wide), then, for 2:3 (1024 × 1536 content), transparent rows
+    top and bottom (256 each). Returns (RGBA image, warning) or None when the aspect is neither."""
+    w, h = im.size
+    cw, ch = canvas
+    for name, th in FULL_ASPECTS.items():
+        nh = h * cw / w
+        if abs(nh - th) > max(2.0, 0.003 * th):
+            continue
+        rgba = im.convert("RGBA")
+        nh_i = int(round(nh))
+        if w != cw or h != nh_i:
+            # one scale factor for both axes: the source box is cw / s × nh_i / s (s = cw / w), not the rounded height
+            s = cw / w
+            rgba = rgba.convert("RGBa").resize((cw, nh_i), Image.LANCZOS, box=(0, 0, w, nh_i / s)).convert("RGBA")
+        if nh_i == ch:
+            return rgba, (f"size {w}x{h} resized uniformly to {cw}x{ch} (Lanczos)" if (w, h) != (cw, ch) else None)
+        out = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+        top = (ch - nh_i) // 2
+        out.paste(rgba.crop((0, max(0, -top), cw, max(0, -top) + min(nh_i, ch))), (0, max(0, top)))
+        scaled = f", uniform scale {cw / w:.4f}" if w != cw else ""
+        return out, f"padded from {w}x{h} ({name}{scaled}: {cw}x{nh_i} content + {max(0, top)} transparent rows top and {max(0, ch - nh_i - top)} bottom)"
+    return None
+
+
+KEY = {"greyHex": "#808080", "greyDE": 6.0, "borderShare": 0.5, "tolMin": 8.0, "minKeyed": 0.05, "bleed": 0.02, "touchShare": 0.2}
+
+
+def key_flat_background(rgb):
+    """Key out a flat background (the prompts' fallback: uniform #808080 grey, no shadows; any near-uniform colour is
+    accepted). rgb: H x W x 3 uint8. Returns (alpha float 0..1, unmixed RGB, info) or raises ValueError(reason).
+    Background = border-connected pixels within `tol` ΔE76 of the border's median colour (flood fill from the
+    border); soft 1–2 px edge from the colour distance; refused when the border is not mostly one flat colour,
+    when the subject touches the border with nearly the background colour, or when the background colour bleeds
+    into the subject (the keyed area grows by more than `bleed` of the subject at 1.5 × tol)."""
+    import colour as C
+    from PIL import ImageDraw as D
+    h, w = rgb.shape[:2]
+    lab = C.rgb_to_lab(rgb.astype(np.float64))
+    frame = np.zeros((h, w), bool)
+    frame[:2], frame[-2:], frame[:, :2], frame[:, -2:] = True, True, True, True
+    med = np.median(lab[frame], 0)
+    dev = C.de76(lab, med)
+    db = dev[frame]
+    near = db <= KEY["greyDE"]
+    if near.mean() < KEY["borderShare"]:
+        raise ValueError(f"border is not a flat colour ({near.mean():.0%} of it within {KEY['greyDE']} ΔE of its median)")
+    tol = max(KEY["tolMin"], 4.0 * float(np.percentile(db[near], 90)))
+    touch = db[~near]
+    if len(touch) and (touch < 2.5 * tol).mean() > KEY["touchShare"]:
+        raise ValueError("unreliable edge: the subject touches the border with nearly the background colour")
+
+    def flood(t):
+        cand = (dev <= t).astype(np.uint8) * 255
+        pad = np.full((h + 2, w + 2), 255, np.uint8)
+        pad[1:-1, 1:-1] = cand
+        im = Image.fromarray(pad, "L").copy()
+        D.floodfill(im, (0, 0), 128)
+        return np.asarray(im)[1:-1, 1:-1] == 128
+
+    bg = flood(tol)
+    subject = int((~bg).sum())
+    if subject < KEY["minKeyed"] * h * w:
+        raise ValueError("nothing left after keying: the whole image is one flat colour")
+    if bg.mean() < KEY["minKeyed"]:
+        raise ValueError(f"keyed background is only {bg.mean():.1%} of the canvas")
+    if subject and (flood(1.5 * tol) & ~bg).sum() > KEY["bleed"] * subject:
+        raise ValueError("unreliable edge: the background colour bleeds into the subject")
+    # soft edge: subject pixels within 2 px of the background get alpha from their distance to the background colour
+    near_bg = np.asarray(Image.fromarray((bg * 255).astype(np.uint8), "L").filter(ImageFilter.MaxFilter(5))) > 0
+    edge = near_bg & ~bg
+    alpha = (~bg).astype(np.float64)
+    alpha[edge] = np.clip((dev[edge] - 0.5 * tol) / (3.0 * tol), 0, 1)
+    bgc = C.lab_to_rgb(med[None])[0]
+    out = rgb.astype(np.float64).copy()
+    a = np.maximum(alpha[edge], 1e-3)[:, None]
+    out[edge] = np.clip((out[edge] - (1 - a) * bgc) / a, 0, 255)  # un-mix the background from the edge colours
+    hexc = C.rgb_hex(bgc)
+    info = {"colour": hexc, "grey": bool(C.de76(med, C.hex_lab(KEY["greyHex"])) <= KEY["greyDE"]), "tol": round(tol, 2), "keyed": round(float(bg.mean()), 4)}
+    return alpha, out, info
+
+
+def keyed(im, why):
+    """Try to key a flat background; (RGBA, warning) or raise ValueError(why + the keying refusal)."""
+    rgb = np.asarray(im.convert("RGB"))
+    try:
+        alpha, out, info = key_flat_background(rgb)
+    except ValueError as e:
+        raise ValueError(f"{why}; flat-background keying refused: {e}")
+    a = np.dstack([out, alpha * 255])
+    a = np.clip(np.round(a), 0, 255).astype(np.uint8)
+    a[a[..., 3] == 0, :3] = 0
+    return Image.fromarray(a, "RGBA"), f"keyed flat background {info['colour']} ({info['keyed']:.1%} of the canvas, tol {info['tol']} ΔE)"
+
+
 def inspect(path, canvas, need_alpha=True):
-    """Decode and check one image. Returns (RGBA image on the canvas, warnings) or raises ValueError."""
+    """Decode and check one image. Returns (RGBA image on the canvas, warnings) or raises ValueError.
+    Full view (E1): 1:2 and 2:3 deliveries are fitted by fit_full (uniform scale, transparent padding). A delivery
+    without transparency whose border is a flat colour is keyed (key_flat_background) and says so."""
     try:
         with Image.open(path) as im:
             im.verify()
@@ -178,18 +280,33 @@ def inspect(path, canvas, need_alpha=True):
     if im.format not in ("PNG", "WEBP"):
         raise ValueError(f"format {im.format}: PNG or WebP expected")
     has_alpha = im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info)
-    if need_alpha and not has_alpha:
-        raise ValueError(f"mode {im.mode} has no alpha channel: the subject must be on a transparent background")
     warnings = []
+    if need_alpha and not has_alpha:
+        im, warn = keyed(im, f"mode {im.mode} has no alpha channel: the subject must be on a transparent background")
+        warnings.append(warn)
+    elif need_alpha:
+        a0 = np.asarray(im.convert("RGBA"))[..., 3]
+        if (a0 == 0).mean() < 0.05:  # keyed before any padding (the padding is transparent)
+            im, warn = keyed(im, f"background not transparent ({(a0 == 0).mean():.1%} fully transparent pixels, ≥ 5% expected)")
+            warnings.append(warn)
     w, h = im.size
     cw, ch = canvas
-    if (w, h) != (cw, ch):
-        if abs(w / h - cw / ch) > 0.005:
-            raise ValueError(f"size {w}x{h}: aspect {w / h:.4f} differs from the master canvas {cw}x{ch} ({cw / ch:.4f})")
-        warnings.append(f"size {w}x{h} resized to {cw}x{ch} (Lanczos)")
-    rgba = im.convert("RGBA")
-    if rgba.size != (cw, ch):
-        rgba = rgba.convert("RGBa").resize((cw, ch), Image.LANCZOS).convert("RGBA")
+    rgba = None
+    if (w, h) != (cw, ch) and (cw, ch) == VIEW_CANVAS["full"]:
+        fit = fit_full(im, canvas)
+        if fit:
+            rgba, warn = fit
+            if warn:
+                warnings.append(warn)
+    if rgba is None:
+        if (w, h) != (cw, ch):
+            if abs(w / h - cw / ch) > 0.005:
+                extra = " (full view: 1:2 or 2:3 accepted)" if (cw, ch) == VIEW_CANVAS["full"] else ""
+                raise ValueError(f"size {w}x{h}: aspect {w / h:.4f} differs from the master canvas {cw}x{ch} ({cw / ch:.4f}){extra}")
+            warnings.append(f"size {w}x{h} resized to {cw}x{ch} (Lanczos)")
+        rgba = im.convert("RGBA")
+        if rgba.size != (cw, ch):
+            rgba = rgba.convert("RGBa").resize((cw, ch), Image.LANCZOS).convert("RGBA")
     a = np.asarray(rgba)[..., 3]
     clear, solid = float((a == 0).mean()), float((a >= 250).mean())
     if not need_alpha:
@@ -197,7 +314,7 @@ def inspect(path, canvas, need_alpha=True):
     if clear < 0.05:
         raise ValueError(f"background not transparent ({clear:.1%} fully transparent pixels, ≥ 5% expected)")
     if solid < 0.05:
-        raise ValueError(f"subject missing ({solid:.1%} opaque pixels, ≥ 5% expected)")
+        raise ValueError(f"subject missing ({solid:.1%} opaque pixels, ≥ 5% expected)" + (" after keying the flat background" if any(w_.startswith("keyed") for w_ in warnings) else ""))
     return rgba, warnings
 
 
@@ -209,6 +326,9 @@ def normalise_name(f):
     dropped, spaces / hyphens separating the gender, view and slot fields → "_" (the value keeps its hyphens)."""
     stem, ext = os.path.splitext(f)
     stem = DOWNLOAD_SUFFIX.sub("", stem.strip()).strip().lower()
+    v5stem = re.sub(r"\s+", "_", stem)
+    if V5.parse_name(v5stem + ".png") is not None:  # V5 names (outfit-default, very-slim, ~build) are read as written
+        return v5stem + ext.lower()
     parts = re.split(r"[\s_-]+", stem, maxsplit=3)
     if len(parts) == 4 and parts[0] in views.GENDERS and parts[1] in VIEW_CANVAS:
         stem = "_".join(parts[:3] + [re.sub(r"\s+", "-", parts[3])])
@@ -267,6 +387,12 @@ def plan(inbox, masters, parts, ids, variants_dir, aligner=None):
         if f != src:
             it["warnings"].append(f"read as {f}")
         items.append(it)
+        v = V5.parse_name(f)
+        if v is not None and v.get("kind") == "hair" and not v5_reference_available(v["g"], names.values()):
+            v = None  # no V5 head reference yet: the V4 hair path (extraction vs the master)
+        if v is not None:
+            plan_v5(it, inbox, src, v, ids)
+            continue
         st = stage_kind(f, masters, ids)
         if st:
             kind, why, canvas, need_alpha = st
@@ -393,6 +519,45 @@ def plan(inbox, masters, parts, ids, variants_dir, aligner=None):
     return items
 
 
+def v5_reference_available(g, batch_names):
+    ref = f"{g}_bust_face_p01~{V5.MASTER_TONE[g]}"
+    return os.path.exists(V5.REFERENCE.format(g=g)) or os.path.exists(os.path.join(V5.SRC_DIR, g, ref + ".webp")) or \
+        any(os.path.splitext(n)[0] == ref for n in batch_names)
+
+
+def plan_v5(it, inbox, src, v, ids):
+    """A V5 lot file (v5.parse_name): checked, then stored losslessly under art/avatar/v5/{g}/ (lab-only inputs:
+    art/avatar/lab/{g}/); v5.process() builds heads, bodies and parts from there."""
+    if "error" in v:
+        it["reasons"].append(v["error"])
+        return
+    g = v["g"]
+    if v["kind"] == "garment" and id_status(ids, g, v["key"], v["value"]) not in (None, "saveable"):
+        it["reasons"].append(f"{v['key']}:{v['value']} is not a saveable catalogue id for {g} (valid: {', '.join(valid_ids(ids, g, v['key'])) or 'none'})")
+        return
+    if v["kind"] in ("hair", "hair-lab") and id_status(ids, g, "hair", v["value"]) not in (None, "saveable", "declared"):
+        it["reasons"].append(f"hair:{v['value']} is not a catalogue id for {g} (valid: {', '.join(valid_ids(ids, g, 'hair')) or 'none'})")
+        return
+    try:
+        rgba, warns = inspect(os.path.join(inbox, src), VIEW_CANVAS[v["view"]])
+    except ValueError as e:
+        it["reasons"].append(str(e))
+        return
+    it["warnings"] += warns
+    dest = V5.source_path(v)
+    kind = "v5-" + v["kind"]
+    if os.path.exists(dest):
+        if np.array_equal(rgba_pixels(dest), np.asarray(rgba)):
+            it.update(status="skip", reasons=["already imported"], kind=kind, v5=v, dest=dest)
+        else:
+            it["reasons"].append(f"conflict: {dest} exists with different pixels (delete it to replace this V5 source)")
+        return
+    note = {"head": lambda: f"head {v['key']}" + (" (V5 reference)" if v.get("reference") else ""), "body": lambda: f"body {v['view']} {v['key']}",
+            "outfit": lambda: f"outfit-default {v['build']} → top, bottom, shoes", "garment": lambda: f"{v['key']}:{v['value']} for build {v['build']}",
+            "hair": lambda: f"hair:{v['value']} vs the V5 head reference", "hair-lab": lambda: f"hair:{v['value']}~{v['colour']}: lab input (not published)"}[v["kind"]]()
+    it.update(status="import", kind=kind, v5=v, image=rgba, dest=dest, note=note)
+
+
 def created_paths(row, reports):
     """Every file the pipeline writes for one new row (for rollback)."""
     import qa
@@ -412,7 +577,10 @@ def print_report(items, dry):
     print(("DRY RUN — nothing written\n" if dry else "") + f"{'file':40} {'status':8} details")
     for it in items:
         row = it.get("row")
-        detail = (f"staged → {it['staged']}: " + "; ".join(it["reasons"])) if it["status"] == "stage" else "; ".join(it["reasons"]) if it["status"] != "import" else f"{row['part']} → {row['out']}" + (f" + {row['baseOut']}" if row.get("baseOut") else "")
+        if it.get("v5") and it["status"] == "import":
+            detail = f"{it['kind']} → {it['dest']} ({it['note']})"
+        else:
+            detail = (f"staged → {it['staged']}: " + "; ".join(it["reasons"])) if it["status"] == "stage" else "; ".join(it["reasons"]) if it["status"] != "import" else f"{row['part']} → {row['out']}" + (f" + {row['baseOut']}" if row.get("baseOut") else "")
         if it["warnings"]:
             detail += " [warning: " + "; ".join(it["warnings"]) + "]"
         print(f"{it['file']:40} {it['status']:8} {detail}")
@@ -430,6 +598,8 @@ def overall(entry):
     if entry["status"] in ("reject", "stage", "skip"):
         return {"reject": "rejected", "stage": "staged", "skip": "skipped"}[entry["status"]]
     qa = (entry.get("qa") or {}).get("status")
+    if entry.get("v5"):
+        return "warn" if entry.get("warnings") else "experimental"
     if qa == "needs-fix":
         return "needs-fix"
     if (entry.get("align") or {}).get("verdict") == "warn" or entry.get("warnings"):
@@ -541,14 +711,22 @@ def run(a, source):
     ids = json.load(open(a.catalog)) if a.catalog else catalogue_ids()
     items = plan(a.inbox, masters, parts, ids, "art/avatar/variants", Aligner(masters) if a.align else None)
     n = print_report(items, a.dry_run)
-    todo = [it for it in items if it["status"] == "import"]
+    todo = [it for it in items if it["status"] == "import" and not it.get("v5")]
+    v5todo = [it for it in items if it["status"] == "import" and it.get("v5")]
     rejected = 2 if n["reject"] else 0
+    for w in V5.check_catalogue(ids) if any(it.get("v5") for it in items) else []:
+        print("warning", w)
     if not a.dry_run:
         stage(items)
-    if a.dry_run or not todo:
+    if a.dry_run or not (todo or v5todo):
         print_summary([summary_entry(it, None) for it in items])
         return rejected
+    masters_file = os.path.join(config, "masters.json")
+    masters_text = open(masters_file).read()
+    v5_dirs = [V5.SRC_DIR, V5.LAB_DIR, "art/avatar/layers", "art/avatar/masters", os.path.join(reports, "v5")]
+    before = {os.path.join(d_, f_) for d in v5_dirs for d_, _, fs in os.walk(d) for f_ in fs}
     new_files = []
+    v5res = None
     try:
         for it in todo:
             v = it["row"]["variant"]
@@ -562,32 +740,54 @@ def run(a, source):
                 os.replace(tmp, v)
             made = created_paths(it["row"], reports)
             new_files += made[1:] if it["existing_variant"] else made  # a variant already on disk is not ours to remove
-        with open(parts_file, "w") as f:
-            f.write(json.dumps(parts + [it["row"] for it in todo], indent=2))
-        cmd = [sys.executable, "-I", os.path.join(HERE, "build_parts.py"), "--config", config, "--variants", ",".join(it["row"]["variant"] for it in todo)]
+        for it in v5todo:  # V5 sources: lossless, verified
+            d = it["dest"]
+            os.makedirs(os.path.dirname(d), exist_ok=True)
+            it["image"].save(d, "WEBP", lossless=True, quality=100, method=6, exact=True)
+            new_files.append(d)
+            if not np.array_equal(rgba_pixels(d), np.asarray(it["image"])):
+                raise SystemExit(f"lossless storage of {it['file']} is not pixel-identical")
+        if todo:
+            with open(parts_file, "w") as f:
+                f.write(json.dumps(parts + [it["row"] for it in todo], indent=2))
+        if v5todo:
+            saveable = {g: {"hair": ids.get(g, {}).get("hair", [])} for g in views.GENDERS} if ids else None
+            v5res = V5.process(".", config, saveable=saveable)
+            for pnd in v5res["pending"]:
+                print("V5 pending:", pnd)
+        cmd = [sys.executable, "-I", os.path.join(HERE, "build_parts.py"), "--config", config]
+        cmd += ["--variants", ",".join(it["row"]["variant"] for it in todo)] if todo else ["--post"]
         if a.strict:
             cmd.append("--strict")
         build = subprocess.run(cmd, capture_output=True, text=True)
-        sys.stdout.write("".join(l + "\n" for l in build.stdout.splitlines() if l.startswith(("QA ", "manifest", "QA report", "extracted"))))
+        sys.stdout.write("".join(l + "\n" for l in build.stdout.splitlines() if l.startswith(("QA ", "manifest", "QA report", "extracted", "V5 "))))
         if build.returncode != 0:
             raise RuntimeError(build.stderr.strip().splitlines()[-1] if build.stderr.strip() else f"build_parts exit {build.returncode}")
     except (Exception, SystemExit) as e:  # noqa: BLE001 — roll back whatever happened
-        print(f"build failed: {e}\nrolling back: parts.json restored, {len(new_files)} new files removed, outputs rebuilt with --post", file=sys.stderr)
+        print(f"build failed: {e}\nrolling back: parts.json and masters.json restored, new files removed, outputs rebuilt with --post", file=sys.stderr)
         with open(parts_file, "w") as f:
             f.write(parts_text)
-        for p in new_files:
+        with open(masters_file, "w") as f:
+            f.write(masters_text)
+        after = {os.path.join(d_, f_) for d in v5_dirs for d_, _, fs in os.walk(d) for f_ in fs}
+        for p in set(new_files) | (after - before):
             if os.path.isfile(p):
                 os.remove(p)
+        if v5todo:  # files rewritten by process() are regenerated from the restored sources (deterministic)
+            try:
+                V5.process(".", config)
+            except Exception:  # noqa: BLE001
+                pass
         subprocess.run([sys.executable, "-I", os.path.join(HERE, "build_parts.py"), "--config", config, "--post"], capture_output=True, text=True)
         return 1
     summary = [summary_entry(it, reports) for it in items]
     for e in summary:
-        if e["status"] == "import":
+        if e["status"] == "import" and "qa" in e:
             q = e["qa"]
             print(f"imported {e['file']}: QA {q.get('status')}" + (f" ({'; '.join(q['failures'])})" if q.get("failures") else ""))
     print_summary(summary)
     with open(os.path.join(reports, "last_import.json"), "w") as f:
-        json.dump({"inbox": source or a.inbox, "align": a.align, "items": summary}, f, indent=2)
+        json.dump({"inbox": source or a.inbox, "align": a.align, "items": summary, **({"v5Pending": v5res["pending"]} if v5res else {})}, f, indent=2)
     return rejected
 
 
@@ -596,7 +796,10 @@ def summary_entry(it, reports):
     entry = {"file": it["file"], "status": it["status"], "kind": item_kind(it), "reasons": it["reasons"], "warnings": it["warnings"]}
     if it.get("align"):
         entry["align"] = it["align"]
-    if it["status"] == "import":
+    if it.get("v5"):
+        entry["v5"] = {k: v for k, v in it["v5"].items() if k != "stem"}
+        entry["source"] = it.get("dest")
+    elif it["status"] == "import":
         row = it["row"]
         entry["row"] = row
         if reports:
