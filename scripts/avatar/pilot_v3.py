@@ -161,8 +161,10 @@ def full_setup(job, src, an, gd):
     keep = np.asarray(Image.fromarray(((~mask) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(25))) > 0
     mask = mask & ~(keep & (yy < cut_f - 40))
     body = (aligned > 0.04) | (a[..., 3] > 127)
-    body = np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(25))
-                      .filter(ImageFilter.MaxFilter(25))) > 0
+    mg = int(job.get("margin", 48)) // 2 * 2 + 1  # V4: 17 (the model follows the silhouette more closely)
+    body = np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(mg))
+                      .filter(ImageFilter.MaxFilter(mg))) > 0 if mg >= 25 else \
+        np.asarray(Image.fromarray((body * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(mg))) > 0
     mask = mask & body  # the backdrop stays exact grey (V3 batch 1: the model invented a backdrop shape)
     full_setup.garment = garment_layout_full(aligned > 0.04, A)
     return a, aligned, mask, {"scale": round(s, 4), "offset": [round(float(t[0]), 1), round(float(t[1]), 1)],
@@ -223,7 +225,15 @@ def garment_layout_full(sil, A):
     legs &= np.abs(xx - cx) < abs(hips_w) * 1.1
     # crew neckline: a disc at the neck base is skin
     neckline = ((xx - A["neck"][0]) / (0.09 * span)) ** 2 + ((yy - neck) / (0.06 * span)) ** 2 < 1
-    return ((sleeves | torso) & ~neckline) | shorts | legs
+    # hands stay skin (V4 batch: hands at shorts height were painted black and the model hid the arms behind the
+    # back): a disc around each wrist and the arm below it
+    hands = np.zeros_like(sil)
+    for k in ("wristL", "wristR"):
+        if k in A:
+            wx, wy = A[k]
+            hands |= ((xx - wx) ** 2 + (yy - wy) ** 2 < (0.13 * span) ** 2)
+            hands |= (yy > wy - 0.03 * span) & (np.abs(xx - wx) < 0.08 * span)
+    return (((sleeves | torso) & ~neckline) | shorts | legs) & ~hands
 
 
 def extend_rows(garment, known, sil):
@@ -267,13 +277,13 @@ def body_init(a, mask, depth, src, an, garment=None, sil=None):
 
 # ───────────── pilot ─────────────
 
-def inpaint_plain(init, mask, prompt, steps, seed, cache, window=None, size=None):
+def inpaint_plain(init, mask, prompt, steps, seed, cache, window=None, size=None, strength=0.99):
     """localgen.inpaint (no ControlNet) with the same window / resize options as hybrid.inpaint_cn; returns the
     result and the soft mask (same growth and feather as localgen.inpaint)."""
     mk = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(25))
     soft = np.asarray(mk.filter(ImageFilter.GaussianBlur(6))).astype(np.float32) / 255
     if size is None:
-        return LG.inpaint(init, mask, prompt, strength=0.99, steps=steps, seed=seed, cache=cache, window=window), soft
+        return LG.inpaint(init, mask, prompt, strength=strength, steps=steps, seed=seed, cache=cache, window=window), soft
     # full figure: run on a resized copy of the whole canvas, paste back at full size, outside pixels exact
     H, W = init.shape[:2]
     small = np.asarray(Image.fromarray(init.round().clip(0, 255).astype(np.uint8), "RGBA").resize(size, Image.LANCZOS)).astype(np.float32)
@@ -282,7 +292,7 @@ def inpaint_plain(init, mask, prompt, steps, seed, cache, window=None, size=None
     grey = LG.on_grey(small)
     mk2 = Image.fromarray((msmall * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(17))
     out = LG.pipeline(cache)(prompt=prompt, negative_prompt=LG.NEGATIVE, image=Image.fromarray(grey.round().clip(0, 255).astype(np.uint8)),
-                             mask_image=mk2, height=size[1], width=size[0], num_inference_steps=steps, strength=0.99,
+                             mask_image=mk2, height=size[1], width=size[0], num_inference_steps=steps, strength=strength,
                              guidance_scale=7.0, generator=torch.Generator().manual_seed(seed)).images[0]
     gen = np.asarray(out.convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32)
     big = LG.on_grey(init)
@@ -333,7 +343,8 @@ class PilotV3:
                 res, soft = HY.inpaint_cn(init, mask, depth, job["prompt"], strength=0.99, steps=self.steps, seed=job["seed"],
                                           cache=self.cache, which=self.controlnet, cn_scale=0.5, cn_end=0.6, **kw)
             else:
-                res, soft = inpaint_plain(init, mask, job["prompt"], self.steps, job["seed"], self.cache, **kw)
+                res, soft = inpaint_plain(init, mask, job["prompt"], self.steps, job["seed"], self.cache,
+                                          strength=job.get("strength", 0.99), **kw)
             base = os.path.join(self.work, "gen", job["name"])
             P.atomic_save(Image.fromarray(res.round().clip(0, 255).astype(np.uint8)), base + ".png")
             np.save(base + "_soft.npy", (soft * 255).astype(np.uint8))

@@ -48,7 +48,8 @@ def jobs():
     for g in ("m", "f"):
         for b in BUILDS[g]:
             out.append({"name": f"{g}_full_{b}", "g": g, "build": b, "view": "full", "seed": V3.SEED + 3,
-                        "prompt": (f"full body photo of the same {P.PERSON[g]} standing straight, arms relaxed at the sides, "
+                        "margin": 16, "strength": 0.96,
+                        "prompt": (f"full body photo of the same {P.PERSON[g]} standing straight, front view, arms hanging down slightly away from the body, both hands visible, "
                                    f"{WORDS[b]}, wearing {OUTFIT}, {P.DIGNITY}, photorealistic, natural skin, soft studio light, "
                                    f"plain light grey background")})
         for b in WIDE_BUILDS[g]:
