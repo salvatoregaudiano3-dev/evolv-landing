@@ -19,7 +19,9 @@ riporta in `missing`, l'editor la mette in `planned` e non la offre come scelta.
 | Miniature | 10 |
 | Tutto il resto (figura intera, occhi chiusi, preset volto, toni, colori capelli, pantaloni, scarpe, accessori) | **nessuna immagine** |
 
-Opzioni che funzionano oggi (diff dei piani, `editorModel`): **uomo 7, donna 0**.
+| Colore occhi | 7 colori derivati per genere (`public/avatar/raster/{g}/eye_*.webp`, sezione `derived` del manifest) + marrone della master: **nessuna immagine da generare** |
+
+Opzioni che funzionano oggi (busto, `editorModel`, verificate da `tests/avatar-editor-v4.mjs`, ogni opzione cambia lo stage): **uomo 15** (occhi 8, capelli 2, barba 2, top 3), **donna 8** (occhi 8). `f top:tank` resta `needs-fix` e non è offerto.
 
 ## 2. Come l'architettura riduce il numero di immagini
 
@@ -30,7 +32,7 @@ Opzioni che funzionano oggi (diff dei piani, `editorModel`): **uomo 7, donna 0**
 | Capelli, barbe, top coprenti, accessori | **Indipendenti dal tono** (aggiungono pixel sopra la base) | 1 file per opzione, genere e vista |
 | Parti che scoprono pelle (`tank`, `beard:none`) | Per tono (contengono pelle) | × toni solo per queste |
 | Colore capelli | Tinta nella famiglia scura (V4-B da confermare): **10 render** coprono i 12 colori (jet ⊃ black, espresso ⊃ darkbrown) | 9 render in più per acconciatura invece di 11 |
-| Colore occhi | Ricolorazione dell'iride [ipotesi, V4-B] | 0 immagini se confermata |
+| Colore occhi | Ricolorazione dell'iride, **confermata e pubblicata** (V4-B/V4-C) | 0 immagini |
 | Corporatura | Conta **solo nella figura intera**: basi e capi `full` per corporatura; il busto resta unico | i capi del busto non si moltiplicano |
 | Occhi chiusi | Un overlay per (preset, tono, vista), solo dove esiste quel volto | segue i preset prodotti, mai a catalogo pieno anticipato |
 
@@ -60,8 +62,8 @@ changed camera, zoomed, background gradient, floor, shadow on background, any di
 **Nomi** (devono passare `import_batch.py`): parti `{g}_{view}_{slot}_{id}[~{x}].png|webp` (regex `NAME`), master `{g}_{view}_master[_{tone}]`
 (regex `MASTER`), occhi chiusi `{g}_{view}_eyesclosed_{tag}` + sidecar JSON con `when`. Gli slot `face`, `hairback`, `bottom`, `shoes`, `acc`,
 le master per tono e i suffissi `~{x}` vengono **messi in staging** (validati, conservati, in attesa del passo motore); `hair`/`beard`/`top`
-con id non ancora promossi oggi sono **rifiutati** da `import_batch.py` (richiesta a V4-C: accettarli contro `studioOptionIds()`), quindi
-consegnarli dopo quella modifica o dopo la promozione dell'id.
+con id dichiarati dal catalogo dello studio ma non ancora salvabili vengono **messi in staging** (`declared-{slot}`), non rifiutati;
+solo un id sconosciuto al catalogo viene rifiutato. Tutti i 188 nomi di questa lista sono riconosciuti (`test_align_masking.py`).
 
 **Consegna**: originali in `art/avatar/inbox/`, poi `import_batch.py --dry-run`, `import_batch.py`, `build_parts.py --post`, `validate.py`.
 

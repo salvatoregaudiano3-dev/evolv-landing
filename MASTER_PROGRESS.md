@@ -63,6 +63,20 @@ Aperti: rendering nativo non verificato; risoluzione Metro/Expo di `vendor/` non
 memoria in modalità dev; la timeline della landing mostra la corporatura che passa da "lean" a "strong" (contraddice la
 regola "nessuna trasformazione fisica automatica": landing sospesa, da decidere); nessuna verifica su iPhone/Safari reali.
 
+## 2026-12-07 — Avatar Studio V4 (branch `claude/evolv-avatar-25d-v03`)
+
+| Area | Stato | Dove |
+|---|---|---|
+| Editor web V4 guidato solo da `editorModel`, con miniature (tile del manifest o ritagli sulla master) | ✅ verificato nel browser | `Customizer.tsx`, `cropThumb.ts`, `studioEngine.ts` |
+| Opzioni funzionanti (busto) | uomo 15 (occhi 8, capelli 2, barba 2, top 3), donna 8 (occhi 8) | `tests/avatar-editor-v4.mjs`: ogni opzione cambia lo stage; 135 + 129 pianificate disattivate |
+| Colore occhi derivato (7 per genere + master) | ✅ pubblicato | manifest `derived`, `AVATAR_COLOUR.md` |
+| Occhi/naso/labbra separati | ❌ misurato e respinto (giunzione visibile, ΔE fino a 11,4) → preset volto | `reports/face_split/verdict.json` |
+| Pipeline asset: allineamento, maschere, staging degli id dello studio | ✅ pytest verde | `AVATAR_PIPELINE.md` |
+| Kit RN: `editorExtension()`, occhi derivati nell'adapter, `AvatarEditorV4.tsx` | conformità verde su copia dell'app; **rendering nativo non verificato** | `integration/evolv-app/` |
+| Vista Full, blink, toni pelle, preset volto, capi/acconciature femminili | ⛔ servono immagini | `AVATAR_CHATGPT_BRIEF.md` (primo lotto di 8), `AVATAR_ASSET_PRODUCTION_LIST.md` |
+
+Testo della landing corretto: elenca solo le opzioni funzionanti e non promette più il battito di ciglia.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).
