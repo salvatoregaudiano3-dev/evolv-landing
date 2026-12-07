@@ -1,24 +1,53 @@
-# evolv-app integration kit (avatar engine, raster manifest v3)
+# evolv-app integration kit (avatar engine, raster manifest v3, editor V4)
 
 For the evolv-app session (Fable). Everything here was written in the landing repository and **proved on a
-scratch copy of `evolv-app` at `integration/redesign-v2` (5105071)**: nothing was committed or pushed to evolv-app.
-No React Native code was rendered: there is no device or simulator here.
+scratch copy of `evolv-app` at `integration/redesign-v2` (f20edca, which already contains the v04 kit imported at
+c28e168)**: nothing was committed or pushed to evolv-app. No React Native code was rendered: there is no device or
+simulator here.
 
-Legend: **verified** = run here (Node 22, tsc 5.9, vitest 5.1); **implemented-untested** = compiles against the real
-types, never executed on a device.
+Legend: **verified** = run here (Node 22, tsc, vitest); **implemented-untested** = compiles against the real types,
+never executed on a device.
+
+## What V4 adds (on top of the v04 kit the app already has)
+
+- **Derived eye colours** (engine `colour.ts`, published by the pipeline in manifest `derived` + 14 files × 2 tiers):
+  the adapter merges them into its raster engine as parts, so the 7 derived iris colours (+ the master's brown) are
+  `illustrated` options drawn by `resolveLayers`, listed by `assets.list()`, bundled by `gen-avatar-assets.cjs`
+  (56 assets, was 28). Eye colour: **8/8 per base**.
+- **Editor extension** (`editor-port.ts`, no change to port v1 types): `editorExtension(avatarEngine)` →
+  `{ editor(config, view), applyOption(config, slot, id), colours(gender, slot) }`. `editor()` is the engine's V4
+  editor model: per slot `working` options (each proven to change the raster plan), the slot's single `fixed` look,
+  and `planned` options (never selectable, with `requires`: the asset ids that would make them work), plus
+  thumbnails resolved through the app's resolver and a crop `region` per slot.
+- **`AvatarEditorV4.tsx`** (implemented-untested): reference editor driven only by that model; tabs = slots with
+  working options; ≥ 44 pt tiles (thumbnail, or the option's own plan cropped to the slot region, swatch dot for
+  colours); planned options only in a collapsed "Coming with new art" group when `showPlanned`
+  (`SHOW_PLANNED_AVATAR_OPTIONS`), disabled, with their asset need; otherwise only counted. This is the fix for the
+  owner's iPhone report ("too many options show PLANNED and change nothing"): `features/entry/AvatarEditor.tsx`
+  today lists planned options as choosable outlines.
+- **Breathing = rigid lift**: `AvatarLayers` gains `breathLift` (canvas units, engine `sampleIdle(t).breathLift`,
+  ≤ 3 px up, no scaling: a scale stretches the flattened face). Blink only when an eyes-closed overlay exists:
+  none is published, so no blink.
+
+Working options today (editor model, bust view, default look): **male 15** (eye colour 8, hairstyle 2, beard 2,
+top 3), **female 8** (eye colour 8). Everything else (skin, hair colour, face presets/features, build, bottom,
+shoes, accessories, full figure) needs art: male 135 planned, female 129 planned. Full view: no full master.
 
 ## Files
 
 | Here | Destination in evolv-app | Status |
 |---|---|---|
-| `.src/adapter-v04.ts` | `packages/avatar-engine/src/adapter-v04.ts` | verified (conformance) |
+| `.src/adapter-v04.ts` | `packages/avatar-engine/src/adapter-v04.ts` | verified (conformance + editor tests) |
+| `.src/editor-port.ts` | `packages/avatar-engine/src/editor-port.ts` (+ re-export in `index.ts`, `public.d.ts`) | verified (tsc incl. consumer probe, tests) |
 | `.src/tests/adapter-v04.test.ts` | `packages/avatar-engine/tests/adapter-v04.test.ts` | verified |
-| `state.ts` | `apps/mobile/src/avatar/customizer-state.ts` | verified (node --test here, vitest + tsc in the app) |
-| `.src/tests/customizer-state.test.ts` | `apps/mobile/src/avatar/customizer-state.test.ts` | verified (vitest, real port) |
-| `.src/rn/useAvatarCustomizer.tsx` | `apps/mobile/src/avatar/useAvatarCustomizer.tsx` | implemented-untested (tsc only) |
-| `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` | implemented-untested (tsc only) |
-| `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`) | implemented-untested (tsc against Skia 2.14.0 types, installed with `--no-save` in the scratch copy) |
-| `app-patch.diff` | the whole change set above, excluding `vendor/` and Skia | `git apply --check` clean on evolv-app 5105071 |
+| `.src/tests/public-entry.test.ts` | `packages/avatar-engine/tests/public-entry.test.ts` (new export name) | verified |
+| `state.ts` | `apps/mobile/src/avatar/customizer-state.ts` | verified (already in the app, unchanged) |
+| `.src/tests/customizer-state.test.ts` | `apps/mobile/src/avatar/customizer-state.test.ts` | verified (already in the app) |
+| `.src/rn/useAvatarCustomizer.tsx` | `apps/mobile/src/avatar/useAvatarCustomizer.tsx` | implemented-untested (already in the app) |
+| `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` (app version + `breathLift`) | implemented-untested (tsc only) |
+| `.src/rn/AvatarEditorV4.tsx` | `apps/mobile/src/components/avatar/AvatarEditorV4.tsx` | implemented-untested (tsc only) |
+| `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`) | implemented-untested |
+| `app-patch.diff` | the change set above on f20edca, excluding `vendor/` (9 files, incl. regenerated `bundledAssets.ts`) | `git apply --check` clean on a fresh clone of f20edca |
 
 `.src/` is a dot-folder on purpose: the landing's root `tsc` (`**/*.ts`) skips dot-folders, and these files import
 `@evolv/contracts`, `react-native` and the app's `vendor/`, which do not resolve in the landing.
@@ -26,44 +55,33 @@ types, never executed on a device.
 ## Steps
 
 ```
-# in evolv-app, on a new branch from integration/redesign-v2 (verified at 5105071)
-node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 74d55a9
+# in evolv-app, on a new branch from integration/redesign-v2 (verified at f20edca)
+node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 1f3001b
 git apply <evolv-landing>/integration/evolv-app/app-patch.diff
-node apps/mobile/scripts/gen-avatar-assets.cjs                           # 28 files, bundledAssets.ts unchanged
+node apps/mobile/scripts/gen-avatar-assets.cjs                           # 56 assets (patch already contains the result)
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
 npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 ```
 
-`--ref 74d55a9` is the landing commit verified with this exact procedure (branch `claude/evolv-avatar-25d-v03`; later
-commits on that branch touch only docs, not the vendored `src/avatar-engine/**`, `public/avatar/raster/**`,
-`tests/avatar-engine.test.ts`). Any later commit that touches those paths must be re-verified. The import script
-still prints `next: npm run check -w @evolv/avatar-engine`: that script does not exist; use `typecheck` + `test`
-(run through `npm test`, which is `vitest run --dir tests`; a bare `npx vitest run` also collects
-`vendor/tests/*.test.ts`, a node:test file, and reports it as "no test suite").
+`--ref 1f3001b` is the landing commit verified with this exact procedure (branch `v4d`, merged into
+`claude/evolv-avatar-25d-v03`; later V4-D commits touch only `integration/**`, docs and tests, not the vendored
+`src/avatar-engine/**`, `public/avatar/raster/**`, `tests/avatar-engine.test.ts`). Any later commit that touches those
+paths must be re-verified. Then wire `AvatarEditorV4` into the Avatar creation screen (see FABLE_PROMPT.md).
 
-What the patch does besides adding files: points `createAvatarEngine` (`src/index.ts`) at `createAvatarEngineV04`;
-**retires `adapter-v03.ts` and its test** (still in git history); updates the v03 mentions in `INTEGRATION.md`,
-`port.ts` and `conformance.ts` comments. `public.d.ts` is unchanged (same signature). Keeping v03 is not an option
-with this engine: it fails 3 tests (below).
+## Results on a scratch copy of evolv-app f20edca (verified, 2026-12-07)
 
-## Results on a scratch copy of evolv-app 5105071 (verified, 2026-12-06)
-
-- import at 74d55a9: 52 files; `tsc` of `tsconfig.json`, `tsconfig.strict.json`, `tests/consumer` pass.
-- **v03 after the import, before the patch: 38 tests, 35 passed, 3 failed** — (1) "every illustrated view resolves to
-  ordered layers inside the declared canvas": expected `[1024, 1536]`, got `[432, 336]` (v03 copies the cropped box but
-  lists every file at full-canvas size: a real bug against manifest v3); (2) "choices without accepted art are
-  reported…" and (3) "draws exactly what the engine's public studio draws… 300 random looks": v03 does not apply the
-  new compat/occlusion rules (an accessory hidden by a top reappears when the top is substituted).
-- **v04: `tests/adapter-v04.test.ts` 116 tests, 112 passed, 4 skipped, 0 failed.** The conformance suite (26 checks)
-  runs 4 times: the real vendored engine with `fileExists` and `create` (26/26), and three synthetic manifests derived
-  from the real one (full figure + blinks, split per gender, `vector: false`): skips = `fileExists` on synthetic files
-  (3) and the optional vector check when the vector renderer is off (1). The illustrated look is computed to a fixed
-  point (`settle()`), so `illustratedLook` is idempotent even when a substitution uncovers an occluded accessory.
-- independent QA (separate agent): every v04 layer's `pixelWidth/Height` equals the WebP header of its file, for both
-  tiers and every gender × illustrated option × view × stage width × pixel ratio: 1,596 layers, 0 mismatches.
-- whole package (`npm test -w @evolv/avatar-engine`): 4 files, 154 tests, 147 passed, 7 skipped, exit 0.
-- apps/mobile: `tsc` passes; vitest 10 files, 61/61 (includes the customizer state on the real port).
-- `app-patch.diff` (git format, 12 files) applies with `git apply --check` on a fresh clone of 5105071.
+- import at 1f3001b: 83 files (39 changed: derived eye layers, editor model, colour, face presets, …).
+- **Before the patch** (old v04 adapter on the new engine): avatar-engine 147 passed / 1 failed / 7 skipped — "every
+  listed asset has the pixel size of the real file, and every raster image is listed": the 28 derived eye files were
+  not listed (the old adapter ignores manifest `derived`).
+- **After the patch**: `npm run typecheck -w @evolv/avatar-engine` (tsconfig, strict, consumer probe) pass;
+  `npm test -w @evolv/avatar-engine`: 4 files, **158 tests, 151 passed, 7 skipped, 0 failed** (conformance 26/26 on
+  the real engine and the 3 synthetic manifests; 4 new editor/derived-colour tests: every working option changes
+  the plan, planned never selectable, eye colour 8/8 drawn from real files, guard refuses an engine without the
+  extension).
+- `npm run typecheck -w @evolv/mobile` passes; `npm test -w @evolv/mobile`: 10 files, **61/61** (after
+  `gen-avatar-assets.cjs`; without it `engine.test.ts` fails: 28 unbundled eye assets, as intended).
+- `app-patch.diff` applies with `git apply --check` on a fresh clone of f20edca.
 
 ## Adapter v04 behaviour
 
@@ -90,6 +108,10 @@ with this engine: it fails 3 tests (below).
   `bundledAssets.ts` are unchanged.
 
 ## Contract requests (port changes for you to decide; nothing was changed in your contracts)
+
+0. **Editor model** (new, V4): fold `editor-port.ts` (`editor`, `applyOption`, `colours`) into a port v2, or keep the
+   extension + `editorExtension()` guard (one new runtime export of `@evolv/avatar-engine`; `public-entry.test.ts`
+   updated accordingly). Also: `AvatarPose.breathOffsetY` should carry the raster lift (`sampleIdle().breathLift`).
 
 1. **Manifest loader**: `CreateAvatarEngineOptions.loadManifest?(file, gender): Promise<unknown>` (or an asset kind
    `"manifest"` in `AssetDescriptor`) so a split manifest can be bundled/fetched; the gender files must also be
@@ -125,6 +147,9 @@ camera frame (cover/contain), per-slot crossfade started on the new image's `onL
 UI-thread per-rig animation, tinting/blend/mask of raster art, snapshots for sharing, or many more layers.
 
 ## Residual risks
+
+- `AvatarEditorV4` and the `breathLift` prop were never rendered; crop tiles mount one `AvatarLayers` per tile
+  (base + option layer, same sources as the stage): check image-cache sharing and memory on a real phone.
 
 - Nothing rendered on iOS/Android/web: crossfade timing, `onLoad` on cached images, memory on a real phone untested.
 - Metro/Expo resolution of `.ts` import extensions in `vendor/` and of `@evolv/avatar-engine/assets/*`: unverified (as before).

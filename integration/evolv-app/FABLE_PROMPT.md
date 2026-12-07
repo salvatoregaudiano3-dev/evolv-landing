@@ -4,27 +4,36 @@ Da incollare nella sessione che sviluppa `salvatoregaudiano3-dev/evolv-app`.
 
 ---
 
-**Integrazione del motore avatar aggiornato (adapter v04) — incarico per il coordinatore / Agent 01**
+**Avatar Studio V4 nell'app: editor onesto + colore occhi — incarico per il coordinatore / Agent 01**
 
-Il motore avatar è stato aggiornato in `salvatoregaudiano3-dev/evolv-landing`, branch `claude/evolv-avatar-25d-v03`. Il commit verificato per l'import è **`74d55a9`**.
+Il motore avatar è stato aggiornato in `salvatoregaudiano3-dev/evolv-landing` (branch `claude/evolv-avatar-25d-v03`,
+lavoro V4-D). Il commit verificato per l'import è **`1f3001b`**. L'app è già sull'adapter v04 (import c28e168): questo
+kit si applica sopra `integration/redesign-v2` @ `f20edca`.
 
-Novità del motore:
-- livelli raster ritagliati, con box per livello;
-- manifest v3 con `assetVersion` e hash per file;
-- tier `md` / `full`;
-- manifest suddiviso per genere sopra 300 parti;
-- vista `full` e overlay occhi chiusi, pronti ma inattivi finché mancano le immagini;
-- regole di compatibilità e occlusione;
-- piano di caricamento progressivo;
-- modello di evoluzione del personaggio e transizioni (TypeScript puro, fuori dalla porta v1).
+Problema da risolvere (test del proprietario su iPhone): troppe opzioni mostrano PLANNED e non cambiano nulla.
+`features/entry/AvatarEditor.tsx` elenca le opzioni planned come contorni selezionabili.
 
-Il kit è in `integration/evolv-app/` di quel branch. Leggi prima `integration/evolv-app/README.md`.
+Novità:
+- **colore occhi realistico 8/8 per base**: 7 iridi derivate (manifest `derived`, solo l'iride ricolorata) + il
+  marrone del master. L'adapter le registra come parti: diventano opzioni `illustrated` disegnate da `resolveLayers`;
+- **estensione editor** `editorExtension(avatarEngine)` → `editor(config, view)`, `applyOption`, `colours`: il modello
+  editor V4 del motore. Per ogni slot: `working` (ognuna cambia davvero il disegno, provato dal motore), `fixed`
+  (l'unico look illustrato), `planned` (mai selezionabili, con gli asset che servono in `requires`). La porta v1 non
+  cambia;
+- **`AvatarEditorV4.tsx`** (implemented-untested): editor di riferimento guidato solo dal modello; tab solo per gli
+  slot con opzioni funzionanti; tile ≥ 44 pt; le planned solo in un gruppo chiuso "Coming with new art" quando
+  `showPlanned`, disabilitate;
+- **respiro = sollevamento rigido** (`AvatarLayers` prop `breathLift`, niente scala: il viso non si deforma). Nessun
+  blink: non esiste ancora un overlay occhi chiusi.
 
-Procedura, già eseguita su una copia temporanea di `integration/redesign-v2` @ `5105071`. Tutto verde:
+Oggi funzionano: **uomo 15 opzioni** (occhi 8, capelli 2, barba 2, top 3), **donna 8** (occhi 8). Tutto il resto
+(pelle, colore capelli, preset viso, corporatura, pantaloni, scarpe, accessori, figura intera) richiede nuove immagini.
+
+Procedura, già eseguita su una copia temporanea di `integration/redesign-v2` @ `f20edca`. Tutto verde:
 
 ```
-git switch -c agent/01-avatar-engine-v04 origin/integration/redesign-v2
-node packages/avatar-engine/scripts/import-engine.mjs --from <checkout di evolv-landing> --ref 74d55a9
+git switch -c agent/01-avatar-editor-v4 origin/integration/redesign-v2
+node packages/avatar-engine/scripts/import-engine.mjs --from <checkout di evolv-landing> --ref 1f3001b
 git apply <evolv-landing>/integration/evolv-app/app-patch.diff
 node apps/mobile/scripts/gen-avatar-assets.cjs
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
@@ -32,35 +41,19 @@ npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 ```
 
 Risultati attesi, così come misurati:
-- import: 52 file;
-- `adapter-v04.test.ts`: 116 test, 112 passati, 4 saltati. La suite di conformità passa 26/26 sul motore reale e gira anche su tre manifest sintetici: full + blink, split per genere, `vector: false`;
-- pacchetto: 154 test, 147 passati, 7 saltati;
-- mobile: tsc ok, vitest 61/61.
-- `npm run check -w @evolv/avatar-engine` non esiste: usa `typecheck` + `test`.
-
-Cosa cambia:
-- `createAvatarEngine` punta a `createAvatarEngineV04`.
-- `adapter-v03.ts` e il suo test vengono ritirati. Con il nuovo motore v03 fallisce 3 test su 38:
-  - dichiara a tutta tela le dimensioni dei file ritagliati (bug reale);
-  - non applica le regole di occlusione.
-- Nuovi file:
-  - `apps/mobile/src/avatar/customizer-state.ts`: stato di personalizzazione con storage iniettato, undo, dirty, migrazioni, un look per genere. È verificato.
-  - `useAvatarCustomizer.tsx` e `components/avatar/AvatarLayers.tsx`: **implemented-untested**. Hanno superato solo il typecheck, nessun rendering su dispositivo.
+- import: 83 file;
+- pacchetto avatar-engine: 158 test, 151 passati, 7 saltati (conformità 26/26; 4 test nuovi su editor e colori);
+- mobile: tsc ok, vitest 61/61; asset in bundle: 56 (erano 28).
 
 Cosa serve da voi:
-1. Collegare `AvatarLayers` alla schermata Avatar creation e all'`AvatarView` della Home, al posto del segnaposto. Poi verificare il rendering su **iOS e Android reali o su simulatore**: crossfade, `onLoad` con immagini in cache, memoria. Qui nessun rendering React Native è stato verificato; va dichiarato tale finché non lo fate.
-2. Verificare la risoluzione Metro/Expo di `vendor/` (estensioni `.ts` negli import) e del subpath `@evolv/avatar-engine/assets/*`. Non è mai stata verificata.
-3. Costruire l'adapter con `vector: false`: l'app non disegna il prototipo vettoriale, quindi le opzioni senza illustrazione devono risultare `planned`.
-4. Decidere le richieste di contratto elencate nel README:
-   - loader del manifest split;
-   - overlay nel `LayerPlan` per il blink;
-   - viste per genere;
-   - sezione evolution in sola lettura;
-   - transizioni tra look;
-   - pose per rig (bump di versione della porta).
-   - Le ha già sollevate anche il modulo evolution: `AvatarStage[]` ufficiale, `daysSinceLastCheckIn` comprensivo di giorni di riposo e freeze, `restDaysLast7`, persistenza delle preferenze di evoluzione e del picco, evento di cambio stadio.
-5. Skia non serve per la pila statica di livelli. `AvatarLayersSkia.tsx` è nel kit ma non nella patch: adottatelo solo per animazione per rig sul thread UI, tinte o maschere, snapshot.
+1. Sostituire le righe di opzioni di `AvatarEditor.tsx` con `AvatarEditorV4` (`engine={avatarEngine}`,
+   `showPlanned={SHOW_PLANNED_AVATAR_OPTIONS}`, `onChange={(next) => customizer.apply(next)}`), passare la vista della
+   camera (`face`/`bust`; `full` resta disabilitata finché manca il master a figura intera).
+2. Verificare su **iPhone/Android reali o simulatore**: tile ≥ 44 pt, crop delle tile senza miniatura, memoria
+   (una `AvatarLayers` per tile), respiro con `breathLift` (`sampleIdle(t).breathLift` del motore). Finché non lo fate,
+   resta implemented-untested.
+3. Decidere la richiesta di contratto 0 del README (estensione editor in una porta v2; `breathOffsetY` per il lift).
 
-Regole: l'evoluzione non produce mai cambi automatici del corpo. La corporatura è una scelta dell'utente, ed è coerente con il vostro commit `e70c814`. Le opzioni senza illustrazione si mostrano come `planned`. Non modificare `vendor/` a mano: si aggiorna solo con `import-engine.mjs`.
-
-Se un commit successivo del branch della landing tocca `src/avatar-engine/**`, `public/avatar/raster/**` o `tests/avatar-engine.test.ts`, l'import va ri-verificato con la stessa procedura.
+Regole: nessuna opzione che non cambia il disegno va mostrata come scelta. Non modificare `vendor/` a mano: si
+aggiorna solo con `import-engine.mjs`. Se un commit successivo della landing tocca `src/avatar-engine/**`,
+`public/avatar/raster/**` o `tests/avatar-engine.test.ts`, l'import va ri-verificato con la stessa procedura.

@@ -21,11 +21,18 @@
  *   an overlay to the app, so the illustrated blink clip stays "planned" and says exactly why;
  * - availability: "illustrated" = accepted raster art; otherwise "vector" while the procedural prototype is
  *   exposed (`vector !== false`), "planned" when it is not (then nothing at all can draw the value).
+ * - derived colour layers (manifest `derived`, engine colour.ts): published iris recolours are merged into the raster
+ *   engine as parts (key = slot, value = catalogue hex), so eye colours are illustrated options drawn by
+ *   `resolveLayers` like any part, and listed in `assets.list()`;
+ * - editor extension (editor-port.ts, not part of port v1): `editor(config, view)` = the engine's V4 editor model
+ *   (working / fixed / planned options, proven by plan diff) with thumbnails resolved through the app's resolver,
+ *   `applyOption`, `colours`.
  */
 import { err, ok } from "@evolv/contracts";
 import type { AppError, AvatarAssetAvailability, AvatarConfigV1, AvatarDocument, AvatarGender, AvatarView, Result } from "@evolv/contracts";
 import SOURCE from "../vendor/SOURCE.json";
 import * as engine from "../vendor/src/avatar-engine/index.ts";
+import type { AvatarEditorExtension, ColourDerivation, EditorModelV4, EditorOptionV4, EditorSlotId, EditorSlotV4, EditorView } from "./editor-port";
 import { AVATAR_PORT_VERSION } from "./port";
 import type {
   AssetDescriptor,
@@ -77,9 +84,24 @@ export type AvatarOverlays<S> = {
   /** eyes-closed image of the look and view, drawn only while the eyelid pose is ≥ 0.5 (engine `rasterBlinkWindows`) */
   blink?: AvatarLayer<S>;
 };
-export type AvatarEnginePortV04<S> = AvatarEnginePort<S> & {
-  overlays(config: AvatarConfig, view: AvatarView, pixelRatio: number, options?: ResolveOptions): AvatarOverlays<S>;
-};
+export type AvatarEnginePortV04<S> = AvatarEnginePort<S> &
+  AvatarEditorExtension<S> & {
+    overlays(config: AvatarConfig, view: AvatarView, pixelRatio: number, options?: ResolveOptions): AvatarOverlays<S>;
+  };
+
+/* The engine's editor types must fit the hand-written extension types (compile-time proof, both directions on ids). */
+export type EngineEditorSlotIsPortSlot = Assert<Equal<engine.EditorSlotId, EditorSlotId>>;
+export type EngineEditorViewIsPortView = Assert<Equal<engine.EditorView, EditorView>>;
+
+/**
+ * Published derived colour layers as raster parts. Only layers drawn over the base, for a slot the config stores as
+ * a hex (eye colour today); a derived layer over a hair part (hair colour) would need the engine to compose it.
+ */
+export function derivedParts(manifest: engine.RasterManifest) {
+  return (manifest.derived ?? [])
+    .filter((d) => d.status === "derived" && d.over === "base" && d.slot === "eyeColor")
+    .map((d) => ({ gender: d.gender, key: d.slot, value: d.value.toUpperCase(), view: d.view, layer: d.layer, src: d.src, box: d.box, qa: { status: "ok", failures: [] as string[] } }));
+}
 
 const GENDERS: AvatarGender[] = ["m", "f"];
 const VIEWS: AvatarView[] = ["face", "bust", "full"];
@@ -151,6 +173,10 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
   const vectorOn = options.vector !== false;
   const fallback: AvatarAssetAvailability = vectorOn ? "vector" : "planned";
   const R = engine.createRasterEngine(manifest);
+  // derived colour layers of a gender join its parts once its data is in (inline: now; split: after ready(g))
+  const DERIVED = derivedParts(manifest);
+  const addDerived = (g: AvatarGender) => R.addRasterData({ parts: DERIVED.filter((p) => p.gender === g) });
+  for (const g of GENDERS) if (R.rasterGenderLoaded(g)) addDerived(g);
   const ref = (g: AvatarGender): AvatarConfig => engine.DEFAULTS[g];
 
   /* ───────────── tiers ───────────── */
@@ -190,6 +216,7 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
     if (!loader) return Promise.reject(new Error(`avatar-engine adapter ${ADAPTER_ID}: the manifest is split per gender and no loadManifest was given`));
     const p = R.loadRasterGender(g, (url) => loader(fileOf(url), g)).then(
       () => {
+        addDerived(g);
         generation++;
         loading.delete(g);
       },
@@ -481,6 +508,70 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
     return { breathScale: p.breathScale, breathOffsetY: p.breathY, headRotationDeg: p.headRot, headOffsetX: p.headDX, headOffsetY: p.headDY, eyelid: p.lid };
   };
 
+  /* ───────────── editor extension (editor-port.ts) ───────────── */
+
+  /** Square region of the bust canvas that shows a slot (same framing as the landing studio's crop thumbnails). */
+  const regionOf = (slot: EditorSlotId, g: AvatarGender): AvatarBox => {
+    const a = R.RASTER_MASTERS[g].anchors;
+    const ex = (a.eyeL[0] + a.eyeR[0]) / 2;
+    const ey = (a.eyeL[1] + a.eyeR[1]) / 2;
+    const d = a.eyeR[0] - a.eyeL[0];
+    const ear = a.earR[0] - a.earL[0];
+    let [cx, cy, side] = [ex, (a.top[1] + a.chin[1]) / 2, (a.chin[1] - a.top[1]) * 1.15];
+    if (slot === "eyeColor" || slot === "eyes") [cx, cy, side] = [ex, ey, d * 1.45];
+    else if (slot === "brows") [cx, cy, side] = [ex, ey - d * 0.2, d * 1.6];
+    else if (slot === "nose" || slot === "lips") [cx, cy, side] = [ex, (ey + a.chin[1]) / 2, ear * 0.9];
+    else if (slot === "hair" || slot === "hairColor") [cx, cy, side] = [ex, a.top[1] + ear * 0.6, ear * 1.55];
+    else if (slot === "beard") [cx, cy, side] = [a.mouth[0], a.mouth[1], ear * 1.15];
+    else if (slot !== "preset" && slot !== "skin" && slot !== "face") [cx, cy, side] = [a.neck[0], a.neck[1] + ear * 0.5, ear * 2.4];
+    return { x: cx - side / 2, y: cy - side / 2, w: side, h: side };
+  };
+
+  const editorOption = (g: AvatarGender, o: engine.EditorOption): EditorOptionV4<S> => {
+    const { thumbnail: tk, patch, ...rest } = o;
+    let thumbnail: AvatarThumbnail<S> | undefined;
+    if (tk) {
+      const i = tk.indexOf(":");
+      const t = R.rasterThumb(g, tk.slice(0, i) as AvatarSlot, tk.slice(i + 1));
+      if (t) {
+        const key = thumbKey(t.src);
+        thumbnail = { key, source: resolveKey(key), size: manifest.thumbSize, placeholderColor: t.color };
+      }
+    }
+    const p: Partial<AvatarConfigV1> = patch;
+    return { ...rest, patch: p, ...(thumbnail ? { thumbnail } : {}) };
+  };
+
+  const editor = (config: AvatarConfig, view: EditorView): EditorModelV4<S> => {
+    const c = engine.sanitize(config).config;
+    need(c.gender);
+    const m = engine.editorModel(c, view, { engine: R });
+    return {
+      ...m,
+      views: m.views.map((v) => ({ ...v, requires: [...v.requires] })),
+      sections: m.sections.map((s) => ({
+        id: s.id,
+        label: s.label,
+        slots: s.slots.map(
+          ({ fixed, ...sl }): EditorSlotV4<S> => ({
+            ...sl,
+            working: sl.working.map((o) => editorOption(c.gender, o)),
+            ...(fixed ? { fixed: editorOption(c.gender, fixed) } : {}),
+            planned: sl.planned.map((o) => editorOption(c.gender, o)),
+            region: regionOf(sl.id, c.gender),
+          }),
+        ),
+      })),
+    };
+  };
+
+  const colours = (g: AvatarGender, slot: ColourDerivation["slot"]): ColourDerivation[] =>
+    engine.COLOUR_TARGETS[slot].map((id) => {
+      const a = engine.colourAvailability(g, slot, id);
+      const published = a.status === "derived" && (manifest.derived ?? []).some((d) => d.gender === g && d.slot === slot && d.id === id);
+      return { slot, gender: g, id, value: a.value, status: a.status, published, ...(a.note ? { note: a.note } : {}) };
+    });
+
   /* ───────────── configuration ───────────── */
 
   const sanitize = (input: unknown): SanitizeResult => engine.sanitize(input);
@@ -543,6 +634,9 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
     clips: () => engine.CLIPS.map(clipInfo),
     pose,
     overlays,
+    editor,
+    applyOption: (config, slot, optionId) => engine.applyEditorOption(config, slot, optionId),
+    colours,
     assets: {
       // split manifest: complete once ready() has loaded every gender (before that: masters + loaded genders)
       list: () => indexes().assets.map((a) => ({ ...a })),
