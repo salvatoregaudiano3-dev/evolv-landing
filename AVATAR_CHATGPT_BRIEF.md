@@ -1,5 +1,7 @@
 # EVOLV — Brief per ChatGPT: lotto 1, figura intera e corporature (V5)
 
+> **Prima di questo lotto: il lotto sperimentale** ([`AVATAR_V5_LAB_BRIEF.md`](AVATAR_V5_LAB_BRIEF.md), 53 immagini in ondate). Il lotto 1 completo parte solo dopo i verdetti T3, T4 e T6. Le immagini sperimentali usano gli stessi nomi e gli stessi prompt, quindi nessuna va rifatta.
+
 > **Il brief precedente (8 immagini, 7 dicembre) è sospeso.** È stato scritto per una sola corporatura e per teste con i capelli disegnati nella base. Se hai già generato quelle immagini, tienile come materiale di prova, non come asset finali. Perché: `AVATAR_INCLUSIVE_PLAN.md` §0.
 
 Il lotto 1 contiene **33 immagini per genere, 66 in tutto**. Prompt completi e tabelle: `AVATAR_ASSET_PRODUCTION_LIST.md` §2–3. Qui sotto trovi l'ordine e i primi prompt già composti per la corporatura `medium`. Le altre corporature si ottengono sostituendo la frase `{BUILD}` con quella della tabella §3 della lista.
