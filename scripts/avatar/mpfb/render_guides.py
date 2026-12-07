@@ -60,13 +60,21 @@ import zlib
 import struct
 
 BUILDS = {
+    # The 8 V5 builds per gender (src/avatar-engine/catalog.ts BUILDS; stocky male only, curvy female only).
     # name: macro dict (MakeHuman macro sliders, 0..1; 0.5 = average) + extra targets
     # "_arm": factor on --arm-angle (heavier builds keep the arms further from the torso)
+    # "_targets": the torso/measure-* targets are the fine calibration of shoulder / chest / waist / hip widths
+    # against the catalogue's ratios to medium (scripts/avatar/mpfb/calibrate.py; --spec overrides this table).
     "very-slim": {"weight": 0.0, "muscle": 0.35, "proportions": 0.6},
+    "slim": {"weight": 0.25, "muscle": 0.45, "proportions": 0.6},
     "medium": {"weight": 0.5, "muscle": 0.5, "proportions": 0.5},
+    "athletic": {"weight": 0.5, "muscle": 0.8, "proportions": 0.7, "_arm": 0.95},
     "muscular": {"weight": 0.6, "muscle": 1.0, "proportions": 0.8, "_arm": 0.85},
-    "stocky": {"weight": 0.85, "muscle": 0.8, "proportions": 0.25, "height": 0.4, "_arm": 0.8},
-    "plus-soft": {"weight": 1.0, "muscle": 0.0, "proportions": 0.0, "_arm": 0.65,
+    "stocky": {"weight": 0.85, "muscle": 0.8, "proportions": 0.25, "height": 0.4, "_arm": 0.8, "_genders": "m"},
+    "curvy": {"weight": 0.6, "muscle": 0.4, "proportions": 0.3, "_arm": 0.85, "_genders": "f",
+              "_targets": {"hip/hip-scale-horiz-incr": 0.6}},
+    "full": {"weight": 0.8, "muscle": 0.35, "proportions": 0.25, "_arm": 0.75},
+    "very-full": {"weight": 1.0, "muscle": 0.0, "proportions": 0.0, "_arm": 0.65,
                   "_targets": {"stomach/stomach-pregnant-incr": 0.35}},
 }
 GENDERS = {"m": 1.0, "f": 0.0}
@@ -91,11 +99,15 @@ def parse_args():
     p.add_argument("--full-height-m", type=float, default=2.0,
                    help="world height covered by the full-body canvas (fixed for every build)")
     p.add_argument("--normal-flip-x", action="store_true")
+    p.add_argument("--spec", help="JSON file {build: macro dict} overriding BUILDS (calibration)")
+    p.add_argument("--views", default="full,bust", help="comma list of views to render")
     p.add_argument("--no-sheet", action="store_true")
     return p.parse_args(argv)
 
 
 ARGS = parse_args()
+if ARGS.spec:
+    BUILDS.update(json.load(open(ARGS.spec)))
 
 # When run as a plain Python module (pip bpy), keep Blender's user config in a temp dir so
 # the MPFB extension can be "installed" without touching ~/.config/blender.
@@ -218,6 +230,7 @@ def pose_arms(hs, basemesh, angle_deg):
 
 def build_body(hs, ts, ls, gender, build):
     spec = dict(BUILDS[build])
+    spec.pop("_genders", None)
     extra = spec.pop("_targets", {})
     arm = ARGS.arm_angle * spec.pop("_arm", 1.0)
     macro = ts.get_default_macro_info_dict()
@@ -292,6 +305,32 @@ def anchors_world(basemesh, rig):
     # neck anchor as in masters.json = base of the neck at the front; use joint-neck x/z
     # MakeHuman joint-l-* is on the character's left = +X = image right.
     return {k: np.asarray(v, dtype=float) for k, v in a.items()}
+
+
+def export_verts(basemesh, cam, res, path):
+    """Projected body vertices (same topology for every build: dense build-to-build correspondences) with a
+    front-facing flag, for the garment transfer test (scripts/avatar/hybrid.py transfer_garment)."""
+    sub = basemesh.modifiers.get("subdiv")
+    mask = basemesh.modifiers.get("Hide helpers")
+    for m in (sub, mask):
+        if m:
+            m.show_viewport = False
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = basemesh.evaluated_get(dg)
+    me = ev.to_mesh()
+    co = np.array([(ev.matrix_world @ v.co)[:] for v in me.vertices], dtype=np.float32)
+    nm = np.array([(ev.matrix_world.to_3x3() @ v.normal)[:] for v in me.vertices], dtype=np.float32)
+    ev.to_mesh_clear()
+    for m in (sub, mask):
+        if m:
+            m.show_viewport = True
+    bodyg = basemesh.vertex_groups["body"].index
+    body = np.array([any(e.group == bodyg for e in v.groups) for v in basemesh.data.vertices])
+    w, h = res
+    sc = cam.data.ortho_scale / max(w, h)
+    px = (co[:, 0] - cam.location.x) / sc + w / 2.0
+    py = h / 2.0 - (co[:, 2] - cam.location.z) / sc
+    np.savez_compressed(path, x=px.astype(np.float32), y=py.astype(np.float32), front=(nm[:, 1] < -0.15) & body, body=body)
 
 
 # ----------------------------------------------------------------------------- camera
@@ -451,6 +490,8 @@ def main():
     summary = {}
     for g in ARGS.genders.split(","):
         for build in ARGS.builds.split(","):
+            if g not in BUILDS[build].get("_genders", "mf"):
+                continue
             t1 = time.time()
             reset_scene()
             scene = bpy.context.scene
@@ -464,27 +505,35 @@ def main():
                     "arm_angle_deg": arm, "anchors_world_m": {k: v.round(4).tolist() for k, v in anchors.items()}}
             # full body: fixed scale for every build, ground 3% above the bottom edge
             fh = ARGS.full_height_m
-            cam = make_camera(scene, 0.0, anchors["ground"][2] + fh / 2.0 - 0.03 * fh, fh, FULL_RES)
-            t2 = time.time()
-            stats, dn, nrgb, alpha = render_view(scene, basemesh, mats, tag + "_full", ARGS.out, tmp)
-            info["full"] = {"res": FULL_RES, "ortho_scale_m": fh, "metres_per_px": fh / FULL_RES[1],
-                            "anchors_px": {k: project(v, cam, FULL_RES) for k, v in anchors.items()},
-                            "render_s": round(time.time() - t2, 2), **stats}
-            bpy.data.objects.remove(cam, do_unlink=True)
-            # bust: aligned to master anchors
-            cx, cz, osc, target = bust_framing(anchors, g, BUST_RES)
-            cam = make_camera(scene, cx, cz, osc, BUST_RES)
-            t3 = time.time()
-            bstats, bdn, _, balpha = render_view(scene, basemesh, mats, tag + "_bust", ARGS.out, tmp)
-            apx = {k: project(v, cam, BUST_RES) for k, v in anchors.items()}
-            resid = {k: round(float(np.hypot(apx[w][0] - target[k][0], apx[w][1] - target[k][1])), 1)
-                     for k, w in (("top", "top"), ("chin", "chin"), ("eyeL", "eyeR"), ("eyeR", "eyeL"))
-                     if k in target and w in apx}
-            info["bust"] = {"res": BUST_RES, "ortho_scale_m": osc, "metres_per_px": osc / BUST_RES[1],
-                            "anchors_px": apx, "fit_residual_px": resid,
-                            "note": "anchor keys are character-side (eyeL = character's left = image right); "
-                                    "masters.json eyeL is image-left",
-                            "render_s": round(time.time() - t3, 2), **bstats}
+            views = ARGS.views.split(",")
+            dn = nrgb = alpha = bdn = None
+            stats = {"silhouette_px_wide": None}
+            resid = {}
+            if "full" in views:
+                cam = make_camera(scene, 0.0, anchors["ground"][2] + fh / 2.0 - 0.03 * fh, fh, FULL_RES)
+                t2 = time.time()
+                stats, dn, nrgb, alpha = render_view(scene, basemesh, mats, tag + "_full", ARGS.out, tmp)
+                export_verts(basemesh, cam, FULL_RES, os.path.join(ARGS.out, tag + "_full_verts.npz"))
+                info["full"] = {"res": FULL_RES, "ortho_scale_m": fh, "metres_per_px": fh / FULL_RES[1],
+                                "anchors_px": {k: project(v, cam, FULL_RES) for k, v in anchors.items()},
+                                "render_s": round(time.time() - t2, 2), **stats}
+                bpy.data.objects.remove(cam, do_unlink=True)
+            if "bust" in views:
+                # bust: aligned to master anchors
+                cx, cz, osc, target = bust_framing(anchors, g, BUST_RES)
+                cam = make_camera(scene, cx, cz, osc, BUST_RES)
+                t3 = time.time()
+                bstats, bdn, _, balpha = render_view(scene, basemesh, mats, tag + "_bust", ARGS.out, tmp)
+                apx = {k: project(v, cam, BUST_RES) for k, v in anchors.items()}
+                export_verts(basemesh, cam, BUST_RES, os.path.join(ARGS.out, tag + "_bust_verts.npz"))
+                resid = {k: round(float(np.hypot(apx[w][0] - target[k][0], apx[w][1] - target[k][1])), 1)
+                         for k, w in (("top", "top"), ("chin", "chin"), ("eyeL", "eyeR"), ("eyeR", "eyeL"))
+                         if k in target and w in apx}
+                info["bust"] = {"res": BUST_RES, "ortho_scale_m": osc, "metres_per_px": osc / BUST_RES[1],
+                                "anchors_px": apx, "fit_residual_px": resid,
+                                "note": "anchor keys are character-side (eyeL = character's left = image right); "
+                                        "masters.json eyeL is image-left",
+                                "render_s": round(time.time() - t3, 2), **bstats}
             info["total_s"] = round(time.time() - t1, 2)
             info["build_s"] = round(t_build, 2)
             with open(os.path.join(ARGS.out, tag + ".json"), "w") as f:
@@ -495,7 +544,7 @@ def main():
             sheet.append((tag, dn, nrgb, alpha, bdn))
     with open(os.path.join(ARGS.out, "summary.json"), "w") as f:
         json.dump({"total_s": round(time.time() - t0, 1), "bodies": summary}, f, indent=1)
-    if not ARGS.no_sheet:
+    if not ARGS.no_sheet and all(x[1] is not None and x[4] is not None for x in sheet):
         contact_sheet(ARGS.out, sheet)
     shutil.rmtree(tmp, ignore_errors=True)
     print(f"done in {time.time() - t0:.1f}s -> {ARGS.out}")
