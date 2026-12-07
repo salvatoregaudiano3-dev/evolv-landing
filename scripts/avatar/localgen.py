@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 SDXL_INPAINT = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"  # CreativeML OpenRAIL++-M
+SDXL_REVISION = "115134f363124c53c7d878647567d04daf26e41e"  # pinned commit: the same weights on every machine
 BG_MODEL = "birefnet-general-lite"  # MIT; same accuracy as birefnet-general on the masters (§1), 224 MB instead of 973 MB. Not "bria-rmbg" (rembg's default: CC BY-NC) nor "ben3" (DINOv3 licence)
 NEGATIVE = "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry"
 GREY = 128  # the figure is shown to the model on the flat #808080 of the prompts
@@ -114,7 +115,7 @@ def pipeline(cache):
         import torch
         from diffusers import StableDiffusionXLInpaintPipeline
         dev, dt = device_dtype()
-        p = StableDiffusionXLInpaintPipeline.from_pretrained(SDXL_INPAINT, torch_dtype=dt, variant="fp16", cache_dir=cache)
+        p = StableDiffusionXLInpaintPipeline.from_pretrained(SDXL_INPAINT, revision=SDXL_REVISION, torch_dtype=dt, variant="fp16", cache_dir=cache)
         p = p.to(dev)
         p.set_progress_bar_config(disable=True)
         if dev == "cpu":
@@ -151,11 +152,16 @@ def inpaint(a, mask, prompt, *, strength=0.99, steps=20, seed=1, cfg=7.0, feathe
 
 # ───────────── background ─────────────
 
+_BG = {}
+
+
 def remove_bg(rgb_u8, model=BG_MODEL):
     from rembg import new_session, remove
     if model in ("bria-rmbg", "ben3"):
         raise SystemExit(f"{model}: licence not usable commercially here (AVATAR_LOCAL_GENERATION.md §4)")
-    return np.asarray(remove(Image.fromarray(rgb_u8), session=new_session(model)))
+    if model not in _BG:
+        _BG[model] = new_session(model)  # loaded once per process
+    return np.asarray(remove(Image.fromarray(rgb_u8), session=_BG[model]))
 
 
 # ───────────── batch ─────────────
