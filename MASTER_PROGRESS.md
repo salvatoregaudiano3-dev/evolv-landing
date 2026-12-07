@@ -105,6 +105,11 @@ Testo della landing corretto: elenca solo le opzioni funzionanti e non promette 
 - **Non verificato:** T1–T6 sulle immagini reali, rendering React Native / Skia su dispositivo, `app-patch.diff` del kit (non rigenerato).
 - **Lotto di validazione:** 53 immagini in 4 ondate con cancello G1: `AVATAR_V5_LAB_BRIEF.md`, prompt in `AVATAR_V5_LAB_PROMPTS.md`.
 
+## 2026-12-07 — Generazione locale gratuita (alternativa a ChatGPT)
+
+- ChatGPT non rispetta le master. Alternativa provata: inpainting SDXL **solo dentro una maschera**, con i pixel originali reincollati fuori (identici bit per bit), più deformazione TPS per la corporatura. Strumento `scripts/avatar/localgen.py`, documento `AVATAR_LOCAL_GENERATION.md`.
+- Esiti: canotta, corporatura esile e robusta riuscite sul busto; solo prompt per la corporatura **fallito**; plus-size "morbido" non ancora raggiunto; figura intera e Mac non provati.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

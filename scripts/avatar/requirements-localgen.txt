@@ -1,0 +1,11 @@
+# scripts/avatar/localgen.py: a separate virtualenv (python3 -m venv .venv-localgen). Free, open source.
+# Mac (Apple Silicon): the default torch wheel includes MPS. Linux/Kaggle/Colab: the default wheel includes CUDA.
+torch
+diffusers>=0.30
+transformers
+accelerate
+safetensors
+huggingface_hub
+rembg[cpu]   # background: always with -m/--model birefnet-general (MIT), never the default bria-rmbg
+pillow
+numpy
