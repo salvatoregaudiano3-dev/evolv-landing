@@ -77,6 +77,20 @@ regola "nessuna trasformazione fisica automatica": landing sospesa, da decidere)
 
 Testo della landing corretto: elenca solo le opzioni funzionanti e non promette più il battito di ciglia.
 
+## 2026-12-07 — Piano V5: personalizzazione inclusiva (solo piano, nessun asset nuovo)
+
+- Corporature portate a priorità 1: 8 per genere, discrete. Regolazione graduale solo dopo il test T6. Piano: `AVATAR_INCLUSIVE_PLAN.md`.
+- Riduzioni:
+  - base minima con capi additivi (i capi non si moltiplicano per tono);
+  - testa a risoluzione busto riusata in tutte le viste e corporature;
+  - teste con capelli corti;
+  - trasferimento di tono e colore capelli da un riferimento [ipotesi, T1/T2/T5];
+  - capi deformati tra corporature vicine [ipotesi, T3].
+- Conteggi: lancio ricco ≈ 366, catalogo completo ≈ 625 se i test passano, ≈ 2.000 se falliscono.
+- Lista di produzione riscritta (V5, prompt esatti). Brief del lotto 1 al posto di quello da 8 immagini, sospeso.
+- Timeline della landing: rimosso il passaggio di corporatura `lean`→`strong` legato ai livelli.
+- Modifiche E1–E8 al motore e alla pipeline: pianificate, non eseguite. E1 (figura intera 2:3) è da fare prima di importare il lotto 1.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

@@ -7,10 +7,10 @@ import { DEFAULT_AVATAR, type AvatarConfig } from "@/lib/avatar";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 
 const STAGES: { day: string; level: number; title: string; body: string; aura: number; cfg: AvatarConfig }[] = [
-  { day: "Day 1", level: 1, title: "The decision", body: "You create your avatar as you are today. Honest starting point, no filters.", aura: 0.08, cfg: { ...DEFAULT_AVATAR, build: "lean", outfit: "hoodie", outfitColor: "#2A2B2E" } },
-  { day: "Day 30", level: 8, title: "Momentum", body: "Habits start to stick. Your avatar's posture, energy and attributes begin to shift.", aura: 0.28, cfg: { ...DEFAULT_AVATAR, build: "lean" } },
-  { day: "Day 90", level: 19, title: "Identity", body: "It's no longer effort — it's who you are. New outfits and places unlock.", aura: 0.55, cfg: { ...DEFAULT_AVATAR, build: "athletic", accessories: ["watch"] } },
-  { day: "Day 365", level: 42, title: "Your future self", body: "One year of real choices, visible in one character. You built this.", aura: 0.95, cfg: { ...DEFAULT_AVATAR, build: "strong", outfitColor: "#E9E3D8", accessories: ["watch", "chain"] } },
+  { day: "Day 1", level: 1, title: "The decision", body: "You create your avatar as you are today. Honest starting point, no filters.", aura: 0.08, cfg: { ...DEFAULT_AVATAR, outfit: "hoodie", outfitColor: "#2A2B2E" } },
+  { day: "Day 30", level: 8, title: "Momentum", body: "Habits start to stick. Your avatar gains energy, presence and new details. Its body stays exactly as you chose it.", aura: 0.28, cfg: { ...DEFAULT_AVATAR } },
+  { day: "Day 90", level: 19, title: "Identity", body: "It's no longer effort — it's who you are. New outfits and places unlock.", aura: 0.55, cfg: { ...DEFAULT_AVATAR, accessories: ["watch"] } },
+  { day: "Day 365", level: 42, title: "Your future self", body: "One year of real choices, visible in one character. You built this.", aura: 0.95, cfg: { ...DEFAULT_AVATAR, outfitColor: "#E9E3D8", accessories: ["watch", "chain"] } },
 ];
 
 /** 6 — Evolution timeline. Desktop: pinned horizontal scroll. Mobile: vertical cards (native scroll). */
