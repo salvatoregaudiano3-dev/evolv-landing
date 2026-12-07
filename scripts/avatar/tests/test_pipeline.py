@@ -228,10 +228,13 @@ class Import(unittest.TestCase):
         print("\n" + out)
         self.assertEqual(code, 2)
         self.assertEqual(self.state(), before)
-        lines = {l.split()[0]: l for l in out.splitlines() if l.startswith(("m_", "f_", "Hair"))}
+        lines = {}  # first table (the plan); the verdict table that follows repeats the names
+        for l in out.splitlines():
+            if l.startswith(("m_", "f_", "Hair")):
+                lines.setdefault(l.split()[0], l)
         self.assertIn("import", lines["m_bust_hair_buzz.png"])
         self.assertIn("already imported", lines["m_bust_hair_slick.png"])
-        for f, why in {"m_bust_hair_mohawk.png": "not a catalogue id", "f_bust_beard_short.png": "not a catalogue id", "m_full_hair_slick.png": "no full master",
+        for f, why in {"m_bust_hair_mohawk.png": "not a catalogue id", "f_bust_beard_short.png": "not a catalogue id", "m_full_hair_slick.png": "differs from the master canvas 1024x2048",
                        "m_bust_shoes_minimal.png": "no extraction kind", "m_bust_beard_full.png": "no alpha", "m_bust_beard_goatee.png": "aspect",
                        "m_bust_beard_mustache.png": "background not transparent", "m_bust_top_tee.png": "not a readable image"}.items():
             self.assertIn("reject", lines[f], f)
@@ -260,7 +263,7 @@ class Import(unittest.TestCase):
         before = self.state()
         code, out, _ = self.run_import()
         self.assertEqual(code, 2)
-        self.assertIn("0 to import, 2 already imported", out)
+        self.assertIn("0 to import, 0 staged (recognised, extraction pending), 2 already imported", out)
         self.assertEqual(self.state(), before)
 
     def test_3_failed_build_rolls_back(self):
