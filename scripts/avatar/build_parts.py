@@ -463,7 +463,7 @@ def publish_v5(masters, codec, promoted):
                 box, _ = export_cropped(b["layer"], b["src"], codec)
                 st = "ok" if f"{g}:body:{vn}:{key}" in promoted and b.get("status") != "needs-fix" else b.get("status") if b.get("status") == "needs-fix" else "experimental"
                 bodies.setdefault((g, vn), {})[key] = {"build": b["build"], "tone": b["tone"], "src": web(b["src"]), "box": box, "head": b["head"],
-                                                       "anchors": b["anchors"], "status": st}
+                                                       "anchors": b["anchors"], "status": st, "depicts": b.get("depicts", V5.BODY_DEPICTS)}
                 rows.append(f"| {g} | {vn} body {key} | {st} | {box} | {kb(b['src'])} / {kb(md_path(b['src']))} | scale {b['qa']['headScale']}, rot {b['qa']['headRotationDeg']}°, residual {b['qa']['registration'].get('residualPx')} px |")
     return heads, bodies, rows
 

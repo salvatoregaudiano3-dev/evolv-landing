@@ -54,6 +54,9 @@ V5_BUILDS = {
 DEFAULT_BUILD = "medium"
 OUTFIT_DEFAULT = {"m": (("top", "tee"), ("bottom", "joggers"), ("shoes", "trainers")),
                   "f": (("top", "tee"), ("bottom", "leggings"), ("shoes", "trainers"))}
+# what every V5 base already wears (AVATAR_V5_CONTRACT: bodies[key].depicts): the minimal base is the tank (m) /
+# sports bra (f, catalogue id "tank" too)
+BODY_DEPICTS = {"top": "tank"}
 PRESET = re.compile(r"^p\d\d$")
 
 SRC_DIR = "art/avatar/v5"  # delivered V5 sources (lossless, on their view canvas), published as experimental
@@ -712,7 +715,7 @@ def process(root=".", config=None, saveable=None, log=print):
             lsrc, pub = body_paths(g, r["view"], r["key"])
             save_if_changed(lay, os.path.join(root, lsrc), written)
             rec = {"source": r["path"], "layer": lsrc, "src": pub, "build": r["build"], "tone": r["tone"], "head": to_css(M),
-                   "anchors": {**anc, **manual}, "anchorsAuto": anc, "status": prev.get("status", "experimental"),
+                   "anchors": {**anc, **manual}, "anchorsAuto": anc, "depicts": dict(BODY_DEPICTS), "status": prev.get("status", "experimental"),
                    "qa": {"headScale": round(scale_of(M), 5), "headRotationDeg": round(rotation_of(M), 4), "registration": rep}}
             if manual:
                 rec["anchorsManual"] = manual
