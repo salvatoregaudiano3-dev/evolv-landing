@@ -39,7 +39,8 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 2
+SKIN_VERSION = 8
+GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
 
 
 def jobs(seed_off=3):
@@ -71,7 +72,7 @@ def pose_image(geo, info_anchors, W, H):
     return HY.openpose_image(A, W, H)
 
 
-def skin_match(img, soft, A, ref, chin_y, garment=None):
+def skin_match(img, soft, A, ref, chin_y, garment=None, skip=("neck",)):
     """V5 skin uniformity: per region (neck, arms, legs) the median Lab of the generated skin is moved to the face's
     (lightness 85 %: a limb further from the light may stay a touch darker), as a smooth field (normalised Gaussian
     spread of the regional shifts) so hands follow their arm and no region edge shows. Only edited pixels (soft)
@@ -87,7 +88,8 @@ def skin_match(img, soft, A, ref, chin_y, garment=None):
     if garment is not None:
         cand &= ~garment
     regions = Q.regions_of(A, H, W)
-    regions.pop("neck", None)  # the neck is matched to the head by the seam harmonisation (V3 finish), not here
+    for k in skip:
+        regions.pop(k, None)
     num = np.zeros((H, W, 3), np.float32)
     den = np.zeros((H, W), np.float32)
     shifts = {}
@@ -115,6 +117,66 @@ def skin_match(img, soft, A, ref, chin_y, garment=None):
     out = img.copy()
     out[..., :3] = img[..., :3] * (1 - w) + P.from_lab(tgt) * w
     return out, shifts
+
+
+def smooth_seam(img, base, soft, chin_y, reach=140):
+    """Head–body join: the kept master area is a box, so the blend weight jumped from 0 to ~0.8 within 20 px at the
+    jaw sides and under the chin (a visible rectangle). Re-blend with a weight that is never above the original one
+    (so no pixel the model did not paint is needed) and rises smoothly:
+        out = base + (s2 / soft) · (img − base),  s2 = min(soft, blur(minfilter(soft)))
+    Pixels with soft == 0 (the identity core and the rest of the head) are bit-identical."""
+    from scipy.ndimage import gaussian_filter, minimum_filter
+    H = img.shape[0]
+    s2 = np.minimum(soft, gaussian_filter(minimum_filter(soft, 15), 9))
+    band = np.zeros(H, bool)
+    band[max(0, int(chin_y) - reach):min(H, int(chin_y) + 60)] = True
+    sel = band[:, None] & (soft > 1e-3) & (base[..., 3] > 0)
+    k = np.where(sel, s2 / np.maximum(soft, 1e-3), 1.0)[..., None]
+    out = img.copy()
+    out[..., :3] = base[..., :3] + k * (img[..., :3] - base[..., :3])
+    return out
+
+
+def clean_fringe(img, chin_y, reach=4, solid=255, base_alpha=None):
+    """Edge clean-up below the chin: semi-transparent specks more than `reach` px from the solid figure (the grey
+    key's noise: a light halo of dots on a dark app background) become transparent. Inside that reach the alpha
+    ramp is kept (the anti-aliased edge)."""
+    from scipy.ndimage import distance_transform_edt
+    a = img[..., 3]
+    dist = distance_transform_edt(a < 250)
+    drop = (a < 200) & (dist > reach)
+    if base_alpha is None:
+        drop[:int(chin_y) + 20] = False
+    else:  # anywhere the model painted (the master had nothing there): under the jaw too, never the master's hair
+        drop &= base_alpha == 0
+    out = img.copy()
+    out[drop, 3] = 0
+    # the master is stored at alpha 251, the generated body at 255: the pasted head and jaw showed as a box with a
+    # line under the chin. The body takes the master's own solid level (`solid`); the head's pixels are unchanged.
+    out[a >= 245, 3] = solid
+    return out, int((drop & (a > 0)).sum())
+
+
+def normalise_garment(img, garment, chin_y):
+    """One black for all builds: the garment pixels (inside the guide's garment layout, dark and grey) get their
+    lightness scaled so their median is GARMENT_L; folds and highlights keep their relative contrast."""
+    from scipy.ndimage import binary_dilation, gaussian_filter
+    lab = P.to_lab(img[..., :3])
+    C = np.hypot(lab[..., 1], lab[..., 2])
+    g = binary_dilation(garment, iterations=12) & (img[..., 3] > 200) & (lab[..., 0] < 45) & (C < 12)
+    g[:int(chin_y) + 10] = False
+    if g.sum() < 1000:
+        return img, None
+    med = float(np.median(lab[g, 0]))
+    if med <= GARMENT_L + 2:
+        return img, round(med, 1)
+    w = np.clip(gaussian_filter(g.astype(np.float32), 1.5), 0, 1)[..., None]
+    lab2 = lab.copy()
+    lab2[..., 0] = lab[..., 0] * (GARMENT_L / med)
+    lab2[..., 1:] = lab[..., 1:] * (GARMENT_L / med)  # chroma scaled with lightness: a darker black stays neutral
+    out = img.copy()
+    out[..., :3] = img[..., :3] * (1 - w) + P.from_lab(lab2) * w
+    return out, round(med, 1)
 
 
 def decontaminate(img, chin_y):
@@ -219,9 +281,29 @@ class PilotV5(V4.PilotV4):
             garment = (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
             A = self.view_anchors(job)
             ref, _ = P.reference_skin(src, an)
-            out, shifts = skin_match(img, soft, A, ref, geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1],
-                                     garment if job["view"] == "full" else None)
-            out = decontaminate(out, geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1])
+            chin = geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1]
+            gar = garment if job["view"] == "full" else None
+            if job["view"] == "full":
+                img = smooth_seam(img, a, soft, chin)
+            # regions: neck, arms, legs; a region whose QA colour distance gets worse is left as generated
+            out, shifts = skin_match(img, soft, A, ref, chin, gar, skip=())
+            if job["view"] == "full":
+                import qa_v5 as Q
+                m0, m1 = Q.checks(img, A, ref, gar, chin), Q.checks(out, A, ref, gar, chin)
+                worse = tuple(k for k in ("neck", "arms", "legs")
+                              if m1.get("regionDE_" + k) is not None and m0.get("regionDE_" + k) is not None
+                              and m1["regionDE_" + k] > m0["regionDE_" + k])
+                if worse:
+                    out, shifts = skin_match(img, soft, A, ref, chin, gar, skip=worse)
+                    shifts["skipped"] = list(worse)
+                out, garL = normalise_garment(out, garment, chin)
+                shifts["garmentMedianL"] = garL
+            base_a = a[..., 3]
+            lvl = int(np.median(base_a[base_a >= 245])) if (base_a >= 245).any() else 255
+            out, specks = clean_fringe(out, chin, solid=lvl, base_alpha=base_a)
+            shifts["solidAlpha"] = lvl
+            shifts["fringeSpecks"] = specks
+            out = decontaminate(out, chin)
             P.atomic_save(Image.fromarray(out.round().clip(0, 255).astype(np.uint8), "RGBA"), p)
             self.state["params"][job["name"]]["skinShift"] = shifts
             self.state["done"][key] = [fin, SKIN_VERSION]

@@ -76,11 +76,17 @@ def checks(img, A, ref, garment=None, chin_y=None):
         hc = w + u * 0.5 * hand
         d = _disc(H, W, hc, 0.35 * hand)
         m["handsVisible" + side] = round(float(skin[d].mean()), 3)
-        d = _disc(H, W, w - u * 0.05 * hand, 0.16 * hand) & al
-        if garment is not None:
-            d &= ~garment
+        # wrist band anywhere from the lower forearm to the hand (V5 batch: a band 0.2 forearm above the guide
+        # wrist was missed by a single disc): the worst of 5 discs along that stretch
         dark = (lab[..., 0] < ref[0] - 35) & ~skin
-        m["accessory" + side] = round(float(dark[d].mean()) if d.sum() > 20 else 0.0, 3)
+        worst = 0.0
+        for t in (0.55, 0.7, 0.85, 1.0, 1.1):
+            d = _disc(H, W, e + t * (w - e), 0.16 * hand) & al
+            if garment is not None:
+                d &= ~garment
+            if d.sum() > 20:
+                worst = max(worst, float(dark[d].mean()))
+        m["accessory" + side] = round(worst, 3)
     m["edgeHalo"] = edge_halo(img, chin_y if chin_y is not None else A["chin"][1])
     C = np.hypot(lab[..., 1], lab[..., 2])
     regions = regions_of(A, H, W)
