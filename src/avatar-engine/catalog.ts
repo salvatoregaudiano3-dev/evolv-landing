@@ -135,7 +135,7 @@ export const NOSE_SHAPES: Opt[] = [
 export const LIP_SHAPES: Opt[] = [
   { id: "balanced", label: "Balanced", p: { w: 23, up: 6, low: 8 } },
   { id: "thin", label: "Thin", p: { w: 22, up: 4, low: 5.5 } },
-  { id: "full", label: "Full", p: { w: 24, up: 8.5, low: 11, shoulder: 177.8, chest: 138.4, waist: 123.7, hip: 135.5, arm: 29.9, thigh: 60.8, calf: 36.2, neck: 41.7, forearm: 20.9 } },
+  { id: "full", label: "Full", p: { w: 24, up: 8.5, low: 11 } },
   { id: "wide", label: "Wide", p: { w: 27, up: 5.5, low: 7.5 } },
   { id: "bow", label: "Cupid's bow", p: { w: 21, up: 7.5, low: 9 } },
 ];
@@ -157,7 +157,7 @@ export const BUILDS: Opt[] = [
   { id: "muscular", label: "Muscular", p: { shoulder: 192.1, chest: 144.4, waist: 101.9, hip: 121.1, arm: 33.8, forearm: 23.1, thigh: 61.9, calf: 38, neck: 44.9, mass: 1 } },
   { id: "stocky", label: "Stocky", genders: ["m"], p: { shoulder: 183.6, chest: 146.6, waist: 126.7, hip: 137.9, arm: 31.2, forearm: 21.6, thigh: 62.8, calf: 37.5, neck: 44.6, mass: 0.8 } },
   { id: "curvy", label: "Curvy", genders: ["f"], p: { shoulder: 159.8, chest: 132.6, waist: 100.1, hip: 148.8, arm: 25.7, forearm: 18.6, thigh: 62, calf: 34.8, neck: 35.9, mass: 0.3 } },
-  { id: "full", label: "Full", p: { shoulder: 178.9, chest: 141.4, waist: 131.6, hip: 139.2, arm: 30.7, forearm: 21.3, thigh: 62.4, calf: 36.6, neck: 42.6, mass: 0.6 } },
+  { id: "full", label: "Full", p: { shoulder: 177.8, chest: 138.4, waist: 123.7, hip: 135.5, arm: 29.9, forearm: 20.9, thigh: 60.8, calf: 36.2, neck: 41.7, mass: 0.6 } },
   { id: "very-full", label: "Very full", p: { shoulder: 189.4, chest: 156, waist: 148.6, hip: 157.7, arm: 35.3, forearm: 23.9, thigh: 70.8, calf: 40.5, neck: 45.2, mass: 0.6 } },
 ];
 
