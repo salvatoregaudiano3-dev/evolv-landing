@@ -36,8 +36,8 @@ NEGATIVE = LG.NEGATIVE + (", watch, wristwatch, bracelet, jewelry, ring, necklac
 WORDS = dict(V4.WORDS)
 # V4: "very slender ... thin arms" still gave muscular arms on the man; say what the arms look like, not the gym
 WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick arms, solid waist"
-WORDS["very-full"] = "a very full plus-size build, round belly, full arms and thighs, broad shoulders"
-WORDS["very-slim"] = "a very slender natural frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
+WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
+WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
 SKIN_VERSION = 2
 
@@ -139,10 +139,27 @@ class PilotV5(V4.PilotV4):
         self.jobs = [j for j in jobs(seed_off) if not only or j["name"] in only]
         self.pose_scale, self.pose_end = pose_scale, pose_end
 
+    def fingerprint(self, job):
+        return hashlib.sha256(json.dumps([job, self.steps, V3.VERSION, LG.SDXL_REVISION, HY.CN_MODELS["pose"],
+                                          self.pose_scale, self.pose_end, NEGATIVE], sort_keys=True).encode()).hexdigest()[:16]
+
+    def adopt(self, other_work, name, note):
+        """Reuse an image already generated in another work dir (same guide, seed and pose settings, earlier prompt
+        wording) instead of generating it again; the params record where it came from."""
+        import shutil
+        o = json.load(open(os.path.join(other_work, "state.json")))
+        for f in os.listdir(os.path.join(other_work, "gen")):
+            if f.startswith(name + "_") or f == name + ".png":
+                shutil.copy(os.path.join(other_work, "gen", f), os.path.join(self.work, "gen", f))
+        job = next(j for j in self.jobs if j["name"] == name)
+        self.state["params"][name] = {**o["params"][name], "adoptedFrom": other_work, "adoptNote": note}
+        self.state["done"][name + ":gen"] = self.fingerprint(job)
+        self.state["done"].pop(name + ":fin", None)
+        self.save()
+
     def generate(self):
         for job in self.jobs:
-            fp = hashlib.sha256(json.dumps([job, self.steps, V3.VERSION, LG.SDXL_REVISION, HY.CN_MODELS["pose"],
-                                            self.pose_scale, self.pose_end, NEGATIVE], sort_keys=True).encode()).hexdigest()[:16]
+            fp = self.fingerprint(job)
             key = job["name"] + ":gen"
             if self.state["done"].get(key) == fp:
                 continue
