@@ -58,29 +58,35 @@ def main():
 
 
 TEMPLATE = """<!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EVOLV — selettore corporatura V5 (anteprima)</title>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Selettore corporatura V5</title>
+<meta name="claude:search" content="Anteprima interattiva di un selettore di corporatura per avatar: si sceglie donna o uomo, figura intera o busto, e una delle otto corporature. Mostra l'immagine generata, l'esito del controllo qualità e i rapporti delle misure rispetto alla corporatura media. Simile al pannello corpo di un editor di personaggi.">
 <style>
-:root{--bg:#f3f2ef;--fg:#18181a;--mut:#6b6a66;--line:#dcdad5;--acc:#18181a}
-*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+/* VOICE quiet product preview · IDEA a fitting-room selector · PICTURE the figure itself, large
+   COLOUR studio grey ground, ink, one dark accent · TYPE system sans · LAYOUT figure then chips, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ef,#151515);--fg:light-dark(#18181a,#ececea);--mut:light-dark(#6b6a66,#a3a29d);
+--line:light-dark(#dcdad5,#333331);--acc:light-dark(#18181a,#ececea);--card:light-dark(#fff,#1f1f1f);--stage:light-dark(#ececec,#262626)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow-x:clip;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
 header{padding:18px 20px 6px}h1{font-size:18px;margin:0}p.sub{margin:4px 0 0;color:var(--mut);font-size:13px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 20px;align-items:center}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
-.seg button{border:0;background:none;padding:7px 14px;font:inherit;cursor:pointer;color:var(--mut)}
-.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;min-height:44px;padding:8px 16px;font:inherit;cursor:pointer;color:var(--mut)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--bg)}
 main{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:20px;padding:6px 20px 20px}
-@media(max-width:760px){main{grid-template-columns:1fr}}
-.stage{background:#ececec;border-radius:16px;display:flex;align-items:center;justify-content:center;min-height:480px;position:relative}
+@media(max-width:760px){main{grid-template-columns:1fr}.stage{min-height:0}.stage img{max-height:62vh}.chips{grid-template-columns:repeat(4,minmax(0,1fr))}.chip img{height:92px}}
+.stage{background:var(--stage);border-radius:16px;display:flex;align-items:center;justify-content:center;min-height:480px;position:relative}
 .stage img{max-width:100%;max-height:72vh;display:block}
 .chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:12px;padding:6px;cursor:pointer;text-align:center;font:inherit}
-.chip img{width:100%;height:120px;object-fit:contain;background:#ececec;border-radius:8px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:12px;padding:6px;cursor:pointer;text-align:center;font:inherit}
+.chip img{width:100%;height:120px;object-fit:contain;background:var(--stage);border-radius:8px}
 .chip[aria-pressed=true]{outline:2px solid var(--acc)}
 .chip span{display:block;font-size:12px;margin-top:4px}
 .meta{margin-top:14px;font-size:13px}.meta table{border-collapse:collapse;width:100%}
 .meta td{padding:3px 6px;border-bottom:1px solid var(--line)}.meta td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .qa{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;margin-left:6px}
-.qa.pass{background:#d8efdc}.qa.review{background:#f6e7c4}.qa.fail{background:#f4d2cf}
+.qa.pass{background:#d8efdc;color:#163}.qa.review{background:#f6e7c4;color:#640}.qa.fail{background:#f4d2cf;color:#711}
 .notes{color:var(--mut);font-size:12px;margin-top:4px}
 .missing{color:var(--mut);padding:40px;text-align:center}
 </style></head><body>
@@ -93,7 +99,7 @@ main{display:grid;grid-template-columns:minmax(260px,420px) 1fr;gap:20px;padding
 <main><div class="stage" id="stage"></div>
 <div><div class="chips" id="chips"></div><div class="meta" id="meta"></div></div></main>
 <script>
-const D=__DATA__,O=__ORDER__;let s={g:"f",v:"full",b:"medium"};
+{const D=__DATA__,O=__ORDER__;let s={g:"f",v:"full",b:"medium"};
 const NM={shoulder:"Spalle",chest:"Torace",waist:"Vita",hip:"Fianchi",arm:"Braccio",thigh:"Coscia",calf:"Polpaccio",neck:"Collo"};
 function seg(id,key){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{s[key]=b.dataset.v;
  if(key==='g'&&!O[s.g].includes(s.b))s.b='medium';render()})}
@@ -112,7 +118,7 @@ function render(){
   h+=`<div class="notes">Scarto massimo dal valore obiettivo: ${(e.maxErr*100).toFixed(1)} %</div>`}
  else if(s.b==='medium')h+='<div class="notes">Riferimento (×1,00)</div>';
  document.getElementById('meta').innerHTML=h}
-seg('g','g');seg('v','v');render();
+seg('g','g');seg('v','v');render();}
 </script></body></html>"""
 
 if __name__ == "__main__":
