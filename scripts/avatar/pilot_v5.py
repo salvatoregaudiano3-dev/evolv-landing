@@ -55,7 +55,7 @@ def jobs(seed_off=3):
         for b in BUILDS[g]:
             out.append({"name": f"{g}_wbust_{b}", "g": g, "build": b, "view": "bust", "seed": V3.SEED + 1, "wide": True,
                         "size": [1024, 1024],
-                        "prompt": f"portrait of the same {P.PERSON[g]} with {WORDS[b]}, wearing {V4.TEE}, {P.DIGNITY}, {P.STYLE}"})
+                        "prompt": f"portrait of the same {P.PERSON[g]} with {WORDS[b]}, wearing {V4.TEE}, arms relaxed at the sides, {P.STYLE}"})
     return out
 
 
@@ -194,12 +194,66 @@ def decontaminate(img, chin_y):
     return out
 
 
+def wide_bust_setup(job, src, an, gd):
+    """V5 bust on the 1536×1536 canvas. V4's bust setup aligned the MPFB2 guide to the master's alpha, and the padded
+    master's body ends in a straight cut at the old 1024 edges: every build came out ~1030 px wide whatever its guide
+    (846–1396 px). Here the master keeps only the head (alpha cleared below the chin), so the guide's own silhouette
+    drives the body; the jaw-hugging mask is unchanged. The tee layout: the master's collar line per column (held
+    flat past the old canvas edge), down to the guide silhouette; sleeves end at 45 % shoulder→elbow, bare arm below."""
+    import qa_v5 as Q
+    g, b = job["g"], job["build"]
+    dp, mp, jp = V3.guide_paths(gd, g, b, "bust")
+    A = json.load(open(jp))["bust"]["anchors_px"]
+    gmask = np.asarray(Image.open(mp).convert("L"))
+    depth = HY.load_depth(dp)
+    chin = an["chin"][1]
+    g0 = V3.garment_layout_bust(src, an)
+    a = src.copy()
+    a[int(chin) + 10:, :, 3] = 0
+    aligned, iou = HY.align_guide(depth, gmask, a[..., 3], y_from=int(chin - 80), y_blend=120)
+    mask = V3.jaw_mask(a, an, aligned)
+    H, W = a.shape[:2]
+    cols = np.where(g0.any(0))[0]
+    top = np.full(W, np.nan, np.float32)
+    top[cols] = [np.argmax(g0[:, x]) for x in cols]
+    ok = ~np.isnan(top)
+    top = np.interp(np.arange(W), np.where(ok)[0], top[ok]) if ok.any() else np.full(W, chin + 120.0)
+    # outside the neckline the tee starts at the body's own top edge (the shoulders): MPFB silhouette
+    body = aligned > 0.04
+    gtop = np.where(body.any(0), np.argmax(body, 0), H).astype(np.float32)
+    half = 0.22 * abs(A["shoulderL"][0] - A["shoulderR"][0])
+    xs = np.arange(W)
+    neckline = np.abs(xs - an["chin"][0]) < half
+    top = np.where(neckline, top, np.maximum(gtop, chin + 40))
+    yy = np.arange(H)[:, None]
+    garment = body & (yy >= top[None, :])
+    arm = np.zeros((H, W), bool)
+    for side in ("L", "R"):
+        s0, e0 = np.array(A["shoulder" + side], float), np.array(A["elbow" + side], float)
+        for t in np.linspace(0.45, 1.0, 12):
+            arm |= Q._disc(H, W, s0 + t * (e0 - s0), 0.055 * W)
+    garment &= ~arm
+    wide_bust_setup.garment = garment
+    return a, aligned, mask, {"guideIoU": iou, "wideBust": "V5 head-only alignment"}
+
+
 class PilotV5(V4.PilotV4):
     def __init__(self, work, guides, steps=25, cache=None, only=None, log=print, pose_scale=0.6, pose_end=0.8,
                  seed_off=3):
         super().__init__(work, guides, steps, cache, None, log)
         self.jobs = [j for j in jobs(seed_off) if not only or j["name"] in only]
         self.pose_scale, self.pose_end = pose_scale, pose_end
+
+    def setup(self, job):
+        if job.get("wide"):
+            src, an = self.master_of(job)
+            return wide_bust_setup(job, src, an, self.guides) + (src, an)
+        return super().setup(job)
+
+    def garment_of(self, job):
+        if job.get("wide"):
+            return wide_bust_setup.garment
+        return (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
 
     def fingerprint(self, job):
         return hashlib.sha256(json.dumps([job, self.steps, V3.VERSION, LG.SDXL_REVISION, HY.CN_MODELS["pose"],
@@ -234,11 +288,11 @@ class PilotV5(V4.PilotV4):
             pose = pose_image(geo, view_an, W, H) if job["view"] == "full" else None
             kw = {"window": 0, "size": tuple(job["size"])} if "size" in job else \
                 ({"window": 0, "size": (768, 1536)} if job["view"] == "full" else {})
-            garment = (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
+            garment = self.garment_of(job)
             init = V3.body_init(a, mask, depth, src, an, garment=garment)
             if job["view"] == "bust":  # the arms are cut by the frame: no pose to hold, plain inpainting (V4)
                 res, soft = V3.inpaint_plain(init, mask, job["prompt"], self.steps, job["seed"], self.cache,
-                                             strength=job.get("strength", 0.99), **kw)
+                                             strength=job.get("strength", 0.99), negative=NEGATIVE + ", folded arms", **kw)
             else:
                 res, soft = HY.inpaint_cn(init, mask, pose, job["prompt"], strength=job.get("strength", 0.99),
                                           steps=self.steps, seed=job["seed"], cache=self.cache, which="pose",
@@ -278,7 +332,7 @@ class PilotV5(V4.PilotV4):
             base = os.path.join(self.work, "gen", job["name"])
             soft = np.load(base + "_soft.npy").astype(np.float32) / 255
             a, depth, mask, geo, src, an = self.setup(job)
-            garment = (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
+            garment = self.garment_of(job)
             A = self.view_anchors(job)
             ref, _ = P.reference_skin(src, an)
             chin = geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1]
@@ -420,7 +474,7 @@ class PilotV5(V4.PilotV4):
                 continue
             img = np.asarray(Image.open(os.path.join(self.work, "rgba", job["name"] + ".png")).convert("RGBA")).astype(np.float32)
             a, depth, mask, geo, src, an = self.setup(job)
-            garment = (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
+            garment = self.garment_of(job)
             ref, _ = P.reference_skin(src, an)
             chin = geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1]
             if job["view"] == "full":

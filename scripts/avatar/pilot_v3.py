@@ -279,7 +279,7 @@ def body_init(a, mask, depth, src, an, garment=None, sil=None):
 
 # ───────────── pilot ─────────────
 
-def inpaint_plain(init, mask, prompt, steps, seed, cache, window=None, size=None, strength=0.99):
+def inpaint_plain(init, mask, prompt, steps, seed, cache, window=None, size=None, strength=0.99, negative=None):
     """localgen.inpaint (no ControlNet) with the same window / resize options as hybrid.inpaint_cn; returns the
     result and the soft mask (same growth and feather as localgen.inpaint)."""
     mk = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(25))
@@ -293,7 +293,7 @@ def inpaint_plain(init, mask, prompt, steps, seed, cache, window=None, size=None
     import torch
     grey = LG.on_grey(small)
     mk2 = Image.fromarray((msmall * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(17))
-    out = LG.pipeline(cache)(prompt=prompt, negative_prompt=LG.NEGATIVE, image=Image.fromarray(grey.round().clip(0, 255).astype(np.uint8)),
+    out = LG.pipeline(cache)(prompt=prompt, negative_prompt=negative or LG.NEGATIVE, image=Image.fromarray(grey.round().clip(0, 255).astype(np.uint8)),
                              mask_image=mk2, height=size[1], width=size[0], num_inference_steps=steps, strength=strength,
                              guidance_scale=7.0, generator=torch.Generator().manual_seed(seed)).images[0]
     gen = np.asarray(out.convert("RGB").resize((W, H), Image.LANCZOS)).astype(np.float32)
