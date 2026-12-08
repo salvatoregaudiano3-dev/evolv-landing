@@ -135,7 +135,7 @@ export const NOSE_SHAPES: Opt[] = [
 export const LIP_SHAPES: Opt[] = [
   { id: "balanced", label: "Balanced", p: { w: 23, up: 6, low: 8 } },
   { id: "thin", label: "Thin", p: { w: 22, up: 4, low: 5.5 } },
-  { id: "full", label: "Full", p: { w: 24, up: 8.5, low: 11 } },
+  { id: "full", label: "Full", p: { w: 24, up: 8.5, low: 11, shoulder: 177.8, chest: 138.4, waist: 123.7, hip: 135.5, arm: 29.9, thigh: 60.8, calf: 36.2, neck: 41.7, forearm: 20.9 } },
   { id: "wide", label: "Wide", p: { w: 27, up: 5.5, low: 7.5 } },
   { id: "bow", label: "Cupid's bow", p: { w: 21, up: 7.5, low: 9 } },
 ];
@@ -147,16 +147,18 @@ export const LIP_SHAPES: Opt[] = [
  * former numbers and `full` takes the former `solid` ones; the other builds are interpolated between them so the
  * vector prototype keeps drawing every id. Former ids are migrated by config.ts sanitize (LEGACY_BUILDS).
  */
+// V5 (AVATAR_BODY_V5.md §1): medium × the ratios MPFB2 reached within ±3 % (builds_fit_report_v5.json, mean of m/f);
+// where the fit missed (very-full shoulder, waist, neck) the target ratio of builds_targets_v5.json.
 export const BUILDS: Opt[] = [
-  { id: "very-slim", label: "Very slim", p: { shoulder: 145.2, chest: 104.4, waist: 86.8, hip: 108.6, arm: 18.6, forearm: 14.6, thigh: 44.6, calf: 27.4, neck: 31.4, mass: 0 } },
-  { id: "slim", label: "Slim", p: { shoulder: 153.4, chest: 111.5, waist: 92.4, hip: 113.1, arm: 21.2, forearm: 16.1, thigh: 48.1, calf: 29.3, neck: 33.6, mass: 0 } },
+  { id: "very-slim", label: "Very slim", p: { shoulder: 141.2, chest: 98.2, waist: 80.1, hip: 101.2, arm: 16.1, forearm: 13.3, thigh: 38.7, calf: 24.2, neck: 29.6, mass: 0 } },
+  { id: "slim", label: "Slim", p: { shoulder: 151.7, chest: 108.3, waist: 87, hip: 107.7, arm: 19.7, forearm: 15.3, thigh: 44.7, calf: 27.7, neck: 32.7, mass: 0 } },
   { id: "medium", label: "Medium", p: { shoulder: 161.9, chest: 118.3, waist: 95.2, hip: 114.6, arm: 23.9, forearm: 17.6, thigh: 50.7, calf: 31.1, neck: 35.9, mass: 0.25 } },
-  { id: "athletic", label: "Athletic", p: { shoulder: 170.4, chest: 125.1, waist: 98, hip: 116, arm: 26.5, forearm: 19, thigh: 53.3, calf: 32.9, neck: 38.1, mass: 0.5 } },
-  { id: "muscular", label: "Muscular", p: { shoulder: 187.4, chest: 138.7, waist: 106.4, hip: 121.8, arm: 31.9, forearm: 21.8, thigh: 58.5, calf: 36.6, neck: 42.6, mass: 1 } },
-  { id: "stocky", label: "Stocky", genders: ["m"], p: { shoulder: 183.2, chest: 140, waist: 119, hip: 130.5, arm: 31.3, forearm: 21.6, thigh: 60.4, calf: 36.6, neck: 42.6, mass: 0.8 } },
-  { id: "curvy", label: "Curvy", genders: ["f"], p: { shoulder: 162, chest: 128, waist: 101, hip: 141, arm: 25.5, forearm: 18.4, thigh: 61, calf: 34.2, neck: 36, mass: 0.3 } },
+  { id: "athletic", label: "Athletic", p: { shoulder: 176.6, chest: 130.4, waist: 92.3, hip: 114.6, arm: 28.7, forearm: 20.3, thigh: 55.9, calf: 34.3, neck: 39.4, mass: 0.5 } },
+  { id: "muscular", label: "Muscular", p: { shoulder: 192.1, chest: 144.4, waist: 101.9, hip: 121.1, arm: 33.8, forearm: 23.1, thigh: 61.9, calf: 38, neck: 44.9, mass: 1 } },
+  { id: "stocky", label: "Stocky", genders: ["m"], p: { shoulder: 183.6, chest: 146.6, waist: 126.7, hip: 137.9, arm: 31.2, forearm: 21.6, thigh: 62.8, calf: 37.5, neck: 44.6, mass: 0.8 } },
+  { id: "curvy", label: "Curvy", genders: ["f"], p: { shoulder: 159.8, chest: 132.6, waist: 100.1, hip: 148.8, arm: 25.7, forearm: 18.6, thigh: 62, calf: 34.8, neck: 35.9, mass: 0.3 } },
   { id: "full", label: "Full", p: { shoulder: 178.9, chest: 141.4, waist: 131.6, hip: 139.2, arm: 30.7, forearm: 21.3, thigh: 62.4, calf: 36.6, neck: 42.6, mass: 0.6 } },
-  { id: "very-full", label: "Very full", p: { shoulder: 186.4, chest: 153.2, waist: 148.4, hip: 154.6, arm: 34.6, forearm: 23.6, thigh: 69.2, calf: 39.8, neck: 45.8, mass: 0.6 } },
+  { id: "very-full", label: "Very full", p: { shoulder: 189.4, chest: 156, waist: 148.6, hip: 157.7, arm: 35.3, forearm: 23.9, thigh: 70.8, calf: 40.5, neck: 45.2, mass: 0.6 } },
 ];
 
 /** Former build ids → current ids (saved looks keep loading; AVATAR_INCLUSIVE_PLAN.md §1). Unlisted ids are unchanged. */
