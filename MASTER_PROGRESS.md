@@ -163,6 +163,17 @@ Documento: `AVATAR_BODY_V4.md`. Fogli: `scripts/avatar/reports/body_v4/`. Guide:
   - identità del volto intatta in 20 su 20.
 - **Da decidere:** sagome, aggiornamento di `catalog.ts`, ramo motore per la tela larga. Prima di produrre serve un giro sulle figure femminili.
 
+## 2026-12-08 — Motore: busto 1536×1536, ritaglio intelligente, cache LRU (ramo sperimentale)
+
+Documento: `AVATAR_ENGINE_BUST1536.md`. Ramo: `claude/evolv-avatar-engine-bust1536` (non unito).
+
+- **Tela del busto dal manifest:** 1536×1536 con `origin` [256, 0]; volto = ritaglio centrale del busto; figura intera invariata. Un manifest 1024×1536 dà piani identici byte per byte (287 piani, impronta fissata nei test).
+- **Inquadratura del busto:** cornice fissa larga 1024 sull'asse del viso: stessa testa a schermo (scarto 0 px).
+- **Memoria (look maschile tipico, tier pieno):** 10,9 MB oggi; 14,0–15,7 MB a 1536 senza ritaglio; 10,9 / ≈ 11,7 MB con il ritaglio delle basi. Budget di un look 16 MB invariato.
+- **Cache LRU** con budget per classe di telefono (48 / 96 MB) e **caricamento selettivo** (solo il look a schermo; vicini in md senza decodifica): provati con test di sessione.
+- **Kit evolv-app:** `avatar-memory.ts` (cache Skia sopra la LRU del motore). Niente provato su un telefono.
+- **Da decidere:** rigenerare le basi del busto a 1536 prima di pubblicare un manifest largo.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).
