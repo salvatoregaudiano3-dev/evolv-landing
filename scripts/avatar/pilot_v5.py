@@ -39,7 +39,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 8
+SKIN_VERSION = 9
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
 
 
@@ -141,7 +141,7 @@ def clean_fringe(img, chin_y, reach=4, solid=255, base_alpha=None):
     """Edge clean-up below the chin: semi-transparent specks more than `reach` px from the solid figure (the grey
     key's noise: a light halo of dots on a dark app background) become transparent. Inside that reach the alpha
     ramp is kept (the anti-aliased edge)."""
-    from scipy.ndimage import distance_transform_edt
+    from scipy.ndimage import distance_transform_edt, label
     a = img[..., 3]
     dist = distance_transform_edt(a < 250)
     drop = (a < 200) & (dist > reach)
@@ -154,7 +154,28 @@ def clean_fringe(img, chin_y, reach=4, solid=255, base_alpha=None):
     # the master is stored at alpha 251, the generated body at 255: the pasted head and jaw showed as a box with a
     # line under the chin. The body takes the master's own solid level (`solid`); the head's pixels are unchanged.
     out[a >= 245, 3] = solid
-    return out, int((drop & (a > 0)).sum())
+    # backdrop kept as figure at the edge: within 12 px of the transparent area, grey pixels of the generation's
+    # own backdrop (128 grey, low chroma) are dropped, at any alpha (the grey fringe on the arms of the V5 batch)
+    edge = distance_transform_edt(out[..., 3] > 0) <= 12
+    rgb = img[..., :3]
+    grey = (rgb.min(-1) > 98) & (rgb.max(-1) < 240) & ((rgb.max(-1) - rgb.min(-1)) < 10)
+    cand = grey & (out[..., 3] > 0)
+    if base_alpha is not None:
+        cand &= base_alpha == 0
+    else:
+        cand[:int(chin_y) + 20] = False
+    # a grey patch is backdrop when it touches the edge band or is large (the arm–torso gap, enclosed); small
+    # isolated grey specks inside the figure (nail highlights) stay
+    lab_, n_ = label(cand)
+    sizes = np.bincount(lab_.ravel())
+    touch = np.unique(lab_[cand & edge])
+    keep = np.zeros(n_ + 1, bool)
+    keep[touch] = True
+    keep[sizes >= 150] = True
+    keep[0] = False
+    bd = keep[lab_]
+    out[bd, 3] = 0
+    return out, int((drop & (a > 0)).sum() + bd.sum())
 
 
 def normalise_garment(img, garment, chin_y):
