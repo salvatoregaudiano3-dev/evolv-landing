@@ -39,8 +39,12 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 9
+SKIN_VERSION = 14
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
+
+
+# busts whose first seed put crossed forearms / a hand at the frame bottom despite the negative prompt: new seed
+RESEED = {"m_wbust_athletic": 7, "m_wbust_muscular": 7, "f_wbust_muscular": 7}
 
 
 def jobs(seed_off=3):
@@ -56,6 +60,9 @@ def jobs(seed_off=3):
             out.append({"name": f"{g}_wbust_{b}", "g": g, "build": b, "view": "bust", "seed": V3.SEED + 1, "wide": True,
                         "size": [1024, 1024],
                         "prompt": f"portrait of the same {P.PERSON[g]} with {WORDS[b]}, wearing {V4.TEE}, arms relaxed at the sides, {P.STYLE}"})
+    for j in out:
+        if j["name"] in RESEED:
+            j["seed"] += RESEED[j["name"]]
     return out
 
 
@@ -84,7 +91,9 @@ def skin_match(img, soft, A, ref, chin_y, garment=None, skip=("neck",)):
     al = img[..., 3] > 200
     C = np.hypot(lab[..., 1], lab[..., 2])
     cand = al & (soft > 0.3) & (lab[..., 0] > 15) & (C > 8)
-    cand[:int(chin_y) + 10] = False
+    # the correction fades in over 50 rows ending at chin+10 (a hard row cut drew a horizontal edge on the neck)
+    ramp = np.clip((np.arange(H) - (chin_y - 40)) / 50.0, 0, 1)[:, None].astype(np.float32)
+    cand[:max(0, int(chin_y) - 40)] = False
     if garment is not None:
         cand &= ~garment
     regions = Q.regions_of(A, H, W)
@@ -113,7 +122,7 @@ def skin_match(img, soft, A, ref, chin_y, garment=None, skip=("neck",)):
     # which pixels move: skin-like relative to the local corrected colour, inside the edit
     tgt = lab + field
     skinlike = cand & (np.hypot(tgt[..., 1] - ref[1], tgt[..., 2] - ref[2]) < 18)
-    w = (gaussian_filter(skinlike.astype(np.float32), 1.5) * np.clip(soft, 0, 1))[..., None]
+    w = (gaussian_filter(skinlike.astype(np.float32), 1.5) * np.clip(soft, 0, 1) * ramp)[..., None]
     out = img.copy()
     out[..., :3] = img[..., :3] * (1 - w) + P.from_lab(tgt) * w
     return out, shifts
@@ -137,7 +146,33 @@ def smooth_seam(img, base, soft, chin_y, reach=140):
     return out
 
 
-def clean_fringe(img, chin_y, reach=4, solid=255, base_alpha=None):
+def fade_cut(img, gen, base_a, soft, chin_y, span=50):
+    """Wide bust: the master is cut flat at chin+10; just above the cut it still weighs in the blend, below it the
+    model's pixels alone show, so a horizontal edge crosses the neck. Over `span` rows above the cut the result is
+    moved gradually to the model's own pixels (colour-aligned per column to the composite just below the cut). Only
+    pixels the model painted (soft > 0) change; the identity core (soft == 0) is untouched."""
+    from scipy.ndimage import gaussian_filter1d
+    H, W = base_a.shape
+    below = np.where(base_a[int(chin_y):].any(1))[0]
+    cut = int(chin_y) + (int(below.max()) + 1 if below.size else 10)
+    r0 = max(0, cut - span)
+    win = slice(cut + 2, min(H, cut + 26))
+    ok = img[win, :, 3] > 200
+    d = (img[win, :, :3] - gen[win]) * ok[..., None]
+    n = ok.sum(0)
+    off = np.where(n[:, None] > 3, d.sum(0) / np.maximum(n, 1)[:, None], 0.0)
+    w = gaussian_filter1d((n > 3).astype(np.float32), 15)
+    off = gaussian_filter1d(off, 15, axis=0) / np.maximum(w, 1e-3)[:, None]
+    g2 = gen + off[None]
+    t = np.clip((np.arange(H) - r0) / max(cut - r0, 1), 0, 1)[:, None]
+    sel = (soft > 1e-3) & (base_a > 0) & (np.arange(H)[:, None] >= r0) & (np.arange(H)[:, None] < cut)
+    out = img.copy()
+    k = (t * sel)[..., None]
+    out[..., :3] = img[..., :3] + k * (g2 - img[..., :3])
+    return out
+
+
+def clean_fringe(img, chin_y, reach=4, solid=255, base_alpha=None, strokes=False):
     """Edge clean-up below the chin: semi-transparent specks more than `reach` px from the solid figure (the grey
     key's noise: a light halo of dots on a dark app background) become transparent. Inside that reach the alpha
     ramp is kept (the anti-aliased edge)."""
@@ -175,7 +210,19 @@ def clean_fringe(img, chin_y, reach=4, solid=255, base_alpha=None):
     keep[0] = False
     bd = keep[lab_]
     out[bd, 3] = 0
-    return out, int((drop & (a > 0)).sum() + bd.sum())
+    # thin semi-transparent strokes outside the master (V5 busts: the model traces the init's neck contour as a
+    # 2–4 px brown line on the backdrop): what a 7×7 opening removes, if not opaque, is dropped
+    from scipy.ndimage import binary_opening
+    fig = out[..., 3] > 40
+    thin = fig & ~binary_opening(fig, np.ones((7, 7), bool)) & (out[..., 3] < 220)
+    if strokes:  # busts (no fingers in frame): opaque strokes up to 8 px wide go too
+        thin |= fig & ~binary_opening(fig, np.ones((9, 9), bool))
+    if base_alpha is not None:
+        thin &= base_alpha == 0
+    else:
+        thin[:int(chin_y) + 20] = False
+    out[thin, 3] = 0
+    return out, int((drop & (a > 0)).sum() + bd.sum() + thin.sum())
 
 
 def normalise_garment(img, garment, chin_y):
@@ -358,8 +405,10 @@ class PilotV5(V4.PilotV4):
             ref, _ = P.reference_skin(src, an)
             chin = geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1]
             gar = garment if job["view"] == "full" else None
-            if job["view"] == "full":
-                img = smooth_seam(img, a, soft, chin)
+            if job.get("wide"):
+                g = np.asarray(Image.open(base + ".png").convert("RGB")).astype(np.float32)
+                img = fade_cut(img, g, a[..., 3], soft, chin)
+            img = smooth_seam(img, a, soft, chin)
             # regions: neck, arms, legs; a region whose QA colour distance gets worse is left as generated
             out, shifts = skin_match(img, soft, A, ref, chin, gar, skip=())
             if job["view"] == "full":
@@ -375,7 +424,7 @@ class PilotV5(V4.PilotV4):
                 shifts["garmentMedianL"] = garL
             base_a = a[..., 3]
             lvl = int(np.median(base_a[base_a >= 245])) if (base_a >= 245).any() else 255
-            out, specks = clean_fringe(out, chin, solid=lvl, base_alpha=base_a)
+            out, specks = clean_fringe(out, chin, solid=lvl, base_alpha=base_a, strokes=bool(job.get("wide")))
             shifts["solidAlpha"] = lvl
             shifts["fringeSpecks"] = specks
             out = decontaminate(out, chin)
