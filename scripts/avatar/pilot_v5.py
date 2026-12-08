@@ -348,6 +348,64 @@ class PilotV5(V4.PilotV4):
                     sheet.paste(t, (i * w, 48))
                 sheet.save(os.path.join(self.work, "sheets", f"{g}_{kind}.jpg"), quality=90)
 
+    def retouch_wrists(self, detect=0.03, strength=0.8, seed_off=11):
+        """V5 retouch: a watch or band the negative prompt did not prevent is painted out locally. Detection uses the
+        QA measurement (qa_v5 accessory) with a LOWER trigger than the QA gate (0.03 vs review 0.06 / fail 0.12),
+        so borderline bands are fixed too; the QA gate itself is unchanged and runs again on the result. The
+        inpainting window is the 1024-row band around the wrist, the mask the lower forearm and hand only."""
+        import qa_v5 as Q
+        import torch
+        from PIL import ImageFilter
+        for job in self.jobs:
+            if job["view"] != "full":
+                continue
+            p = os.path.join(self.work, "rgba", job["name"] + ".png")
+            if not os.path.exists(p):
+                continue
+            img = np.asarray(Image.open(p).convert("RGBA")).astype(np.float32)
+            a, depth, mask, geo, src, an = self.setup(job)
+            garment = V3.full_setup.garment
+            A = self.view_anchors(job)
+            ref, _ = P.reference_skin(src, an)
+            m = Q.checks(img, A, ref, garment, geo["anchors"]["chin"][1])
+            sides = [s_ for s_ in ("L", "R") if m["accessory" + s_] > detect]
+            if not sides:
+                continue
+            H, W = img.shape[:2]
+            hand = 0.108 * (A["ground"][1] - A["top"][1])
+            mk = np.zeros((H, W), bool)
+            for s_ in sides:
+                e, w = np.array(A["elbow" + s_], float), np.array(A["wrist" + s_], float)
+                for t in np.linspace(0.5, 1.12, 10):
+                    mk |= Q._disc(H, W, e + t * (w - e), 0.24 * hand)
+            mk &= ~garment
+            base = os.path.join(self.work, "gen", job["name"])
+            gen = np.asarray(Image.open(base + ".png").convert("RGB")).astype(np.float32)
+            ys = np.where(mk.any(1))[0]
+            y0 = int(np.clip((ys.min() + ys.max()) // 2 - 512, 0, H - 1024))
+            mimg = Image.fromarray((mk * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(15))
+            softm = np.asarray(mimg.filter(ImageFilter.GaussianBlur(6))).astype(np.float32)[..., None] / 255
+            person = P.PERSON[job["g"]]
+            prompt = (f"bare wrist and relaxed open hand of a {person}, natural skin, no watch, no bracelet, no band, "
+                      f"photorealistic, soft studio light")
+            out = LG.pipeline(self.cache)(prompt=prompt, negative_prompt=NEGATIVE,
+                                          image=Image.fromarray(gen[y0:y0 + 1024].round().clip(0, 255).astype(np.uint8)),
+                                          mask_image=mimg.crop((0, y0, W, y0 + 1024)), height=1024, width=W,
+                                          num_inference_steps=self.steps, strength=strength, guidance_scale=7.0,
+                                          generator=torch.Generator().manual_seed(job["seed"] + seed_off)).images[0]
+            new = gen.copy()
+            new[y0:y0 + 1024] = np.asarray(out.convert("RGB")).astype(np.float32)
+            res = gen * (1 - softm) + new * softm
+            Image.fromarray(gen.round().clip(0, 255).astype(np.uint8)).save(base + "_preretouch.png")
+            P.atomic_save(Image.fromarray(res.round().clip(0, 255).astype(np.uint8)), base + ".png")
+            self.state["params"][job["name"]].setdefault("retouch", []).append(
+                {"what": "wrist band", "sides": sides, "measured": {s_: m["accessory" + s_] for s_ in sides},
+                 "strength": strength, "seed": job["seed"] + seed_off, "window": [0, y0, W, y0 + 1024]})
+            self.state["done"].pop(job["name"] + ":fin", None)
+            self.state["done"].pop(job["name"] + ":skin", None)
+            self.save()
+            self.log(f"retouch {job['name']}: {sides} {[m['accessory' + s_] for s_ in sides]}")
+
     def view_anchors(self, job):
         info = json.load(open(V3.guide_paths(self.guides, job["g"], job["build"], job["view"])[2]))
         return info[job["view"]]["anchors_px"]
@@ -389,15 +447,18 @@ def main(argv=None):
     ap.add_argument("--pose-scale", type=float, default=0.6)
     ap.add_argument("--pose-end", type=float, default=0.8)
     ap.add_argument("--seed-off", type=int, default=3)
-    ap.add_argument("--stage", default="all", choices=["all", "generate", "finish", "qa"])
+    ap.add_argument("--stage", default="all", choices=["all", "generate", "finish", "qa", "retouch"])
     a = ap.parse_args(argv)
     p = PilotV5(a.work, a.guides, a.steps, a.cache, a.only, log=lambda s: print(s, flush=True),
                 pose_scale=a.pose_scale, pose_end=a.pose_end, seed_off=a.seed_off)
     if a.stage in ("all", "generate"):
         p.generate()
+    if a.stage == "retouch":
+        p.retouch_wrists()
+        p.finish(birefnet=False)
     if a.stage in ("all", "finish"):
         p.finish(birefnet=False)
-    if a.stage in ("all", "finish", "qa"):
+    if a.stage in ("all", "finish", "qa", "retouch"):
         p.sheets(p.qa())
     if a.stage == "all":
         print("ALL_DONE", flush=True)
