@@ -126,7 +126,9 @@ def full_setup(job, src, an, gd):
     s = float(np.sqrt(((D - D.mean(0)) ** 2).sum() / ((S - S.mean(0)) ** 2).sum()))
     t = D.mean(0) - s * S.mean(0)
     W, H = 1024, 2048
-    cut = an["chin"][1] + 0.45 * (an["neck"][1] - an["chin"][1])  # master rows kept: head and upper neck
+    # master rows kept: head and upper neck (V5 "neck_keep" 0.12: the master's neck box showed as a lighter
+    # rectangle under the chin, so V5 keeps only the jaw and regenerates the neck)
+    cut = an["chin"][1] + float(job.get("neck_keep", 0.45)) * (an["neck"][1] - an["chin"][1])
     head = src.copy()
     head[int(cut):, :, 3] = 0
     im = Image.fromarray(head.round().clip(0, 255).astype(np.uint8), "RGBA")

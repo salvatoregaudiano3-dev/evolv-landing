@@ -39,7 +39,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "a very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender natural frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 1
+SKIN_VERSION = 2
 
 
 def jobs(seed_off=3):
@@ -47,7 +47,7 @@ def jobs(seed_off=3):
     for g in ("m", "f"):
         for b in BUILDS[g]:
             out.append({"name": f"{g}_full_{b}", "g": g, "build": b, "view": "full", "seed": V3.SEED + seed_off,
-                        "margin": 16, "strength": 0.96,
+                        "margin": 16, "strength": 0.96, "neck_keep": 0.12,
                         "prompt": (f"full body photo of the same {P.PERSON[g]} standing, front view, arms at the sides "
                                    f"slightly away from the body, both hands visible, {WORDS[b]}, {OUTFIT}, even skin "
                                    f"tone, photorealistic, soft studio light, light grey background")})
@@ -87,6 +87,7 @@ def skin_match(img, soft, A, ref, chin_y, garment=None):
     if garment is not None:
         cand &= ~garment
     regions = Q.regions_of(A, H, W)
+    regions.pop("neck", None)  # the neck is matched to the head by the seam harmonisation (V3 finish), not here
     num = np.zeros((H, W, 3), np.float32)
     den = np.zeros((H, W), np.float32)
     shifts = {}

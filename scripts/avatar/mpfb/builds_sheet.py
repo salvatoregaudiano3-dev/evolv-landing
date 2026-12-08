@@ -51,13 +51,13 @@ def sheet(d, out, title, report=None):
     S.save(out, quality=90)
 
 
-def before_after(old, new, out):
-    """Per build: the V3 silhouette in grey under the V4 one in colour (outline overlap)."""
+def before_after(old, new, out, lb="V3", la="V4"):
+    """Per build: the old silhouette in grey under the new one in colour (outline overlap)."""
     cw, ch = 260, 520
     S = Image.new("RGB", (cw * 8, 2 * (ch + 40) + 90), (250, 250, 248))
     dr = ImageDraw.Draw(S)
-    dr.text((16, 12), "Prima (V3, grigio) e dopo (V4, colore): stessa scala, stessa altezza di tela", fill=(20, 20, 20), font=font(26, True))
-    dr.text((16, 48), "rosso = solo V3 (corpo ridotto in V4) · blu = solo V4 (corpo aumentato in V4) · scuro = comune", fill=(60, 60, 60), font=font(18))
+    dr.text((16, 12), f"Prima ({lb}) e dopo ({la}): stessa scala, stessa altezza di tela", fill=(20, 20, 20), font=font(26, True))
+    dr.text((16, 48), f"rosso = solo {lb} (corpo ridotto in {la}) · blu = solo {la} (corpo aumentato in {la}) · scuro = comune", fill=(60, 60, 60), font=font(18))
     for r, g in enumerate("mf"):
         for c, b in enumerate(ORDER[g]):
             _, mo = tile(old, g, b, (cw, ch))
@@ -81,11 +81,13 @@ def main():
     ap.add_argument("--report")
     ap.add_argument("--before")
     ap.add_argument("--out-ba")
+    ap.add_argument("--label-before", default="V3")
+    ap.add_argument("--label-after", default="V4")
     a = ap.parse_args()
     rep = json.load(open(a.report)) if a.report else None
     sheet(a.guides, a.out, a.title, rep)
     if a.before:
-        before_after(a.before, a.guides, a.out_ba)
+        before_after(a.before, a.guides, a.out_ba, a.label_before, a.label_after)
 
 
 if __name__ == "__main__":
