@@ -8,13 +8,15 @@ Da incollare nella sessione che sviluppa `salvatoregaudiano3-dev/evolv-app`.
 
 Il motore avatar è stato aggiornato in `salvatoregaudiano3-dev/evolv-landing` (branch
 `claude/evolv-avatar-engine-bust1536`: V4-D + V5 testa/corpo indipendenti + busto 1536 con cache di decodifica). Il commit
-verificato per l'import è **`68bee0e`** (la patch V4 precedente usava `1f3001b`). L'app è già sull'adapter v04 (import
+verificato per l'import è **`358b4a5`** (prima `68bee0e`, stessa patch; la patch V4 precedente usava `1f3001b`). L'app è già sull'adapter v04 (import
 c28e168): questo kit si applica sopra `integration/redesign-v2` @ `f20edca`.
 
 Problema da risolvere (test del proprietario su iPhone): troppe opzioni mostrano PLANNED e non cambiano nulla.
 `features/entry/AvatarEditor.tsx` elenca le opzioni planned come contorni selezionabili.
 
 Novità:
+- **corporature con le proporzioni V5 calibrate**: `BUILDS` del catalogo porta i rapporti validati (12/14 misure entro
+  ±3 %; restano fuori la spalla −11 % e la vita −9 % di `very-full` f e il collo di `very-full` +15 % m / +17,5 % f);
 - **colore occhi realistico 8/8 per base**: 7 iridi derivate (manifest `derived`, solo l'iride ricolorata) + il
   marrone del master. L'adapter le registra come parti: diventano opzioni `illustrated` disegnate da `resolveLayers`;
 - **estensione editor** `editorExtension(avatarEngine)` → `editor(config, view)`, `applyOption`, `colours`: il modello
@@ -40,7 +42,7 @@ Procedura, già eseguita su una copia temporanea di `integration/redesign-v2` @ 
 
 ```
 git switch -c agent/01-avatar-editor-v4 origin/integration/redesign-v2
-node packages/avatar-engine/scripts/import-engine.mjs --from <checkout di evolv-landing> --ref 68bee0e
+node packages/avatar-engine/scripts/import-engine.mjs --from <checkout di evolv-landing> --ref 358b4a5
 git apply <evolv-landing>/integration/evolv-app/app-patch.diff
 node apps/mobile/scripts/gen-avatar-assets.cjs
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine

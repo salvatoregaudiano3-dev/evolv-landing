@@ -57,11 +57,15 @@ V5) i piani restano identici byte per byte (verificato nella landing).
   `stocky` m / `curvy` f, `full`, `very-full`); gli id precedenti migrano in `sanitize` (`lean`→`medium`, `solid`→`full`,
   `broad`→`stocky`), quindi look salvati e documenti di `customizer-state` si caricano senza avvisi. Il preset p08 ora
   è "Full". Editor (busto, look predefinito): uomo 15 funzionanti / 137 pianificate, donna 8 / 131 (due corporature in più).
+  **Proporzioni (dal commit `358b4a5`)**: `BUILDS` porta i rapporti V5 calibrati (fit delle corporature: 12/14 misure
+  entro ±3 %); restano fuori bersaglio la spalla −11 % e la vita −9 % di `very-full` f e il collo di `very-full` +15 % m /
+  +17,5 % f.
 - **Editor**: con corpi V5 nel busto lo slot corporatura compare ed è valutato lì; corporatura, carnagione e preset sono
   `working` solo dove esiste un corpo / una testa con stato ammesso (diff dei piani, come prima).
 
 **`app-patch.diff` è stato rigenerato (2026-12-08)** per V5 + busto 1536 su una copia di prova di evolv-app f20edca, con
-import del motore `--ref 68bee0e` (testa del ramo `claude/evolv-avatar-engine-bust1536`, che contiene V5): vedi
+import del motore `--ref 358b4a5` (ramo `claude/evolv-avatar-engine-bust1536`: V5 + busto 1536 + corporature V5
+calibrate; la prima verifica era su `68bee0e`, la patch è identica byte per byte): vedi
 "Risultati V5 + busto 1536" più sotto. Il transform V5 resta **implemented-untested** a schermo (nessuna arte V5, nessun
 dispositivo): verificato solo il typecheck del renderer contro i tipi react-native dell'app.
 
@@ -110,8 +114,8 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
 | `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` (app version + `breathLift` + V5 `transform`) | implemented-untested (tsc only; fixed for `noUncheckedIndexedAccess` on 2026-12-08) |
 | `.src/rn/AvatarEditorV4.tsx` | `apps/mobile/src/components/avatar/AvatarEditorV4.tsx` | implemented-untested (tsc only) |
 | `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`, not a dependency of the app) | implemented-untested (never type-checked: no Skia types) |
-| `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (not re-exported by `index.ts`) | verified: app package typecheck (`tsconfig.json`) against the vendored engine at 68bee0e; Node smoke with a fake Skia in the landing; implemented-untested with real Skia / on device |
-| `app-patch.diff` | the change set above on f20edca after `import-engine --ref 68bee0e`, excluding `vendor/` (10 files, incl. regenerated `bundledAssets.ts`) | verified: `git apply --check` clean on a fresh f20edca + import; regenerating there gives the same bytes |
+| `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (not re-exported by `index.ts`) | verified: app package typecheck (`tsconfig.json`) against the vendored engine at 358b4a5; Node smoke with a fake Skia in the landing; implemented-untested with real Skia / on device |
+| `app-patch.diff` | the change set above on f20edca after `import-engine --ref 358b4a5`, excluding `vendor/` (10 files, incl. regenerated `bundledAssets.ts`) | verified: `git apply --check` clean on a fresh f20edca + import; regenerating there gives the same bytes |
 
 `.src/` is a dot-folder on purpose: the landing's root `tsc` (`**/*.ts`) skips dot-folders, and these files import
 `@evolv/contracts`, `react-native` and the app's `vendor/`, which do not resolve in the landing.
@@ -120,7 +124,7 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
 
 ```
 # in evolv-app, on a new branch from integration/redesign-v2 (verified at f20edca)
-node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 68bee0e
+node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 358b4a5
 git apply <evolv-landing>/integration/evolv-app/app-patch.diff
 node apps/mobile/scripts/gen-avatar-assets.cjs                           # 56 assets (patch already contains the result)
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
@@ -130,8 +134,8 @@ npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 On a loaded machine `tests/vendor.test.ts` can hit vitest's 10 s hook timeout while files run in parallel (all tests
 still pass): re-run it alone, or the package suite with `npx vitest run --dir tests --no-file-parallelism`.
 
-`--ref 68bee0e` is the landing commit verified with this exact procedure on 2026-12-08 (head of
-`claude/evolv-avatar-engine-bust1536`: V5 + wide bust; the commit that regenerated this kit touches only
+`--ref 358b4a5` is the landing commit verified with this exact procedure on 2026-12-08 (head of
+`claude/evolv-avatar-engine-bust1536`: V5 + wide bust + V5 calibrated BUILDS; the commit that regenerated this kit touches only
 `integration/**`). Any later commit that touches the vendored `src/avatar-engine/**`, `public/avatar/raster/**` or
 `tests/avatar-engine.test.ts` must be re-verified. The previous V4 patch was verified with `--ref 1f3001b` (results kept
 below for reference). Then wire `AvatarEditorV4` into the Avatar creation screen (see FABLE_PROMPT.md).
@@ -142,7 +146,12 @@ Copia di prova: clone locale di evolv-app con `integration/redesign-v2` = f20edc
 ramo); il repository dell'app non è stato toccato. `npm ci --ignore-scripts` (643 pacchetti), Node 22. La macchina era
 carica (un batch di generazione immagini, load average ~9 su 4 core): i timeout sotto sono di carico, non del kit.
 
-- `import-engine.mjs --ref 68bee0e`: **84 file** (44 cambiati rispetto allo snapshot c28e168 di f20edca).
+Riverifica a `358b4a5` (stesso giorno, BUILDS V5 calibrate; il cambiamento è solo in `vendor/`): import 84 file
+(44 cambiati), typecheck dei due pacchetti **pass**, `@evolv/avatar-engine` **151 passati, 7 saltati, 0 falliti** (exit 0,
+in parallelo), `@evolv/mobile` **61/61**, 56 asset; `app-patch.diff` rigenerato **identico byte per byte** e
+`git apply --check` pulito su un secondo checkout fresco. I punti sotto sono della prima verifica (a `68bee0e`).
+
+- `import-engine.mjs --ref 358b4a5`: **84 file** (44 cambiati rispetto allo snapshot c28e168 di f20edca).
   `--check` dopo l'import: identico.
 - vecchio `app-patch.diff` (V4) applicato, poi copiati sopra i file di `.src/`: `adapter-v04.ts`, `editor-port.ts`,
   `tests/adapter-v04.test.ts`, `rn/AvatarLayers.tsx` (diversi dal V4), `avatar-memory.ts` (nuovo); `public-entry.test.ts`,
