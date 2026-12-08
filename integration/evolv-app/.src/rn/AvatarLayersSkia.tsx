@@ -31,7 +31,7 @@ import type { DataSourceParam, SkImage } from "@shopify/react-native-skia";
 import type { AvatarBox, AvatarLayer, AvatarLayerV5, LayerPlan } from "@evolv/avatar-engine";
 
 /** Engine `affineDecompose` (copied: components cannot import `vendor/`): A = R · K(skew) · S. */
-function skiaTransform(m: readonly number[]) {
+function skiaTransform(m: readonly [number, number, number, number, number, number]) {
   const [a, b, c, d, e, f] = m;
   const scaleX = Math.hypot(a, b);
   const scaleY = scaleX === 0 ? 0 : (a * d - b * c) / scaleX;

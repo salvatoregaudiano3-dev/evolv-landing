@@ -64,11 +64,14 @@ export function stageTransform(plan: Pick<OkPlan<unknown>, "frame">, width: numb
 type Xf = ({ translateX: number } | { translateY: number } | { rotate: string } | { skewX: string } | { scaleX: number } | { scaleY: number })[];
 type Box = { left: number; top: number; width: number; height: number; transform?: Xf; transformOrigin?: [number, number, number] };
 
+/** Head-group affine [a, b, c, d, e, f] (`AvatarLayerTransform`): a tuple, so indexing is total under noUncheckedIndexedAccess. */
+type Affine = readonly [number, number, number, number, number, number];
+
 /**
  * Engine `affineDecompose`: A = R(rotate) · K(skew) · S(scaleX, scaleY), K = [[1, k], [0, 1]] (exact for any
  * invertible affine; a similarity gives k = 0, scaleX = scaleY).
  */
-function decompose([a, b, c, d]: readonly number[]) {
+function decompose([a, b, c, d]: Affine) {
   const scaleX = Math.hypot(a, b);
   const rotate = Math.atan2(b, a);
   const scaleY = scaleX === 0 ? 0 : (a * d - b * c) / scaleX;

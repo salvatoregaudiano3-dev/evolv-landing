@@ -174,7 +174,7 @@ index db236d2..6958202 100644
  };
 diff --git a/apps/mobile/src/components/avatar/AvatarEditorV4.tsx b/apps/mobile/src/components/avatar/AvatarEditorV4.tsx
 new file mode 100644
-index 0000000..a44f958
+index 0000000..e6f116e
 --- /dev/null
 +++ b/apps/mobile/src/components/avatar/AvatarEditorV4.tsx
 @@ -0,0 +1,190 @@
@@ -369,10 +369,10 @@ index 0000000..a44f958
 +  plannedNeed: { color: "rgba(243,238,229,0.45)", fontSize: 10, fontFamily: "Courier" },
 +});
 diff --git a/apps/mobile/src/components/avatar/AvatarLayers.tsx b/apps/mobile/src/components/avatar/AvatarLayers.tsx
-index a34b6ad..facc8b1 100644
+index a34b6ad..49fc878 100644
 --- a/apps/mobile/src/components/avatar/AvatarLayers.tsx
 +++ b/apps/mobile/src/components/avatar/AvatarLayers.tsx
-@@ -14,8 +14,9 @@
+@@ -14,16 +14,22 @@
   *   to top. Cropped layers (manifest v3) need nothing special: the box already says where the crop sits;
   * - a layer whose image changes (same `id`, new `key`) crossfades: the new image fades in over the old one once it
   *   has loaded (no blank frame), then the old one is unmounted;
@@ -382,9 +382,24 @@ index a34b6ad..facc8b1 100644
 + *   `upper` rig rigidly, as the landing's raster stage does since V4: no scaling, so the face never stretches.
 + *   `breathScale` (legacy, port `pose("breathing", t).breathScale`) still scales about the bottom edge; prefer the lift. Drive it from Reanimated or a timer in the parent; at 60 fps prefer moving this
   *   transform to Reanimated (`useAnimatedStyle`) so it runs on the UI thread;
-  * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`.
+- * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`.
++ * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`;
++ * - engine V5 (independent head and body): a head-group layer carries `transform` (`AvatarLayerV5`, affine
++ *   [a, b, c, d, e, f] from bust canvas units to the plan's canvas). It is drawn at its box, then moved by a style
++ *   transform about its own top-left corner: translate · rotate · skewX · scale (`placeOf`; the decomposition is the
++ *   engine's tested `affineDecompose`, copied here because the app cannot import `vendor/` from a component).
++ *   implemented-untested: no V5 art exists and nothing was rendered on a device; needs RN ≥ 0.73 (`transformOrigin`).
   */
-@@ -36,8 +37,10 @@ export type AvatarLayersProps = {
+ import { useState } from "react";
+ import { Animated, Image, Platform, StyleSheet, View } from "react-native";
+ import type { ImageSourcePropType } from "react-native";
+ 
+-import type { AvatarLayer, LayerPlan } from "@evolv/avatar-engine";
++import type { AvatarLayer, AvatarLayerV5, LayerPlan } from "@evolv/avatar-engine";
+ 
+ type OkPlan<S> = Extract<LayerPlan<S>, { status: "ok" }>;
+ 
+@@ -36,8 +42,10 @@ export type AvatarLayersProps = {
    fit?: "cover" | "contain";
    /** crossfade duration when a layer changes, ms (0 = swap) */
    crossfadeMs?: number;
@@ -396,7 +411,63 @@ index a34b6ad..facc8b1 100644
    overlay?: AvatarLayer<ImageSourcePropType>;
    /** eyelid closure 0..1 (port pose().eyelid); the overlay shows from 0.5 */
    eyelid?: number;
-@@ -84,7 +87,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
+@@ -53,8 +61,44 @@ export function stageTransform(plan: Pick<OkPlan<unknown>, "frame">, width: numb
+   return { scale, dx: (width - frame.w * scale) / 2 - frame.x * scale, dy: (height - frame.h * scale) / 2 - frame.y * scale };
+ }
+ 
+-type Box = { left: number; top: number; width: number; height: number };
+-const boxOf = (l: AvatarLayer<unknown>, t: { scale: number; dx: number; dy: number }): Box => ({ left: t.dx + l.x * t.scale, top: t.dy + l.y * t.scale, width: l.w * t.scale, height: l.h * t.scale });
++type Xf = ({ translateX: number } | { translateY: number } | { rotate: string } | { skewX: string } | { scaleX: number } | { scaleY: number })[];
++type Box = { left: number; top: number; width: number; height: number; transform?: Xf; transformOrigin?: [number, number, number] };
++
++/** Head-group affine [a, b, c, d, e, f] (`AvatarLayerTransform`): a tuple, so indexing is total under noUncheckedIndexedAccess. */
++type Affine = readonly [number, number, number, number, number, number];
++
++/**
++ * Engine `affineDecompose`: A = R(rotate) · K(skew) · S(scaleX, scaleY), K = [[1, k], [0, 1]] (exact for any
++ * invertible affine; a similarity gives k = 0, scaleX = scaleY).
++ */
++function decompose([a, b, c, d]: Affine) {
++  const scaleX = Math.hypot(a, b);
++  const rotate = Math.atan2(b, a);
++  const scaleY = scaleX === 0 ? 0 : (a * d - b * c) / scaleX;
++  const skew = scaleX === 0 || scaleY === 0 ? 0 : (a * c + b * d) / (scaleX * scaleY);
++  return { rotate, skewAngle: Math.atan(skew), scaleX, scaleY };
++}
++
++/**
++ * Where a layer goes on the stage. Without `transform`: its box × stage scale. With one (V5 head group): the same box,
++ * plus a style transform about its top-left corner Q0 so that every canvas point p lands on s·(A·p + E) + D:
++ * linear part A, then a translation τ = s · (A·(x, y) + E − (x, y)).
++ */
++const boxOf = (l: AvatarLayer<unknown>, t: { scale: number; dx: number; dy: number }): Box => {
++  const box = { left: t.dx + l.x * t.scale, top: t.dy + l.y * t.scale, width: l.w * t.scale, height: l.h * t.scale };
++  const m = (l as AvatarLayerV5<unknown>).transform;
++  if (!m) return box;
++  const [a, b, c, d, e, f] = m;
++  const d0 = decompose(m);
++  const tx = t.scale * (a * l.x + c * l.y + e - l.x);
++  const ty = t.scale * (b * l.x + d * l.y + f - l.y);
++  return {
++    ...box,
++    transformOrigin: [0, 0, 0],
++    transform: [{ translateX: tx }, { translateY: ty }, { rotate: `${d0.rotate}rad` }, { skewX: `${d0.skewAngle}rad` }, { scaleX: d0.scaleX }, { scaleY: d0.scaleY }],
++  };
++};
++const sameBox = (p: Box, q: Box) => p.left === q.left && p.top === q.top && p.width === q.width && p.height === q.height && JSON.stringify(p.transform) === JSON.stringify(q.transform);
+ 
+ /** One z-slot of the stack: shows `layer`, crossfading from the previous image when the key changes. */
+ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSourcePropType>; box: Box; crossfadeMs: number }) {
+@@ -64,7 +108,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
+   if (state.key !== layer.key) {
+     const fade = crossfadeMs > 0;
+     setState({ key: layer.key, source: layer.source, box, previous: fade ? { source: state.source, box: state.box } : null, opacity: new Animated.Value(fade ? 0 : 1) });
+-  } else if (state.box.left !== box.left || state.box.top !== box.top || state.box.width !== box.width || state.box.height !== box.height) {
++  } else if (!sameBox(state.box, box)) {
+     setState({ ...state, box });
+   }
+ 
+@@ -84,7 +128,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
    );
  }
  
@@ -405,7 +476,7 @@ index a34b6ad..facc8b1 100644
    const t = stageTransform(plan, width, height, fit);
    const upper = plan.layers.filter((l) => l.rig === "upper");
    const other = plan.layers.filter((l) => l.rig !== "upper");
-@@ -93,7 +96,9 @@ export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs =
+@@ -93,7 +137,9 @@ export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs =
    const order = layerOrder ?? [];
    const lid = order.indexOf("lidR");
    const cut = lid < 0 ? upper.length : upper.filter((l) => order.indexOf(l.id) <= lid).length;
@@ -417,16 +488,20 @@ index a34b6ad..facc8b1 100644
    return (
      <View style={{ width, height, overflow: "hidden" }} accessibilityRole="image" accessibilityLabel={accessibilityLabel}>
 diff --git a/packages/avatar-engine/src/adapter-v04.ts b/packages/avatar-engine/src/adapter-v04.ts
-index c4bf824..780b606 100644
+index c4bf824..3af24fd 100644
 --- a/packages/avatar-engine/src/adapter-v04.ts
 +++ b/packages/avatar-engine/src/adapter-v04.ts
-@@ -21,11 +21,18 @@
+@@ -21,11 +21,22 @@
   *   an overlay to the app, so the illustrated blink clip stays "planned" and says exactly why;
   * - availability: "illustrated" = accepted raster art; otherwise "vector" while the procedural prototype is
   *   exposed (`vector !== false`), "planned" when it is not (then nothing at all can draw the value).
 + * - derived colour layers (manifest `derived`, engine colour.ts): published iris recolours are merged into the raster
 + *   engine as parts (key = slot, value = catalogue hex), so eye colours are illustrated options drawn by
 + *   `resolveLayers` like any part, and listed in `assets.list()`;
++ * - engine V5 (AVATAR_V5_CONTRACT.md, independent head and body): head-group layers carry `transform` (affine, bust
++ *   canvas units → the plan's canvas; type `AvatarLayerV5`, not in port v1); heads and bodies are listed by
++ *   `rasterSources`, so `assets.list()` and the bundler include them. Only "ok" V5 art is used (no experimental
++ *   option here). implemented-untested: no V5 art exists yet and nothing was rendered on a device;
 + * - editor extension (editor-port.ts, not part of port v1): `editor(config, view)` = the engine's V4 editor model
 + *   (working / fixed / planned options, proven by plan diff) with thumbnails resolved through the app's resolver,
 + *   `applyOption`, `colours`.
@@ -435,11 +510,11 @@ index c4bf824..780b606 100644
  import type { AppError, AvatarAssetAvailability, AvatarConfigV1, AvatarDocument, AvatarGender, AvatarView, Result } from "@evolv/contracts";
  import SOURCE from "../vendor/SOURCE.json";
  import * as engine from "../vendor/src/avatar-engine/index.ts";
-+import type { AvatarEditorExtension, ColourDerivation, EditorModelV4, EditorOptionV4, EditorSlotId, EditorSlotV4, EditorView } from "./editor-port";
++import type { AvatarEditorExtension, AvatarLayerV5, ColourDerivation, EditorModelV4, EditorOptionV4, EditorSlotId, EditorSlotV4, EditorView } from "./editor-port";
  import { AVATAR_PORT_VERSION } from "./port";
  import type {
    AssetDescriptor,
-@@ -77,9 +84,24 @@ export type AvatarOverlays<S> = {
+@@ -77,9 +88,24 @@ export type AvatarOverlays<S> = {
    /** eyes-closed image of the look and view, drawn only while the eyelid pose is ≥ 0.5 (engine `rasterBlinkWindows`) */
    blink?: AvatarLayer<S>;
  };
@@ -467,7 +542,7 @@ index c4bf824..780b606 100644
  
  const GENDERS: AvatarGender[] = ["m", "f"];
  const VIEWS: AvatarView[] = ["face", "bust", "full"];
-@@ -151,6 +173,10 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
+@@ -151,6 +177,10 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
    const vectorOn = options.vector !== false;
    const fallback: AvatarAssetAvailability = vectorOn ? "vector" : "planned";
    const R = engine.createRasterEngine(manifest);
@@ -478,7 +553,7 @@ index c4bf824..780b606 100644
    const ref = (g: AvatarGender): AvatarConfig => engine.DEFAULTS[g];
  
    /* ───────────── tiers ───────────── */
-@@ -190,6 +216,7 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
+@@ -190,6 +220,7 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
      if (!loader) return Promise.reject(new Error(`avatar-engine adapter ${ADAPTER_ID}: the manifest is split per gender and no loadManifest was given`));
      const p = R.loadRasterGender(g, (url) => loader(fileOf(url), g)).then(
        () => {
@@ -486,7 +561,21 @@ index c4bf824..780b606 100644
          generation++;
          loading.delete(g);
        },
-@@ -481,6 +508,70 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
+@@ -362,10 +393,11 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
+     return { id, scale: scaleOf(id) };
+   };
+ 
+-  const toLayer = (l: engine.RasterLayer, tier: AvatarTier, source: S): AvatarLayer<S> => {
++  const toLayer = (l: engine.RasterLayer, tier: AvatarTier, source: S): AvatarLayerV5<S> => {
+     const key = layerKey(l.src, tier.id);
+     const asset = indexes().byKey.get(key) ?? fail(`layer ${l.src} at tier ${tier.id} is not in the asset list`);
+-    return { id: l.id, key, source, x: l.x, y: l.y, w: l.w, h: l.h, rig: l.rig, pixelWidth: asset.width, pixelHeight: asset.height };
++    // V5 head group: box in bust units + the body's head affine (absent on every V4 layer: plans are unchanged)
++    return { id: l.id, key, source, x: l.x, y: l.y, w: l.w, h: l.h, rig: l.rig, pixelWidth: asset.width, pixelHeight: asset.height, ...(l.transform ? { transform: l.transform } : {}) };
+   };
+ 
+   const resolveLayers: AvatarEnginePort<S>["resolveLayers"] = (config, view, pixelRatio, opts): LayerPlan<S> => {
+@@ -481,6 +513,70 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
      return { breathScale: p.breathScale, breathOffsetY: p.breathY, headRotationDeg: p.headRot, headOffsetX: p.headDX, headOffsetY: p.headDY, eyelid: p.lid };
    };
  
@@ -557,7 +646,7 @@ index c4bf824..780b606 100644
    /* ───────────── configuration ───────────── */
  
    const sanitize = (input: unknown): SanitizeResult => engine.sanitize(input);
-@@ -543,6 +634,9 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
+@@ -543,6 +639,9 @@ export function createAvatarEngineV04<S>(options: CreateAvatarEngineV04Options<S
      clips: () => engine.CLIPS.map(clipInfo),
      pose,
      overlays,
@@ -567,12 +656,124 @@ index c4bf824..780b606 100644
      assets: {
        // split manifest: complete once ready() has loaded every gender (before that: masters + loaded genders)
        list: () => indexes().assets.map((a) => ({ ...a })),
+diff --git a/packages/avatar-engine/src/avatar-memory.ts b/packages/avatar-engine/src/avatar-memory.ts
+new file mode 100644
+index 0000000..9b3d231
+--- /dev/null
++++ b/packages/avatar-engine/src/avatar-memory.ts
+@@ -0,0 +1,106 @@
++/**
++ * avatar-memory — ONE decode point for avatar raster layers on React Native + Skia: the engine's LRU decode cache
++ * (bounded by decoded bytes, layers on screen pinned) owning the SkImages, plus selective prefetch of the editor's
++ * neighbouring options. Destination: `packages/avatar-engine/src/avatar-memory.ts` (next to adapter-v04.ts, so it can
++ * import the vendored engine). Skia is passed in (`SkiaLike`), so the package gains no native dependency.
++ *
++ * implemented-untested: no device/simulator here, never type-checked against @shopify/react-native-skia in this
++ * repository (dot-folder, skipped by the landing's tsc). The engine side (createDecodeCache with `device`,
++ * rasterNeighbours, planLoading, chooseTier, toMatrix3) is tested in the landing (tests/avatar-bust1536.test.ts),
++ * including an SkImage-like object disposed exactly once and never while on screen.
++ *
++ * Why: `useImage` per layer (rn/AvatarLayersSkia.tsx) decodes every source on its own and keeps it while mounted;
++ * with editor tiles + stage that is a second, unbounded cache next to the engine's. Decode here, pass SkImages down.
++ *
++ * Memory (landing AVATAR_ENGINE_BUST1536.md): a typical male look is 10.9 MB decoded at the full tier (legacy bust,
++ * and the wide 1536 bust with cropped bases), 14.0–15.7 MB on the wide bust without cropping. Budgets: low-end
++ * phones 48 MB, others 96 MB (engine MEMORY_BUDGET). Which device class a phone is: the app decides (e.g. total RAM
++ * ≤ 3 GB → "low"); not measured here.
++ */
++import * as engine from "../vendor/src/avatar-engine/index.ts";
++
++export type DeviceClass = engine.DeviceClass;
++
++/** The few Skia calls used here (pass `Skia` from @shopify/react-native-skia). */
++export type SkiaLike<I> = {
++  Data: { fromBytes(bytes: Uint8Array): unknown };
++  Image: { MakeImageFromEncoded(data: never): I | null };
++  XYWHRect(x: number, y: number, w: number, h: number): unknown;
++};
++/** What the cache needs from an SkImage. */
++export type ImageLike = { width(): number; height(): number; dispose(): void };
++
++/** Encoded bytes of an asset the platform resolved (Metro module or URI). Platform I/O. */
++export type LoadEncoded = (asset: engine.ResolvedAsset, src: string) => Promise<ArrayBuffer | Uint8Array>;
++
++/**
++ * The engine's LRU decode cache over Skia: decode = MakeImageFromEncoded, release = SkImage.dispose() (exactly once).
++ * `get(src, asset, bytes)` with `bytes` = RasterPlanLayer.decodedBytes (= tier image width × height × 4).
++ */
++export function createSkiaDecodeCache<I extends ImageLike>(skia: SkiaLike<I>, load: LoadEncoded, device: DeviceClass = "default"): engine.DecodeCache<I> {
++  return engine.createDecodeCache<I>(
++    {
++      async decode(asset, src) {
++        const buf = await load(asset, src);
++        const data = skia.Data.fromBytes(buf instanceof Uint8Array ? buf : new Uint8Array(buf));
++        const img = skia.Image.MakeImageFromEncoded(data as never);
++        if (!img) throw new Error(`avatar: cannot decode ${src}`);
++        return img;
++      },
++      release: (img) => img.dispose(),
++    },
++    { device },
++  );
++}
++
++/**
++ * Decode the look on screen (pinned: never evicted while drawn) at the tier the stage needs, then return what to
++ * PREFETCH (network only, md tier): the neighbours of the selected option in the open editor tab, nearest first, two
++ * on each side. Never every variant of a slot; a neighbour is decoded only on intent (press / hover).
++ * `options`: the tab's option ids in display order.
++ */
++export async function loadLook<I extends ImageLike>(
++  raster: engine.RasterEngine,
++  cache: engine.DecodeCache<I>,
++  resolver: engine.AssetResolver,
++  look: engine.AvatarConfig,
++  reference: engine.AvatarConfig,
++  stage: { widthPx: number; frameW: number },
++  browsing?: { key: keyof engine.AvatarConfig; options: readonly string[] },
++  view: engine.RasterView = "bust",
++): Promise<{ plan: engine.RasterPlan; images: I[]; prefetch: string[]; fallbackMd: string[] }> {
++  const composed = raster.composeRaster(look, reference, view);
++  const tier = engine.chooseTier(stage.widthPx, stage.frameW, composed.canvas.w);
++  const plan = engine.rasterRenderPlan(composed, tier, resolver);
++  cache.pin(plan.layers.map((l) => l.src));
++  const images = await Promise.all(plan.layers.map((l) => cache.get(l.src, l.asset, l.decodedBytes)));
++  const neighbours = browsing ? raster.rasterNeighbours(look, reference, browsing.key, browsing.options, 2, view) : [];
++  const items = engine.planLoading({
++    current: composed.layers.map((l) => l.src),
++    tier,
++    neighbours,
++    have: new Set(plan.layers.map((l) => l.src)),
++    toMd: (u) => engine.rasterTier(u, "md"),
++    decodedBytes: (u) => raster.rasterDecodedBytes(u),
++  });
++  // fallbackMd: the md copies of the look on screen (network only), what to swap to under memory pressure
++  const urls = (phase: engine.LoadPhase) => items.filter((i) => i.phase === phase && !i.decode).map((i) => i.url);
++  return { plan, images, prefetch: urls("neighbours"), fallbackMd: urls("currentMd") };
++}
++
++/**
++ * Draw one plan layer on a Skia canvas (inside the group that maps canvas px → points: fitViewBox of the frame):
++ * drawImageRect(image, src = whole image, dst = box); a V5 head-group layer first concatenates its affine (toMatrix3).
++ */
++export function drawPlanLayer<I extends ImageLike>(
++  skia: SkiaLike<I>,
++  canvas: { save(): number; restore(): void; concat(m: number[]): void; drawImageRect(img: I, src: unknown, dst: unknown, paint: unknown): void },
++  l: engine.RasterPlanLayer,
++  img: I,
++  paint: unknown,
++): void {
++  canvas.save();
++  if (l.transform) canvas.concat(engine.toMatrix3(l.transform));
++  canvas.drawImageRect(img, skia.XYWHRect(0, 0, img.width(), img.height()), skia.XYWHRect(l.box.x, l.box.y, l.box.w, l.box.h), paint);
++  canvas.restore();
++}
 diff --git a/packages/avatar-engine/src/editor-port.ts b/packages/avatar-engine/src/editor-port.ts
 new file mode 100644
-index 0000000..1d281d9
+index 0000000..7c1a2ef
 --- /dev/null
 +++ b/packages/avatar-engine/src/editor-port.ts
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,129 @@
 +/**
 + * Editor extension of the avatar engine port (adapter v04+): the V4 editor model, so the app's editor offers only
 + * options that visibly change the illustrated avatar and lists the rest apart with the art they need.
@@ -591,7 +792,18 @@ index 0000000..1d281d9
 + */
 +import type { AvatarConfigV1, AvatarGender } from "@evolv/contracts";
 +
-+import type { AvatarBox, AvatarEnginePort, AvatarThumbnail } from "./port";
++import type { AvatarBox, AvatarEnginePort, AvatarLayer, AvatarThumbnail } from "./port";
++
++/**
++ * Engine V5 (landing `AVATAR_V5_CONTRACT.md` §2): a layer of the head group (head, hair, beard, head accessories,
++ * derived iris, eyes-closed overlay) is drawn at its box in BUST canvas units, then this affine `[a, b, c, d, e, f]`
++ * (SVG `matrix()` order: x' = a·x + c·y + e, y' = b·x + d·y + f) maps it onto the plan's canvas. Port v1
++ * `AvatarLayer` has no such field: adapter v04+ adds it (type-only, no new runtime export); renderers read it as
++ * `(layer as AvatarLayerV5<S>).transform`. Absent = drawn at its box (every layer of a V4 manifest).
++ * Contract request: add `transform?` to `AvatarLayer` in port v2.
++ */
++export type AvatarLayerTransform = readonly [number, number, number, number, number, number];
++export type AvatarLayerV5<S> = AvatarLayer<S> & { transform?: AvatarLayerTransform };
 +
 +export type EditorView = "face" | "bust" | "full";
 +export type EditorAvailability = "illustrated" | "derivable" | "planned";
@@ -716,7 +928,7 @@ index bbb464c..e804622 100644
  /** The engine currently vendored, behind the port. */
  export declare function createAvatarEngine<S>(options: CreateAvatarEngineOptions<S>): AvatarEnginePort<S>;
 diff --git a/packages/avatar-engine/tests/adapter-v04.test.ts b/packages/avatar-engine/tests/adapter-v04.test.ts
-index 0766174..e052e43 100644
+index 0766174..d017f93 100644
 --- a/packages/avatar-engine/tests/adapter-v04.test.ts
 +++ b/packages/avatar-engine/tests/adapter-v04.test.ts
 @@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
@@ -727,7 +939,26 @@ index 0766174..e052e43 100644
  import type { AssetResolver } from "../src/port";
  import SOURCE from "../vendor/SOURCE.json";
  import * as engine from "../vendor/src/avatar-engine/index.ts";
-@@ -231,3 +232,66 @@ describe("adapter v04 — paths the vendored manifest does not exercise yet (syn
+@@ -86,7 +87,8 @@ describe("adapter v04 — this engine version", () => {
+       expect(plan.layers.map((l) => [l.id, l.x, l.y, l.w, l.h, l.source])).toEqual(expected.layers.map((l) => [l.id, l.x, l.y, l.w, l.h, engine.rasterTier(l.src, tier).replace("/avatar/raster/", "")]));
+       const parts = plan.layers.filter((l) => l.id !== "base");
+       expect(parts.length).toBe(3);
+-      for (const l of parts) expect(l.w * l.h).toBeLessThan(1024 * 1536);
++      // canvas from the plan (1024 × 1536 legacy bust, 1536 × 1536 wide bust): never a constant
++      for (const l of parts) expect(l.w * l.h).toBeLessThan(plan.canvas.w * plan.canvas.h);
+     }
+   });
+ 
+@@ -95,7 +97,7 @@ describe("adapter v04 — this engine version", () => {
+     const c = { ...port.defaults("m"), hair: "slick", beard: "short", top: "hoodie" };
+     const plan = port.resolveLayers(c, "bust", 3);
+     if (plan.status !== "ok") throw new Error(plan.reason);
+-    expect(bytes(plan)).toBeLessThan(plan.layers.length * 1024 * 1536 * 4);
++    expect(bytes(plan)).toBeLessThan(plan.layers.length * plan.canvas.w * plan.canvas.h * 4);
+     // the engine's own per-file budget agrees with the port's pixel sizes
+     expect(bytes(plan)).toBe(plan.layers.reduce((s, l) => s + engine.rasterDecodedBytes(`/avatar/raster/${l.source}`), 0));
+   });
+@@ -231,3 +233,66 @@ describe("adapter v04 — paths the vendored manifest does not exercise yet (syn
      expect(p.clips().find((c) => c.id === "breathing")).toMatchObject({ illustrated: "ready", vector: "planned" });
    });
  });

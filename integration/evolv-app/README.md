@@ -60,10 +60,10 @@ V5) i piani restano identici byte per byte (verificato nella landing).
 - **Editor**: con corpi V5 nel busto lo slot corporatura compare ed è valutato lì; corporatura, carnagione e preset sono
   `working` solo dove esiste un corpo / una testa con stato ammesso (diff dei piani, come prima).
 
-**`app-patch.diff` NON è stato rigenerato per V5**: la procedura del kit richiede una copia di prova di evolv-app
-(f20edca) per reimportare il motore e rieseguire la suite di conformità dell'app; in questa sessione non è stato fatto.
-Il diff qui sotto è ancora quello V4 (`--ref 1f3001b`). Per aggiornarlo: importare il motore al commit V5, copiare i file
-di `.src/` nell'app (adapter, editor-port, rn/*), eseguire i passi sotto, poi `git diff > app-patch.diff` escludendo `vendor/`.
+**`app-patch.diff` è stato rigenerato (2026-12-08)** per V5 + busto 1536 su una copia di prova di evolv-app f20edca, con
+import del motore `--ref 68bee0e` (testa del ramo `claude/evolv-avatar-engine-bust1536`, che contiene V5): vedi
+"Risultati V5 + busto 1536" più sotto. Il transform V5 resta **implemented-untested** a schermo (nessuna arte V5, nessun
+dispositivo): verificato solo il typecheck del renderer contro i tipi react-native dell'app.
 
 ## Busto 1536×1536, ritaglio, cache LRU, caricamento selettivo — aggiunto nella landing, non ancora applicato all'app
 
@@ -92,8 +92,9 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
   (arte attuale spostata) / ≈ 11,7 MB (arte larga stimata) con il ritaglio. Il budget di un look resta 16 MB.
 - **Da fare nell'app:** reimportare il motore da questo ramo, copiare `avatar-memory.ts`, sostituire `useImage` per
   livello in `AvatarLayersSkia.tsx` con le SkImage della cache (altrimenti la memoria si raddoppia), scegliere la classe
-  del telefono (`low` sotto una soglia di RAM da misurare). `app-patch.diff` **non** è stato rigenerato (serve una copia
-  di prova di evolv-app).
+  del telefono (`low` sotto una soglia di RAM da misurare). `app-patch.diff` ora contiene `avatar-memory.ts` (rigenerato
+  il 2026-12-08, typecheck nel pacchetto `@evolv/avatar-engine` dell'app: verified); il cablaggio della cache in
+  `AvatarLayersSkia.tsx` e la classe del telefono restano da fare (l'app non dipende ancora da Skia).
 
 ## Files
 
@@ -106,11 +107,11 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
 | `state.ts` | `apps/mobile/src/avatar/customizer-state.ts` | verified (already in the app, unchanged) |
 | `.src/tests/customizer-state.test.ts` | `apps/mobile/src/avatar/customizer-state.test.ts` | verified (already in the app) |
 | `.src/rn/useAvatarCustomizer.tsx` | `apps/mobile/src/avatar/useAvatarCustomizer.tsx` | implemented-untested (already in the app) |
-| `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` (app version + `breathLift`) | implemented-untested (tsc only) |
+| `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` (app version + `breathLift` + V5 `transform`) | implemented-untested (tsc only; fixed for `noUncheckedIndexedAccess` on 2026-12-08) |
 | `.src/rn/AvatarEditorV4.tsx` | `apps/mobile/src/components/avatar/AvatarEditorV4.tsx` | implemented-untested (tsc only) |
-| `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`) | implemented-untested |
-| `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (wide bust branch) | typecheck + Node smoke with a fake Skia; implemented-untested on device |
-| `app-patch.diff` | the change set above on f20edca, excluding `vendor/` (9 files, incl. regenerated `bundledAssets.ts`) | `git apply --check` clean on a fresh clone of f20edca |
+| `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`, not a dependency of the app) | implemented-untested (never type-checked: no Skia types) |
+| `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (not re-exported by `index.ts`) | verified: app package typecheck (`tsconfig.json`) against the vendored engine at 68bee0e; Node smoke with a fake Skia in the landing; implemented-untested with real Skia / on device |
+| `app-patch.diff` | the change set above on f20edca after `import-engine --ref 68bee0e`, excluding `vendor/` (10 files, incl. regenerated `bundledAssets.ts`) | verified: `git apply --check` clean on a fresh f20edca + import; regenerating there gives the same bytes |
 
 `.src/` is a dot-folder on purpose: the landing's root `tsc` (`**/*.ts`) skips dot-folders, and these files import
 `@evolv/contracts`, `react-native` and the app's `vendor/`, which do not resolve in the landing.
@@ -119,19 +120,58 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
 
 ```
 # in evolv-app, on a new branch from integration/redesign-v2 (verified at f20edca)
-node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 1f3001b
+node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 68bee0e
 git apply <evolv-landing>/integration/evolv-app/app-patch.diff
 node apps/mobile/scripts/gen-avatar-assets.cjs                           # 56 assets (patch already contains the result)
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
 npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 ```
 
-`--ref 1f3001b` is the landing commit verified with this exact procedure (branch `v4d`, merged into
-`claude/evolv-avatar-25d-v03`; later V4-D commits touch only `integration/**`, docs and tests, not the vendored
-`src/avatar-engine/**`, `public/avatar/raster/**`, `tests/avatar-engine.test.ts`). Any later commit that touches those
-paths must be re-verified. Then wire `AvatarEditorV4` into the Avatar creation screen (see FABLE_PROMPT.md).
+On a loaded machine `tests/vendor.test.ts` can hit vitest's 10 s hook timeout while files run in parallel (all tests
+still pass): re-run it alone, or the package suite with `npx vitest run --dir tests --no-file-parallelism`.
 
-## Results on a scratch copy of evolv-app f20edca (verified, 2026-12-07)
+`--ref 68bee0e` is the landing commit verified with this exact procedure on 2026-12-08 (head of
+`claude/evolv-avatar-engine-bust1536`: V5 + wide bust; the commit that regenerated this kit touches only
+`integration/**`). Any later commit that touches the vendored `src/avatar-engine/**`, `public/avatar/raster/**` or
+`tests/avatar-engine.test.ts` must be re-verified. The previous V4 patch was verified with `--ref 1f3001b` (results kept
+below for reference). Then wire `AvatarEditorV4` into the Avatar creation screen (see FABLE_PROMPT.md).
+
+## Risultati V5 + busto 1536 su una copia di prova di evolv-app f20edca (verified, 2026-12-08)
+
+Copia di prova: clone locale di evolv-app con `integration/redesign-v2` = f20edca (nessun commit successivo su quel
+ramo); il repository dell'app non è stato toccato. `npm ci --ignore-scripts` (643 pacchetti), Node 22. La macchina era
+carica (un batch di generazione immagini, load average ~9 su 4 core): i timeout sotto sono di carico, non del kit.
+
+- `import-engine.mjs --ref 68bee0e`: **84 file** (44 cambiati rispetto allo snapshot c28e168 di f20edca).
+  `--check` dopo l'import: identico.
+- vecchio `app-patch.diff` (V4) applicato, poi copiati sopra i file di `.src/`: `adapter-v04.ts`, `editor-port.ts`,
+  `tests/adapter-v04.test.ts`, `rn/AvatarLayers.tsx` (diversi dal V4), `avatar-memory.ts` (nuovo); `public-entry.test.ts`,
+  `AvatarEditorV4.tsx`, `useAvatarCustomizer.tsx`, `customizer-state.test.ts`, `state.ts` già identici.
+- `node apps/mobile/scripts/gen-avatar-assets.cjs`: **56 asset** (come V4: il manifest pubblicato non ha né corpi/teste
+  V5 né il busto 1536).
+- `npm run typecheck -w @evolv/avatar-engine` (tsconfig, strict, consumer probe): **pass**, al primo colpo.
+- `npm test -w @evolv/avatar-engine`: 4 file, **158 test: 151 passati, 7 saltati, 0 falliti**, ma exit 1 (due volte):
+  `tests/vendor.test.ts` segnala `HookTimeoutError` (hook `afterAll` che cancella la cartella temporanea, limite 10 s) con
+  i file in parallelo sulla macchina carica. Da solo con i timeout predefiniti: 9 passati, 1 saltato. Suite intera in
+  serie (`npx vitest run --dir tests --no-file-parallelism` nel pacchetto): **4/4 file, 151 passati, 7 saltati, exit 0**.
+- `npm run typecheck -w @evolv/mobile`: **falliva** con 10 errori (TS2345 / TS18048) in `AvatarLayers.tsx`: la
+  scomposizione dell'affine V5 destrutturava un `readonly number[]` e l'app ha `noUncheckedIndexedAccess`. Corretto nel kit
+  (`.src/rn/AvatarLayers.tsx`: tipo tupla `Affine` a 6 numeri; stessa correzione in `.src/rn/AvatarLayersSkia.tsx`, che
+  non è compilato qui). Dopo la correzione: **pass**.
+- `npm test -w @evolv/mobile`: 10 file, **61/61** (due esecuzioni). Una prima esecuzione: 60/61, timeout in un test della
+  modalità demo locale (`src/demo/*`, `seedTestDemo`), non legato all'avatar; passato nelle esecuzioni successive.
+- `app-patch.diff` (10 file: `bundledAssets.ts`, `AvatarEditorV4.tsx`, `AvatarLayers.tsx`, `adapter-v04.ts`,
+  `avatar-memory.ts`, `editor-port.ts`, `index.ts`, `public.d.ts`, `tests/adapter-v04.test.ts`,
+  `tests/public-entry.test.ts`): `git apply --check` pulito su un secondo checkout fresco di f20edca dopo l'import, e
+  rigenerato lì è identico byte per byte.
+
+**Non verificato** (implemented-untested): nessun dispositivo né simulatore, niente Hermes né Metro (risoluzione delle
+estensioni `.ts` in `vendor/` e di `@evolv/avatar-engine/assets/*`), nessun rendering; Skia vero mai usato (l'app non
+dipende da `@shopify/react-native-skia`: `AvatarLayersSkia.tsx` non è applicato né controllato, `avatar-memory.ts` è
+controllato solo contro i suoi tipi strutturali `SkiaLike`); il transform V5 e il busto 1536 non sono esercitati dai
+dati reali dell'app (manifest pubblicato senza corpi/teste V5, busto ancora 1024×1536), solo dai test della landing.
+
+## Results on a scratch copy of evolv-app f20edca (V4, `--ref 1f3001b`, verified, 2026-12-07; superseded by the above)
 
 - import at 1f3001b: 83 files (39 changed: derived eye layers, editor model, colour, face presets, …).
 - **Before the patch** (old v04 adapter on the new engine): avatar-engine 147 passed / 1 failed / 7 skipped — "every

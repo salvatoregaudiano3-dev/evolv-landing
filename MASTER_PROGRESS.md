@@ -102,7 +102,7 @@ Testo della landing corretto: elenca solo le opzioni funzionanti e non promette 
 - **Retrocompatibilità:** senza dati V5 il manifest e la composizione restano identici a V4 (test di identità). Le master originali non sono state toccate.
 - **Sicurezza dello studio pubblico:** gli asset `experimental` non compaiono; una figura intera nata solo da basi V5 resta chiusa finché un corpo non è promosso; le parti per corporatura V5 non si disegnano mai sulla master V4.
 - **Prova di integrazione:** lotto sintetico (maschio) → importer → `v5.py process` → `build_parts.py` → `validate.py` (0 errori) → motore TS. Pubblico: invariato. Laboratorio: busto e figura intera composti con l'affine della testa.
-- **Non verificato:** T1–T6 sulle immagini reali, rendering React Native / Skia su dispositivo, `app-patch.diff` del kit (non rigenerato).
+- **Non verificato:** T1–T6 sulle immagini reali, rendering React Native / Skia su dispositivo (il `app-patch.diff` del kit è stato rigenerato il 2026-12-08 con import `68bee0e`: typecheck e test dell'app verdi su una copia di prova, vedi `integration/evolv-app/README.md`).
 - **Lotto di validazione:** 53 immagini in 4 ondate con cancello G1: `AVATAR_V5_LAB_BRIEF.md`, prompt in `AVATAR_V5_LAB_PROMPTS.md`.
 
 ## 2026-12-07 — Generazione locale gratuita (alternativa a ChatGPT)

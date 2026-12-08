@@ -140,7 +140,7 @@ Test di sessione: tutte le opzioni illustrate dei due generi e 3 corporature su 
 2. **Inquadratura centrata su `top`.** È esatta se l'ancora `top` delle nuove master sta sull'asse del viso (come oggi: x = 512 nello spazio testa). Se la si rimisura di qualche pixel, la cornice si sposta di altrettanto.
 3. **Doppia cache nell'app.** Se l'app usa `useImage` di Skia per ogni livello **e** la cache del motore, la memoria raddoppia. Il kit propone un solo punto di decodifica.
 4. **Picco del caricamento progressivo.** Anche con il ritaglio md + piena insieme arrivano a circa 18 MB sul look tipico. Conviene liberare la copia md appena la piena è decodificata.
-5. **`app-patch.diff` non rigenerato.** Serve una copia di prova di evolv-app.
+5. **`app-patch.diff` rigenerato (2026-12-08)** su una copia di prova di evolv-app f20edca con import `--ref 68bee0e`: typecheck e test dell'app verdi (dettagli in `integration/evolv-app/README.md`). Restano non provati dispositivo, Skia vero e Hermes.
 
 **Decisioni per il product owner**
 1. Approvare la **rigenerazione delle basi del busto a 1536** (sotto la mascella, per corporatura) prima di pubblicare un manifest largo.
