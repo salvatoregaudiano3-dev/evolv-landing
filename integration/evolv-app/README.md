@@ -65,6 +65,36 @@ V5) i piani restano identici byte per byte (verificato nella landing).
 Il diff qui sotto è ancora quello V4 (`--ref 1f3001b`). Per aggiornarlo: importare il motore al commit V5, copiare i file
 di `.src/` nell'app (adapter, editor-port, rn/*), eseguire i passi sotto, poi `git diff > app-patch.diff` escludendo `vendor/`.
 
+## Busto 1536×1536, ritaglio, cache LRU, caricamento selettivo — aggiunto nella landing, non ancora applicato all'app
+
+Ramo della landing `claude/evolv-avatar-engine-bust1536`; dettagli e misure in `AVATAR_ENGINE_BUST1536.md`. Ogni campo è
+facoltativo: **con il manifest pubblicato oggi (busto 1024×1536) i piani sono identici byte per byte** (test con
+impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024×1536 finché le basi non sono rigenerate.
+
+- **Manifest**: `masters[g].views.bust.canvas` può essere 1536×1536; `origin` [256, 0] dice dove sta lo spazio testa
+  1024×1536; `box` della vista = ritaglio della base sul contenuto. Tutto ciò che vive nel busto è a +256 px in x;
+  le affini `head` della figura intera sono ricalcolate dalla pipeline. Figura intera invariata (1024×2048).
+- **Inquadrature**: `rasterFrame("bust")` è una cornice fissa larga 1024 centrata sull'asse del viso: **la testa ha la
+  stessa dimensione a schermo** (prima la cornice era larga quanto la tela: a 1536 la testa sarebbe apparsa a 2/3).
+  Il volto è il ritaglio centrale del busto (`rasterViewCrop("face")` = [256, 0, 1024, 1536]), non una terza tela:
+  l'adapter non cambia (legge tela, ancore e riquadri dal motore; nessuna costante 1024 nel codice dell'adapter,
+  verificato con una ricerca). Nei test del kit le due costanti 1024×1536 sono ora lette da `plan.canvas`.
+- **Piano raster**: `RasterPlanLayer.transform` (solo gruppo testa V5) porta l'affine fino al renderer: Skia
+  `canvas.concat(toMatrix3(transform))` prima di `drawImageRect`. L'adapter la passava già (`AvatarLayerV5`).
+- **Memoria**: `createDecodeCache(decoder, { device: "low" | "default" })` = 48 / 96 MB; statistiche `peakBytes`,
+  `decodes`. Nuovo file del kit **`.src/avatar-memory.ts`** → `packages/avatar-engine/src/avatar-memory.ts`:
+  `createSkiaDecodeCache(Skia, load, device)` (un solo punto di decodifica, `dispose()` una volta),
+  `loadLook(...)` (decodifica solo il look a schermo, al tier di `chooseTier`; restituisce i vicini da scaricare in md,
+  al massimo 2 per lato, e le copie md di riserva), `drawPlanLayer(...)`. Skia è passato come parametro: il pacchetto
+  non acquisisce dipendenze native. **Stato:** typecheck `strict` contro il motore di questo ramo e prova in Node con un
+  Skia finto (verified); mai eseguito con Skia vero né su un telefono (implemented-untested).
+- **Look tipico maschile, decodificato (tier pieno):** 10,9 MB oggi; 14,0–15,7 MB su 1536 senza ritaglio; 10,9 MB
+  (arte attuale spostata) / ≈ 11,7 MB (arte larga stimata) con il ritaglio. Il budget di un look resta 16 MB.
+- **Da fare nell'app:** reimportare il motore da questo ramo, copiare `avatar-memory.ts`, sostituire `useImage` per
+  livello in `AvatarLayersSkia.tsx` con le SkImage della cache (altrimenti la memoria si raddoppia), scegliere la classe
+  del telefono (`low` sotto una soglia di RAM da misurare). `app-patch.diff` **non** è stato rigenerato (serve una copia
+  di prova di evolv-app).
+
 ## Files
 
 | Here | Destination in evolv-app | Status |
@@ -79,6 +109,7 @@ di `.src/` nell'app (adapter, editor-port, rn/*), eseguire i passi sotto, poi `g
 | `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` (app version + `breathLift`) | implemented-untested (tsc only) |
 | `.src/rn/AvatarEditorV4.tsx` | `apps/mobile/src/components/avatar/AvatarEditorV4.tsx` | implemented-untested (tsc only) |
 | `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`) | implemented-untested |
+| `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (wide bust branch) | typecheck + Node smoke with a fake Skia; implemented-untested on device |
 | `app-patch.diff` | the change set above on f20edca, excluding `vendor/` (9 files, incl. regenerated `bundledAssets.ts`) | `git apply --check` clean on a fresh clone of f20edca |
 
 `.src/` is a dot-folder on purpose: the landing's root `tsc` (`**/*.ts`) skips dot-folders, and these files import

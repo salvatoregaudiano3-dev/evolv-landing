@@ -87,7 +87,8 @@ describe("adapter v04 — this engine version", () => {
       expect(plan.layers.map((l) => [l.id, l.x, l.y, l.w, l.h, l.source])).toEqual(expected.layers.map((l) => [l.id, l.x, l.y, l.w, l.h, engine.rasterTier(l.src, tier).replace("/avatar/raster/", "")]));
       const parts = plan.layers.filter((l) => l.id !== "base");
       expect(parts.length).toBe(3);
-      for (const l of parts) expect(l.w * l.h).toBeLessThan(1024 * 1536);
+      // canvas from the plan (1024 × 1536 legacy bust, 1536 × 1536 wide bust): never a constant
+      for (const l of parts) expect(l.w * l.h).toBeLessThan(plan.canvas.w * plan.canvas.h);
     }
   });
 
@@ -96,7 +97,7 @@ describe("adapter v04 — this engine version", () => {
     const c = { ...port.defaults("m"), hair: "slick", beard: "short", top: "hoodie" };
     const plan = port.resolveLayers(c, "bust", 3);
     if (plan.status !== "ok") throw new Error(plan.reason);
-    expect(bytes(plan)).toBeLessThan(plan.layers.length * 1024 * 1536 * 4);
+    expect(bytes(plan)).toBeLessThan(plan.layers.length * plan.canvas.w * plan.canvas.h * 4);
     // the engine's own per-file budget agrees with the port's pixel sizes
     expect(bytes(plan)).toBe(plan.layers.reduce((s, l) => s + engine.rasterDecodedBytes(`/avatar/raster/${l.source}`), 0));
   });
