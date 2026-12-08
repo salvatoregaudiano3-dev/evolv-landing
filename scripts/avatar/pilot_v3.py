@@ -26,6 +26,19 @@ import pilot as P  # noqa: E402
 
 VERSION = 5
 FINISH_VERSION = 2  # finish-only changes (alpha clip to the guide) re-run the finish, not the generation
+# V6 (AVATAR_BODY_V6.md): the skin colour step selected pixels with hard thresholds (hue distance < 14 and
+# L* > ref − 22). On a shaded thigh the L* threshold runs along iso-lightness lines, so the shift applied on one side
+# and not the other drew posterization bands (V5 female legs; the generated image itself is smooth). With
+# SOFT_SKIN_WEIGHT the weight is a smooth ramp of hue distance and lightness. Off by default: older pilots unchanged.
+SOFT_SKIN_WEIGHT = False
+
+
+def skin_weight(lab, ref, soft):
+    """Soft skin weight (0..1): full below hue distance 12, none above 20; none for the black garment (L* < 12)."""
+    from scipy.ndimage import gaussian_filter
+    d_ab = np.hypot(lab[..., 1] - ref[1], lab[..., 2] - ref[2])
+    w = np.clip((20 - d_ab) / 8, 0, 1) * np.clip((lab[..., 0] - 12) / 8, 0, 1) * (soft > 0.02)
+    return gaussian_filter(w.astype(np.float32), 1.5) * soft
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BUILDS = {"m": ["very-slim", "slim", "medium", "athletic", "muscular", "stocky", "full", "very-full"],
           "f": ["very-slim", "slim", "medium", "athletic", "muscular", "curvy", "full", "very-full"]}
@@ -388,7 +401,10 @@ class PilotV3:
             if sk.sum() > 500:
                 shift = ref - np.median(lab[sk], 0)
                 shift[0] *= 0.5
-                w = (P.skin_pixels(lab, ref, soft > 0.02).astype(np.float32) * soft)[..., None]
+                if SOFT_SKIN_WEIGHT:
+                    w = skin_weight(lab, ref, soft)[..., None]
+                else:
+                    w = (P.skin_pixels(lab, ref, soft > 0.02).astype(np.float32) * soft)[..., None]
                 res2 = res2 * (1 - w) + P.from_lab(lab + shift) * w
             # 3. alpha: own grey key where edited (BiRefNet only for comparison), the source alpha where not
             keep = soft <= 0
