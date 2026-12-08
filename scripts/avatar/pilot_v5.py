@@ -39,7 +39,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 14
+SKIN_VERSION = 15
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
 
 
@@ -79,7 +79,7 @@ def pose_image(geo, info_anchors, W, H):
     return HY.openpose_image(A, W, H)
 
 
-def skin_match(img, soft, A, ref, chin_y, garment=None, skip=("neck",)):
+def skin_match(img, soft, A, ref, chin_y, garment=None, skip=("neck",), ramp_rows=0):
     """V5 skin uniformity: per region (neck, arms, legs) the median Lab of the generated skin is moved to the face's
     (lightness 85 %: a limb further from the light may stay a touch darker), as a smooth field (normalised Gaussian
     spread of the regional shifts) so hands follow their arm and no region edge shows. Only edited pixels (soft)
@@ -92,8 +92,12 @@ def skin_match(img, soft, A, ref, chin_y, garment=None, skip=("neck",)):
     C = np.hypot(lab[..., 1], lab[..., 2])
     cand = al & (soft > 0.3) & (lab[..., 0] > 15) & (C > 8)
     # the correction fades in over 50 rows ending at chin+10 (a hard row cut drew a horizontal edge on the neck)
-    ramp = np.clip((np.arange(H) - (chin_y - 40)) / 50.0, 0, 1)[:, None].astype(np.float32)
-    cand[:max(0, int(chin_y) - 40)] = False
+    # (busts, ramp_rows=50; full figures keep the hard start at chin+10, which their seam QA was measured with)
+    start = chin_y + 10 - ramp_rows
+    ramp = np.clip((np.arange(H) - start) / max(ramp_rows, 1), 0, 1)[:, None].astype(np.float32)
+    if not ramp_rows:
+        ramp = np.ones((H, 1), np.float32)
+    cand[:max(0, int(start))] = False
     if garment is not None:
         cand &= ~garment
     regions = Q.regions_of(A, H, W)
@@ -410,7 +414,7 @@ class PilotV5(V4.PilotV4):
                 img = fade_cut(img, g, a[..., 3], soft, chin)
             img = smooth_seam(img, a, soft, chin)
             # regions: neck, arms, legs; a region whose QA colour distance gets worse is left as generated
-            out, shifts = skin_match(img, soft, A, ref, chin, gar, skip=())
+            out, shifts = skin_match(img, soft, A, ref, chin, gar, skip=(), ramp_rows=50 if job.get("wide") else 0)
             if job["view"] == "full":
                 import qa_v5 as Q
                 m0, m1 = Q.checks(img, A, ref, gar, chin), Q.checks(out, A, ref, gar, chin)
