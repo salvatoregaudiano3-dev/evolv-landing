@@ -32,13 +32,13 @@ import pilot_v4 as V4  # noqa: E402
 
 BUILDS = V3.BUILDS
 NEGATIVE = LG.NEGATIVE + (", watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back,"
-                          " hidden hands, crossed arms, hands in pockets, stripes, belt")
+                          " hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo")
 WORDS = dict(V4.WORDS)
 # V4: "very slender ... thin arms" still gave muscular arms on the man; say what the arms look like, not the gym
 WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick arms, solid waist"
 WORDS["very-full"] = "a very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender natural frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
-OUTFIT = "black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
+OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
 SKIN_VERSION = 2
 
 
@@ -152,21 +152,26 @@ class PilotV5(V4.PilotV4):
             dp, mp, jp = V3.guide_paths(self.guides, job["g"], job["build"], job["view"])
             info = json.load(open(jp))
             view_an = info[job["view"]]["anchors_px"]
-            pose = pose_image(geo, view_an, W, H)
+            pose = pose_image(geo, view_an, W, H) if job["view"] == "full" else None
             kw = {"window": 0, "size": tuple(job["size"])} if "size" in job else \
                 ({"window": 0, "size": (768, 1536)} if job["view"] == "full" else {})
             garment = (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
             init = V3.body_init(a, mask, depth, src, an, garment=garment)
-            res, soft = HY.inpaint_cn(init, mask, pose, job["prompt"], strength=job.get("strength", 0.99),
-                                      steps=self.steps, seed=job["seed"], cache=self.cache, which="pose",
-                                      cn_scale=self.pose_scale, cn_end=self.pose_end, negative=NEGATIVE, **kw)
+            if job["view"] == "bust":  # the arms are cut by the frame: no pose to hold, plain inpainting (V4)
+                res, soft = V3.inpaint_plain(init, mask, job["prompt"], self.steps, job["seed"], self.cache,
+                                             strength=job.get("strength", 0.99), **kw)
+            else:
+                res, soft = HY.inpaint_cn(init, mask, pose, job["prompt"], strength=job.get("strength", 0.99),
+                                          steps=self.steps, seed=job["seed"], cache=self.cache, which="pose",
+                                          cn_scale=self.pose_scale, cn_end=self.pose_end, negative=NEGATIVE, **kw)
             base = os.path.join(self.work, "gen", job["name"])
             P.atomic_save(Image.fromarray(res.round().clip(0, 255).astype(np.uint8)), base + ".png")
             np.save(base + "_soft.npy", (soft * 255).astype(np.uint8))
             np.save(base + "_base.npy", a.round().clip(0, 255).astype(np.uint8))
             Image.fromarray(LG.on_grey(init).round().clip(0, 255).astype(np.uint8)).save(base + "_init.jpg", quality=85)
             Image.fromarray((np.clip(depth, 0, 1) * 255).astype(np.uint8)).save(base + "_guide.png")
-            Image.fromarray(pose).save(base + "_pose.png")
+            if pose is not None:
+                Image.fromarray(pose).save(base + "_pose.png")
             self.state["params"][job["name"]] = {**job, **geo, "steps": self.steps, "model": LG.SDXL_INPAINT,
                                                  "revision": LG.SDXL_REVISION, "controlnet": HY.CN_MODELS["pose"][0],
                                                  "controlnetRevision": HY.CN_MODELS["pose"][1],
