@@ -56,11 +56,11 @@ function wideArt(m: RasterManifest, crop: boolean): RasterManifest {
 type Scenario = { id: string; label: string; manifest: RasterManifest; tag: string };
 const eyes = withEyes(LEGACY);
 export const SCENARIOS: Scenario[] = [
-  { id: "A", label: "1024×1536 legacy (shipped)", manifest: eyes, tag: "[Certo]" },
-  { id: "B1", label: "1536×1536, no cropping: base padded to the canvas, garments as today", manifest: E.widenRasterManifest(eyes, { cropBases: false }), tag: "[Certo] (byte arithmetic)" },
-  { id: "B2", label: "1536×1536, no cropping, garments as wide as the canvas", manifest: wideArt(E.widenRasterManifest(eyes, { cropBases: false }), false), tag: "[Certo] arithmetic, [ipotesi] garment width" },
-  { id: "C1", label: "1536×1536 + smart cropping, current art moved (+256)", manifest: E.widenRasterManifest(eyes), tag: "[Certo]" },
-  { id: "C2", label: "1536×1536 + smart cropping, wide art (body width measured on the guides)", manifest: wideArt(E.widenRasterManifest(eyes), true), tag: "[Probabile]" },
+  { id: "A", label: "1024×1536 attuale (manifest pubblicato)", manifest: eyes, tag: "[Certo]" },
+  { id: "B1", label: "1536×1536 senza ritaglio: base estesa a tutta la tela, capi come oggi", manifest: E.widenRasterManifest(eyes, { cropBases: false }), tag: "[Certo] (aritmetica dei byte)" },
+  { id: "B2", label: "1536×1536 senza ritaglio, capi larghi quanto la tela", manifest: wideArt(E.widenRasterManifest(eyes, { cropBases: false }), false), tag: "[Certo] l'aritmetica, [ipotesi] la larghezza dei capi" },
+  { id: "C1", label: "1536×1536 con ritaglio intelligente, arte attuale spostata (+256)", manifest: E.widenRasterManifest(eyes), tag: "[Certo]" },
+  { id: "C2", label: "1536×1536 con ritaglio intelligente, arte larga (larghezza del corpo misurata sulle guide)", manifest: wideArt(E.widenRasterManifest(eyes), true), tag: "[Probabile]" },
 ];
 
 const looks = (eng: E.RasterEngine): { name: string; c: AvatarConfig }[] => {
@@ -68,10 +68,10 @@ const looks = (eng: E.RasterEngine): { name: string; c: AvatarConfig }[] => {
   const f = E.masterLook(E.DEFAULTS.f, E.DEFAULTS.f);
   void eng;
   return [
-    { name: "m: base, hair, beard, hoodie, eyes, blink", c: { ...m, hair: "slick", beard: "short", top: "hoodie", eyeColor: "#41618A" } },
-    { name: "m: tank (revealed base), hair, beard, eyes, blink", c: { ...m, hair: "slick", beard: "short", top: "tank", eyeColor: "#41618A" } },
-    { name: "f: base, tank (revealed base), eyes, blink", c: { ...f, top: "tank", eyeColor: "#41618A" } },
-    { name: "f: master look (base, eyes, blink)", c: { ...f, eyeColor: "#41618A" } },
+    { name: "uomo: base, capelli, barba, felpa, occhi, ammiccamento", c: { ...m, hair: "slick", beard: "short", top: "hoodie", eyeColor: "#41618A" } },
+    { name: "uomo: canotta (base scoperta), capelli, barba, occhi, ammiccamento", c: { ...m, hair: "slick", beard: "short", top: "tank", eyeColor: "#41618A" } },
+    { name: "donna: canotta (base scoperta), occhi, ammiccamento", c: { ...f, top: "tank", eyeColor: "#41618A" } },
+    { name: "donna: look della master (base, occhi, ammiccamento)", c: { ...f, eyeColor: "#41618A" } },
   ];
 };
 
@@ -143,7 +143,7 @@ export async function session(s: Scenario): Promise<{ peak: number; decodes: num
 
 export async function markdown(): Promise<string> {
   const rows = run();
-  const head = "| Scenario | Look | Layers | Decoded full (MB) | Decoded md (MB) | Peak progressive md+full (MB) | Looks in 48 MB (full / md) | Looks in 96 MB (full) | Plan time (µs, compose + 2 plans) |\n|---|---|---:|---:|---:|---:|---:|---:|---:|";
+  const head = "| Scenario | Look | Livelli | Decodificato piena (MB) | Decodificato md (MB) | Picco progressivo md+piena (MB) | Look in 48 MB (piena / md) | Look in 96 MB (piena) | Calcolo del piano (µs, compose + 2 piani) |\n|---|---|---:|---:|---:|---:|---:|---:|---:|";
   const body = rows.map((r) => `| ${r.scenario} | ${r.look} | ${r.layers} | ${MB(r.full)} | ${MB(r.md)} | ${MB(r.peak)} | ${r.low} / ${r.lowMd} | ${r.def} | ${r.planUs.toFixed(0)} |`).join("\n");
   const legend = SCENARIOS.map((s) => `- **${s.id}** ${s.tag}: ${s.label}`).join("\n");
   const sess: string[] = [];
@@ -151,8 +151,8 @@ export async function markdown(): Promise<string> {
     const x = await session(s);
     sess.push(`| ${s.id} | ${MB(x.maxPinned)} | ${MB(x.peak)} | ${x.decodes} | ${x.evictions} |`);
   }
-  const sessT = "| Scenario | Largest look pinned (MB) | Cache peak (MB, budget 48) | Decodes | Evictions |\n|---|---:|---:|---:|---:|\n" + sess.join("\n");
-  return `${legend}\n\n${head}\n${body}\n\n**Sessione editor (cache LRU, budget 48 MB, tutte le opzioni illustrate di capelli, barba, top, occhi, entrambi i generi):**\n\n${sessT}\n`;
+  const sessT = "| Scenario | Look più pesante a schermo (MB) | Picco della cache (MB, budget 48) | Decodifiche | Espulsioni |\n|---|---:|---:|---:|---:|\n" + sess.join("\n");
+  return `${legend}\n\n${head}\n${body}\n\n**Sessione editor (cache LRU, budget 48 MB, tutte le opzioni illustrate di capelli, barba, top e occhi, entrambi i generi, look senza ammiccamento):**\n\n${sessT}\n`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
