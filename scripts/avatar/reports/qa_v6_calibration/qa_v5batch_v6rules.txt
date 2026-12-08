@@ -1,0 +1,33 @@
+f_full_athletic        review   | blotchPct 1.09; handsVisibleR 0.306
+f_full_curvy           review   | handsVisibleR 0.353
+f_full_full            pass     | 
+f_full_medium          pass     | 
+f_full_muscular        fail    accessoryL 0.18 | handsVisibleR 0.398
+f_full_slim            fail    blotchPct 5.32 | handsVisibleR 0.391
+f_full_very-full       review   | accessoryR 0.066
+f_full_very-slim       review   | blotchPct 1.25
+f_wbust_athletic       fail    blotchPct 4.21 | 
+f_wbust_curvy          review   | blotchPct 1.84
+f_wbust_full           review   | blotchPct 2.93
+f_wbust_medium         review   | blotchPct 1.49
+f_wbust_muscular       fail    blotchPct 11.82 | 
+f_wbust_slim           review   | blotchPct 2.06
+f_wbust_very-full      review   | seamDE 5.9; blotchPct 1.52
+f_wbust_very-slim      review   | blotchPct 3.96
+m_full_athletic        fail    seamLine 6.2 | blotchPct 1.59
+m_full_full            review   | blotchPct 1.2
+m_full_medium          pass     | 
+m_full_muscular        pass     | 
+m_full_slim            review   | blotchPct 1.67
+m_full_stocky          pass     | 
+m_full_very-full       fail    regionDE_neck 8.04 | blotchPct 1.24
+m_full_very-slim       fail    seamLine 9.2 | regionDE_neck 5.3
+m_wbust_athletic       fail    seamDE 10.5; skinDE 7.59 | blotchPct 2.38
+m_wbust_full           fail    blotchPct 16.28 | seamDE 5.4
+m_wbust_medium         fail    skinDE 7.09; blotchPct 4.42 | seamDE 5.7
+m_wbust_muscular       fail    seamDE 9.2 | 
+m_wbust_slim           fail    skinDE 9.0 | seamDE 7.1; blotchPct 3.52
+m_wbust_stocky         fail    seamDE 9.1; blotchPct 11.34 | 
+m_wbust_very-full      fail    blotchPct 9.52 | 
+m_wbust_very-slim      fail    seamDE 11.2; skinDE 8.13; blotchPct 6.35 | 
+{'review': 12, 'pass': 5, 'fail': 15}

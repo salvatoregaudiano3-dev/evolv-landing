@@ -1,0 +1,194 @@
+{
+ "m_master": {
+  "blotchPct": 0.82,
+  "blotchWorstR": 15.3,
+  "skinStepPct": 1.22,
+  "blocks": 245
+ },
+ "m_master_shadow": {
+  "blotchPct": 1.03,
+  "blotchWorstR": 15.3,
+  "skinStepPct": 1.03,
+  "blocks": 195
+ },
+ "m_master_smear0": {
+  "blotchPct": 2.04,
+  "blotchWorstR": 15.6,
+  "skinStepPct": 1.22,
+  "blocks": 245
+ },
+ "m_master_smear1": {
+  "blotchPct": 4.08,
+  "blotchWorstR": 21.8,
+  "skinStepPct": 1.22,
+  "blocks": 245
+ },
+ "m_master_smear2": {
+  "blotchPct": 1.63,
+  "blotchWorstR": 18.1,
+  "skinStepPct": 1.22,
+  "blocks": 245
+ },
+ "m_master_smear3": {
+  "blotchPct": 1.63,
+  "blotchWorstR": 15.3,
+  "skinStepPct": 1.22,
+  "blocks": 245
+ },
+ "m_master_smear4": {
+  "blotchPct": 2.45,
+  "blotchWorstR": 22.7,
+  "skinStepPct": 1.22,
+  "blocks": 245
+ },
+ "f_master": {
+  "blotchPct": 0.72,
+  "blotchWorstR": 10.5,
+  "skinStepPct": 1.08,
+  "blocks": 277
+ },
+ "f_master_shadow": {
+  "blotchPct": 1.01,
+  "blotchWorstR": 10.5,
+  "skinStepPct": 1.01,
+  "blocks": 199
+ },
+ "f_master_smear0": {
+  "blotchPct": 3.61,
+  "blotchWorstR": 22.0,
+  "skinStepPct": 1.08,
+  "blocks": 277
+ },
+ "f_master_smear1": {
+  "blotchPct": 3.61,
+  "blotchWorstR": 21.2,
+  "skinStepPct": 1.08,
+  "blocks": 277
+ },
+ "f_master_smear2": {
+  "blotchPct": 2.17,
+  "blotchWorstR": 21.0,
+  "skinStepPct": 1.08,
+  "blocks": 277
+ },
+ "f_master_smear3": {
+  "blotchPct": 2.53,
+  "blotchWorstR": 22.0,
+  "skinStepPct": 1.08,
+  "blocks": 277
+ },
+ "f_master_smear4": {
+  "blotchPct": 2.89,
+  "blotchWorstR": 21.9,
+  "skinStepPct": 1.08,
+  "blocks": 277
+ },
+ "f_full_very-slim_legs_pos": {
+  "blotchPct": 1.49,
+  "blotchWorstR": 14.6,
+  "skinStepPct": 0.0,
+  "blocks": 67
+ },
+ "f_full_very-slim_all": {
+  "blotchPct": 1.25,
+  "blotchWorstR": 14.6,
+  "skinStepPct": 0.0,
+  "blocks": 80
+ },
+ "f_full_slim_legs_pos": {
+  "blotchPct": 4.23,
+  "blotchWorstR": 11.8,
+  "skinStepPct": 0.0,
+  "blocks": 71
+ },
+ "f_full_slim_all": {
+  "blotchPct": 5.32,
+  "blotchWorstR": 13.4,
+  "skinStepPct": 1.06,
+  "blocks": 94
+ },
+ "f_full_athletic_legs_pos": {
+  "blotchPct": 1.43,
+  "blotchWorstR": 9.9,
+  "skinStepPct": 0.0,
+  "blocks": 70
+ },
+ "f_full_athletic_all": {
+  "blotchPct": 1.09,
+  "blotchWorstR": 9.9,
+  "skinStepPct": 0.0,
+  "blocks": 92
+ },
+ "m_full_athletic_legs_pos": {
+  "blotchPct": 2.63,
+  "blotchWorstR": 12.9,
+  "skinStepPct": 0.0,
+  "blocks": 76
+ },
+ "m_full_athletic_all": {
+  "blotchPct": 1.59,
+  "blotchWorstR": 12.9,
+  "skinStepPct": 0.79,
+  "blocks": 126
+ },
+ "f_full_curvy_legs_neg": {
+  "blotchPct": 0.0,
+  "blotchWorstR": 6.8,
+  "skinStepPct": 0.0,
+  "blocks": 79
+ },
+ "f_full_curvy_all": {
+  "blotchPct": 0.0,
+  "blotchWorstR": 6.9,
+  "skinStepPct": 0.0,
+  "blocks": 103
+ },
+ "m_wbust_very-slim_neg": {
+  "blotchPct": 6.35,
+  "blotchWorstR": 17.1,
+  "skinStepPct": 0.0,
+  "blocks": 126
+ },
+ "m_wbust_slim_neg": {
+  "blotchPct": 3.52,
+  "blotchWorstR": 13.4,
+  "skinStepPct": 1.41,
+  "blocks": 142
+ },
+ "m_wbust_medium_neg": {
+  "blotchPct": 4.42,
+  "blotchWorstR": 16.2,
+  "skinStepPct": 0.88,
+  "blocks": 113
+ },
+ "m_wbust_athletic_neg": {
+  "blotchPct": 2.38,
+  "blotchWorstR": 10.6,
+  "skinStepPct": 1.19,
+  "blocks": 168
+ },
+ "m_wbust_muscular_neg": {
+  "blotchPct": 0.0,
+  "blotchWorstR": 10.3,
+  "skinStepPct": 0.0,
+  "blocks": 163
+ },
+ "m_wbust_stocky_neg": {
+  "blotchPct": 11.34,
+  "blotchWorstR": 26.0,
+  "skinStepPct": 0.0,
+  "blocks": 97
+ },
+ "m_wbust_full_neg": {
+  "blotchPct": 16.28,
+  "blotchWorstR": 27.6,
+  "skinStepPct": 0.0,
+  "blocks": 86
+ },
+ "m_wbust_very-full_neg": {
+  "blotchPct": 9.52,
+  "blotchWorstR": 19.7,
+  "skinStepPct": 0.0,
+  "blocks": 84
+ }
+}

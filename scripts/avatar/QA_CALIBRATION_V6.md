@@ -75,3 +75,68 @@ sature), quindi vengono contate come chiazze. Il master maschile da solo fa 16,7
   `greyResiduePct`, `skinDE`, `armsVisible`, `handsVisible`, `edgeHalo`, `regionDE`, differenze tra corporature.
 - Oltre ai controlli automatici, ogni immagine ha una revisione visiva individuale. Un'immagine è approvata solo se
   passa i controlli **e** la revisione visiva.
+
+## 4. Mani visibili (`handsVisible`), aggiunto dopo la nuova misura degli altri due controlli
+
+**Difetto del controllo V5.** Il disco della mano sta oltre il polso *della guida*, nella direzione gomito→polso della
+guida. Dove il modello ha piegato o spostato la mano di 10–20°, il disco cade in parte sullo sfondo. Esempio: donna
+atletica, mano destra visibile a vista ma misura 0,20 (fail).
+
+**Insieme etichettato:** gli stessi ritagli di §1.
+- **Mano nascosta:** le 16 V4 escluse in §1, mani dietro la schiena.
+- **Mano visibile:** tutte le altre 64.
+
+**Regola V6, fissata prima della misura sul lotto:**
+1. **Direzione reale dell'avambraccio:** asse principale della pelle nel corridoio gomito→polso, come in §1.
+2. **Posizione della mano:** si segue la componente di pelle connessa all'avambraccio. La mano è centrata a 0,5 · mano
+   prima del punto di pelle più lontano dal gomito lungo quell'asse, cercato fino a 1,6 · (gomito→polso).
+3. **Punteggio:** quota di pelle nel disco di raggio 0,35 · mano, come V5. Soglie invariate: review < 0,40, fail < 0,25.
+4. **Criterio:** tutte le 16 mani nascoste restano sotto 0,25 e il numero di mani visibili segnalate diminuisce. Se una
+   mano nascosta passa, il controllo non si usa.
+
+## 5. Risultati della calibrazione (dopo la scrittura delle regole, prima di ogni correzione grafica)
+File: `reports/qa_v6_calibration/` (insiemi etichettati, script di valutazione, risultati).
+
+**Orologi, §1.**
+- Prima misura della regola scritta: i falsi positivi della donna muscolosa e della donna formosa restavano. A vista non
+  sono pantaloncini: è la **striscia scura del bordo in ombra dell'avambraccio**, lunga lungo il braccio.
+- **Regola aggiunta dopo la prima misura sull'insieme etichettato, prima del lotto:** una componente lunga lungo
+  l'avambraccio almeno 3 volte la sua larghezza trasversale (e > 30 px) non è un orologio. La direzione è quella reale
+  dell'avambraccio (asse principale della pelle).
+
+  | | Falsi negativi (positivi 9) | Falsi positivi (negativi 55) |
+  |---|---|---|
+  | V5 | 2 (id 29 fascia sottilissima, id 75 orologio fuori dalla zona del polso della guida) | 7 |
+  | V6 | 2 (gli stessi) | 2 (donna muscolosa sx 0,18; donna molto piena dx 0,066) |
+
+  Nessun positivo perso rispetto a V5, quindi il controllo V6 è adottato. I 2 falsi negativi restano un limite
+  dichiarato: la revisione visiva controlla ogni polso.
+
+**Chiazze, §2.**
+
+| Caso | Atteso | Misura V6 |
+|---|---|---|
+| Master uomo / donna | ≤ 1 % | 0,82 / 0,72 ✓ |
+| Ombra sintetica | ≤ 1 % | 1,03 / 1,01 ✗ (di poco) |
+| Chiazze iniettate, 10 | > 4 % | 1,6–4,1 % ✗: tutte almeno review, 1 su 10 fail |
+| Gambe con difetti reali, 4 | ≥ review | 1,43–4,23 ✓ |
+| Gambe pulite (donna formosa) | 0 | 0 ✓ |
+
+- `skinStepPct` (gradini di luminosità) **non supera la validazione** (0 su tutti i positivi): non viene usato.
+- **Correzione di un mio errore di etichetta.** Avevo indicato i colli dei busti maschili come "puliti". Visti da vicino,
+  quelli di robusta, piena e molto piena sono **arancio-rossi e più saturi del viso**, con un cambio di tono alla
+  mandibola: sono difetti reali. Il controllo V6 li segnala per la cromaticità, non per le ombre.
+- Il V5 diceva "la metrica reagisce alla texture della pelle maschile": era vero solo in parte.
+
+**Mani, §4.**
+
+| | Mani nascoste non bocciate (14) | Mani visibili segnalate (64) | Di cui bocciate |
+|---|---|---|---|
+| V5 | 0 | 57 | 6 |
+| V6 | 0 | 6 | 0 |
+
+Controllo adottato.
+
+**Lotto V5 rimisurato con le regole V6** (nessuna immagine cambiata):
+- V5: 4 superate, 11 da rivedere, 17 bocciate;
+- regole V6: **5 superate, 12 da rivedere, 15 bocciate** (`qa_v5batch_v6rules.txt`).

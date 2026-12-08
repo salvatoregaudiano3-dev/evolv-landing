@@ -1,0 +1,722 @@
+[
+{
+"id": 0,
+"src": "v4",
+"name": "m_full_very-slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 1,
+"src": "v4",
+"name": "m_full_very-slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 2,
+"src": "v5",
+"name": "m_full_very-slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 3,
+"src": "v5",
+"name": "m_full_very-slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 4,
+"src": "v4",
+"name": "m_full_slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 5,
+"src": "v4",
+"name": "m_full_slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 6,
+"src": "v5",
+"name": "m_full_slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 7,
+"src": "v5",
+"name": "m_full_slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 8,
+"src": "v4",
+"name": "m_full_medium",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 9,
+"src": "v4",
+"name": "m_full_medium",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 10,
+"src": "v5",
+"name": "m_full_medium",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 11,
+"src": "v5",
+"name": "m_full_medium",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 12,
+"src": "v4",
+"name": "m_full_athletic",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 13,
+"src": "v4",
+"name": "m_full_athletic",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 14,
+"src": "v5",
+"name": "m_full_athletic",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 15,
+"src": "v5",
+"name": "m_full_athletic",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 16,
+"src": "v4",
+"name": "m_full_muscular",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 17,
+"src": "v4",
+"name": "m_full_muscular",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 18,
+"src": "pre",
+"name": "m_full_muscular",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_muscular_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_muscular.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 19,
+"src": "pre",
+"name": "m_full_muscular",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_muscular_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_muscular.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 20,
+"src": "v5",
+"name": "m_full_muscular",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 21,
+"src": "v5",
+"name": "m_full_muscular",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 22,
+"src": "v4",
+"name": "m_full_stocky",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_stocky.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 23,
+"src": "v4",
+"name": "m_full_stocky",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_stocky.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 24,
+"src": "pre",
+"name": "m_full_stocky",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_stocky_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_stocky.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 25,
+"src": "pre",
+"name": "m_full_stocky",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_stocky_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_stocky.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 26,
+"src": "v5",
+"name": "m_full_stocky",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_stocky.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 27,
+"src": "v5",
+"name": "m_full_stocky",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_stocky.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 28,
+"src": "v4",
+"name": "m_full_full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 29,
+"src": "v4",
+"name": "m_full_full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 30,
+"src": "pre",
+"name": "m_full_full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 31,
+"src": "pre",
+"name": "m_full_full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 32,
+"src": "v5",
+"name": "m_full_full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 33,
+"src": "v5",
+"name": "m_full_full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 34,
+"src": "v4",
+"name": "m_full_very-full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 35,
+"src": "v4",
+"name": "m_full_very-full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/m_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 36,
+"src": "pre",
+"name": "m_full_very-full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_very-full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_very-full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 37,
+"src": "pre",
+"name": "m_full_very-full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/m_full_very-full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_very-full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 38,
+"src": "v5",
+"name": "m_full_very-full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 39,
+"src": "v5",
+"name": "m_full_very-full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/m_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 40,
+"src": "v4",
+"name": "f_full_very-slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 41,
+"src": "v4",
+"name": "f_full_very-slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 42,
+"src": "v5",
+"name": "f_full_very-slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 43,
+"src": "v5",
+"name": "f_full_very-slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_very-slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 44,
+"src": "v4",
+"name": "f_full_slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 45,
+"src": "v4",
+"name": "f_full_slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 46,
+"src": "v5",
+"name": "f_full_slim",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 47,
+"src": "v5",
+"name": "f_full_slim",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_slim.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 48,
+"src": "v4",
+"name": "f_full_medium",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 49,
+"src": "v4",
+"name": "f_full_medium",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 50,
+"src": "v5",
+"name": "f_full_medium",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 51,
+"src": "v5",
+"name": "f_full_medium",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_medium.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 52,
+"src": "v4",
+"name": "f_full_athletic",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 53,
+"src": "v4",
+"name": "f_full_athletic",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 54,
+"src": "v5",
+"name": "f_full_athletic",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 55,
+"src": "v5",
+"name": "f_full_athletic",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_athletic.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 56,
+"src": "v4",
+"name": "f_full_muscular",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 57,
+"src": "v4",
+"name": "f_full_muscular",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 58,
+"src": "pre",
+"name": "f_full_muscular",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_muscular_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_muscular.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 59,
+"src": "pre",
+"name": "f_full_muscular",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_muscular_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_muscular.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 60,
+"src": "v5",
+"name": "f_full_muscular",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 61,
+"src": "v5",
+"name": "f_full_muscular",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_muscular.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 62,
+"src": "v4",
+"name": "f_full_curvy",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_curvy.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 63,
+"src": "v4",
+"name": "f_full_curvy",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_curvy.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 64,
+"src": "pre",
+"name": "f_full_curvy",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_curvy_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_curvy.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 65,
+"src": "pre",
+"name": "f_full_curvy",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_curvy_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_curvy.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 66,
+"src": "v5",
+"name": "f_full_curvy",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_curvy.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 67,
+"src": "v5",
+"name": "f_full_curvy",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_curvy.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 68,
+"src": "v4",
+"name": "f_full_full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 69,
+"src": "v4",
+"name": "f_full_full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 70,
+"src": "pre",
+"name": "f_full_full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 71,
+"src": "pre",
+"name": "f_full_full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 72,
+"src": "v5",
+"name": "f_full_full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 73,
+"src": "v5",
+"name": "f_full_full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 74,
+"src": "v4",
+"name": "f_full_very-full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 75,
+"src": "v4",
+"name": "f_full_very-full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v4/work/rgba/f_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v4"
+},
+{
+"id": 76,
+"src": "pre",
+"name": "f_full_very-full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_very-full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_very-full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 77,
+"src": "pre",
+"name": "f_full_very-full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/gen/f_full_very-full_preretouch.png",
+"alpha": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_very-full.png",
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 78,
+"src": "v5",
+"name": "f_full_very-full",
+"side": "L",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+},
+{
+"id": 79,
+"src": "v5",
+"name": "f_full_very-full",
+"side": "R",
+"path": "/tmp/claude-0/s/502935977748/scratchpad/v5full/rgba/f_full_very-full.png",
+"alpha": null,
+"guides": "../../art/avatar/guides_v5"
+}
+]

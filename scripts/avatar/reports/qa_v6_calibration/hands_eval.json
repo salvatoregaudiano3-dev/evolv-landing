@@ -1,0 +1,626 @@
+[
+{
+"id": 0,
+"name": "m_full_very-slim",
+"src": "v4",
+"hidden": false,
+"old": 0.378,
+"new": 0.426
+},
+{
+"id": 1,
+"name": "m_full_very-slim",
+"src": "v4",
+"hidden": false,
+"old": 0.403,
+"new": 0.438
+},
+{
+"id": 2,
+"name": "m_full_very-slim",
+"src": "v5",
+"hidden": false,
+"old": 0.382,
+"new": 0.46
+},
+{
+"id": 3,
+"name": "m_full_very-slim",
+"src": "v5",
+"hidden": false,
+"old": 0.316,
+"new": 0.416
+},
+{
+"id": 4,
+"name": "m_full_slim",
+"src": "v4",
+"hidden": false,
+"old": 0.393,
+"new": 0.468
+},
+{
+"id": 5,
+"name": "m_full_slim",
+"src": "v4",
+"hidden": false,
+"old": 0.28,
+"new": 0.412
+},
+{
+"id": 6,
+"name": "m_full_slim",
+"src": "v5",
+"hidden": false,
+"old": 0.368,
+"new": 0.472
+},
+{
+"id": 7,
+"name": "m_full_slim",
+"src": "v5",
+"hidden": false,
+"old": 0.365,
+"new": 0.446
+},
+{
+"id": 10,
+"name": "m_full_medium",
+"src": "v5",
+"hidden": false,
+"old": 0.347,
+"new": 0.442
+},
+{
+"id": 11,
+"name": "m_full_medium",
+"src": "v5",
+"hidden": false,
+"old": 0.404,
+"new": 0.464
+},
+{
+"id": 12,
+"name": "m_full_athletic",
+"src": "v4",
+"hidden": false,
+"old": 0.378,
+"new": 0.438
+},
+{
+"id": 13,
+"name": "m_full_athletic",
+"src": "v4",
+"hidden": false,
+"old": 0.314,
+"new": 0.445
+},
+{
+"id": 14,
+"name": "m_full_athletic",
+"src": "v5",
+"hidden": false,
+"old": 0.325,
+"new": 0.462
+},
+{
+"id": 15,
+"name": "m_full_athletic",
+"src": "v5",
+"hidden": false,
+"old": 0.343,
+"new": 0.466
+},
+{
+"id": 16,
+"name": "m_full_muscular",
+"src": "v4",
+"hidden": false,
+"old": 0.388,
+"new": 0.409
+},
+{
+"id": 17,
+"name": "m_full_muscular",
+"src": "v4",
+"hidden": false,
+"old": 0.378,
+"new": 0.489
+},
+{
+"id": 18,
+"name": "m_full_muscular",
+"src": "pre",
+"hidden": false,
+"old": 0.319,
+"new": 0.409
+},
+{
+"id": 19,
+"name": "m_full_muscular",
+"src": "pre",
+"hidden": false,
+"old": 0.391,
+"new": 0.489
+},
+{
+"id": 20,
+"name": "m_full_muscular",
+"src": "v5",
+"hidden": false,
+"old": 0.322,
+"new": 0.473
+},
+{
+"id": 21,
+"name": "m_full_muscular",
+"src": "v5",
+"hidden": false,
+"old": 0.4,
+"new": 0.494
+},
+{
+"id": 22,
+"name": "m_full_stocky",
+"src": "v4",
+"hidden": false,
+"old": 0.373,
+"new": 0.408
+},
+{
+"id": 23,
+"name": "m_full_stocky",
+"src": "v4",
+"hidden": false,
+"old": 0.378,
+"new": 0.526
+},
+{
+"id": 24,
+"name": "m_full_stocky",
+"src": "pre",
+"hidden": false,
+"old": 0.294,
+"new": 0.444
+},
+{
+"id": 25,
+"name": "m_full_stocky",
+"src": "pre",
+"hidden": false,
+"old": 0.32,
+"new": 0.489
+},
+{
+"id": 26,
+"name": "m_full_stocky",
+"src": "v5",
+"hidden": false,
+"old": 0.288,
+"new": 0.485
+},
+{
+"id": 27,
+"name": "m_full_stocky",
+"src": "v5",
+"hidden": false,
+"old": 0.327,
+"new": 0.488
+},
+{
+"id": 28,
+"name": "m_full_full",
+"src": "v4",
+"hidden": false,
+"old": 0.393,
+"new": 0.418
+},
+{
+"id": 29,
+"name": "m_full_full",
+"src": "v4",
+"hidden": false,
+"old": 0.447,
+"new": 0.496
+},
+{
+"id": 30,
+"name": "m_full_full",
+"src": "pre",
+"hidden": false,
+"old": 0.311,
+"new": 0.386
+},
+{
+"id": 31,
+"name": "m_full_full",
+"src": "pre",
+"hidden": false,
+"old": 0.387,
+"new": 0.485
+},
+{
+"id": 32,
+"name": "m_full_full",
+"src": "v5",
+"hidden": false,
+"old": 0.318,
+"new": 0.444
+},
+{
+"id": 33,
+"name": "m_full_full",
+"src": "v5",
+"hidden": false,
+"old": 0.399,
+"new": 0.486
+},
+{
+"id": 34,
+"name": "m_full_very-full",
+"src": "v4",
+"hidden": false,
+"old": 0.224,
+"new": 0.47
+},
+{
+"id": 35,
+"name": "m_full_very-full",
+"src": "v4",
+"hidden": false,
+"old": 0.378,
+"new": 0.499
+},
+{
+"id": 36,
+"name": "m_full_very-full",
+"src": "pre",
+"hidden": false,
+"old": 0.399,
+"new": 0.418
+},
+{
+"id": 37,
+"name": "m_full_very-full",
+"src": "pre",
+"hidden": false,
+"old": 0.435,
+"new": 0.557
+},
+{
+"id": 38,
+"name": "m_full_very-full",
+"src": "v5",
+"hidden": false,
+"old": 0.405,
+"new": 0.489
+},
+{
+"id": 39,
+"name": "m_full_very-full",
+"src": "v5",
+"hidden": false,
+"old": 0.438,
+"new": 0.565
+},
+{
+"id": 40,
+"name": "f_full_very-slim",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 41,
+"name": "f_full_very-slim",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 42,
+"name": "f_full_very-slim",
+"src": "v5",
+"hidden": false,
+"old": 0.325,
+"new": 0.411
+},
+{
+"id": 43,
+"name": "f_full_very-slim",
+"src": "v5",
+"hidden": false,
+"old": 0.353,
+"new": 0.421
+},
+{
+"id": 44,
+"name": "f_full_slim",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 45,
+"name": "f_full_slim",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 46,
+"name": "f_full_slim",
+"src": "v5",
+"hidden": false,
+"old": 0.329,
+"new": 0.434
+},
+{
+"id": 47,
+"name": "f_full_slim",
+"src": "v5",
+"hidden": false,
+"old": 0.297,
+"new": 0.391
+},
+{
+"id": 48,
+"name": "f_full_medium",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 49,
+"name": "f_full_medium",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 50,
+"name": "f_full_medium",
+"src": "v5",
+"hidden": false,
+"old": 0.37,
+"new": 0.456
+},
+{
+"id": 51,
+"name": "f_full_medium",
+"src": "v5",
+"hidden": false,
+"old": 0.346,
+"new": 0.431
+},
+{
+"id": 52,
+"name": "f_full_athletic",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 53,
+"name": "f_full_athletic",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 54,
+"name": "f_full_athletic",
+"src": "v5",
+"hidden": false,
+"old": 0.256,
+"new": 0.402
+},
+{
+"id": 55,
+"name": "f_full_athletic",
+"src": "v5",
+"hidden": false,
+"old": 0.201,
+"new": 0.306
+},
+{
+"id": 56,
+"name": "f_full_muscular",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 57,
+"name": "f_full_muscular",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 58,
+"name": "f_full_muscular",
+"src": "pre",
+"hidden": false,
+"old": 0.235,
+"new": 0.418
+},
+{
+"id": 59,
+"name": "f_full_muscular",
+"src": "pre",
+"hidden": false,
+"old": 0.269,
+"new": 0.407
+},
+{
+"id": 60,
+"name": "f_full_muscular",
+"src": "v5",
+"hidden": false,
+"old": 0.22,
+"new": 0.41
+},
+{
+"id": 61,
+"name": "f_full_muscular",
+"src": "v5",
+"hidden": false,
+"old": 0.251,
+"new": 0.398
+},
+{
+"id": 62,
+"name": "f_full_curvy",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 63,
+"name": "f_full_curvy",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 64,
+"name": "f_full_curvy",
+"src": "pre",
+"hidden": false,
+"old": 0.284,
+"new": 0.446
+},
+{
+"id": 65,
+"name": "f_full_curvy",
+"src": "pre",
+"hidden": false,
+"old": 0.298,
+"new": 0.405
+},
+{
+"id": 66,
+"name": "f_full_curvy",
+"src": "v5",
+"hidden": false,
+"old": 0.267,
+"new": 0.436
+},
+{
+"id": 67,
+"name": "f_full_curvy",
+"src": "v5",
+"hidden": false,
+"old": 0.265,
+"new": 0.353
+},
+{
+"id": 68,
+"name": "f_full_full",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 69,
+"name": "f_full_full",
+"src": "v4",
+"hidden": true,
+"old": 0.0,
+"new": 0.0
+},
+{
+"id": 70,
+"name": "f_full_full",
+"src": "pre",
+"hidden": false,
+"old": 0.294,
+"new": 0.424
+},
+{
+"id": 71,
+"name": "f_full_full",
+"src": "pre",
+"hidden": false,
+"old": 0.319,
+"new": 0.415
+},
+{
+"id": 72,
+"name": "f_full_full",
+"src": "v5",
+"hidden": false,
+"old": 0.278,
+"new": 0.403
+},
+{
+"id": 73,
+"name": "f_full_full",
+"src": "v5",
+"hidden": false,
+"old": 0.304,
+"new": 0.4
+},
+{
+"id": 74,
+"name": "f_full_very-full",
+"src": "v4",
+"hidden": false,
+"old": 0.0,
+"new": 0.388
+},
+{
+"id": 75,
+"name": "f_full_very-full",
+"src": "v4",
+"hidden": false,
+"old": 0.0,
+"new": 0.499
+},
+{
+"id": 76,
+"name": "f_full_very-full",
+"src": "pre",
+"hidden": false,
+"old": 0.376,
+"new": 0.474
+},
+{
+"id": 77,
+"name": "f_full_very-full",
+"src": "pre",
+"hidden": false,
+"old": 0.339,
+"new": 0.435
+},
+{
+"id": 78,
+"name": "f_full_very-full",
+"src": "v5",
+"hidden": false,
+"old": 0.366,
+"new": 0.469
+},
+{
+"id": 79,
+"name": "f_full_very-full",
+"src": "v5",
+"hidden": false,
+"old": 0.292,
+"new": 0.412
+}
+]

@@ -541,6 +541,8 @@ class PilotV5(V4.PilotV4):
     def qa(self):
         """V3 checks (identity core, artifacts, silhouette) + the V5 checks (qa_v5.py), same thresholds for all."""
         import qa_v5 as Q
+        import qa_v6 as Q6
+        self._skin_models = {}
         out = super().qa()
         for job in self.jobs:
             r = out.get(job["name"])
@@ -553,8 +555,31 @@ class PilotV5(V4.PilotV4):
             chin = geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1]
             if job["view"] == "full":
                 m = Q.checks(img, self.view_anchors(job), ref, garment, chin)
+                # V6 wrist check (QA_CALIBRATION_V6.md §1): same thresholds, foreign dark areas excluded
+                acc6 = Q6.accessory_v6(img, self.view_anchors(job), ref, garment)
+                acc6.update(Q6.hands_v6(img, self.view_anchors(job), ref))  # §4: disc on the painted hand
+                for k_, v_ in acc6.items():
+                    m["v5_" + k_] = m[k_]
+                    m[k_] = v_
             else:
                 m = Q.checks_bust(img, ref, chin)
+            # V6 skin blotches (§2): chroma off this skin's own light→shadow model, same 1 / 4 % thresholds
+            g = job["g"]
+            if g not in self._skin_models:
+                self._skin_models[g] = Q6.skin_model(src.astype(np.float32), ref)
+            soft = np.load(os.path.join(self.work, "gen", job["name"] + "_soft.npy")).astype(np.float32) / 255
+            b6 = Q6.blotch_v6(img, soft, ref, self._skin_models[g])
+            r["metrics"]["blotchPct_v5"] = r["metrics"].get("blotchPct")
+            r["metrics"]["blotchPct"] = b6["blotchPct"]
+            r["metrics"]["blotchWorstR"] = b6.get("blotchWorstR")
+            r["fails"] = [f for f in r["fails"] if not f.startswith("blotchPct")]
+            r["reviews"] = [f for f in r["reviews"] if not f.startswith("blotchPct")]
+            bv = b6["blotchPct"]
+            if bv is not None and bv > HY.ARTIFACT_THRESHOLDS["blotchPct"][1]:
+                r["fails"].append(f"blotchPct {bv}")
+            elif bv is not None and bv > HY.ARTIFACT_THRESHOLDS["blotchPct"][0]:
+                r["reviews"].append(f"blotchPct {bv}")
+            r["qaVersion"] = 6
             fl, rv = Q.judge_v5(m)
             r["metrics"]["v5"] = m
             r["fails"] += fl
