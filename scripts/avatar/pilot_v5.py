@@ -228,6 +228,44 @@ class PilotV5(V4.PilotV4):
             self.save()
             self.log(f"skin {job['name']}: {shifts}")
 
+    def sheets(self, qa):
+        """V5 boards: per gender the 8 dressed full figures and the 8 busts (wide 1536 canvas), QA verdict on each."""
+        from PIL import ImageDraw, ImageFont
+        def font(n, bold=False):
+            try:
+                return ImageFont.truetype(f"/usr/share/fonts/truetype/dejavu/DejaVuSans{'-Bold' if bold else ''}.ttf", n)
+            except OSError:
+                return None
+        for g in ("m", "f"):
+            for kind, tw, title in (("full", 250, "8 corporature, figura intera 1024×2048, stesso abbigliamento, seme e prompt"),
+                                    ("wbust", 340, "8 corporature, busto su tela 1536×1536 (testa invariata)")):
+                tiles = []
+                for b in BUILDS[g]:
+                    n = f"{g}_{kind}_{b}"
+                    pth = os.path.join(self.work, "rgba", n + ".png")
+                    if not os.path.exists(pth):
+                        continue
+                    im = Image.open(pth).convert("RGBA")
+                    bg = Image.new("RGBA", im.size, (236, 236, 236, 255))
+                    bg.alpha_composite(im)
+                    th = int(tw * im.size[1] / im.size[0])
+                    t = Image.new("RGB", (tw, th + 56), (255, 255, 255))
+                    t.paste(bg.convert("RGB").resize((tw, th), Image.LANCZOS), (0, 56))
+                    d = ImageDraw.Draw(t)
+                    q = qa.get(n, {})
+                    col = {"pass": (20, 120, 40), "review": (170, 110, 0), "fail": (170, 20, 20)}.get(q.get("status"), (0, 0, 0))
+                    d.text((6, 4), f"{b}", fill=(0, 0, 0), font=font(18, True))
+                    d.text((6, 28), f"QA {q.get('status', '?')}", fill=col, font=font(15))
+                    tiles.append(t)
+                if not tiles:
+                    continue
+                w, h = tiles[0].size
+                sheet = Image.new("RGB", (w * len(tiles), h + 48), (255, 255, 255))
+                ImageDraw.Draw(sheet).text((8, 10), f"EVOLV V5 — {'uomo' if g == 'm' else 'donna'} — {title}", fill=(0, 0, 0), font=font(24, True))
+                for i, t in enumerate(tiles):
+                    sheet.paste(t, (i * w, 48))
+                sheet.save(os.path.join(self.work, "sheets", f"{g}_{kind}.jpg"), quality=90)
+
     def view_anchors(self, job):
         info = json.load(open(V3.guide_paths(self.guides, job["g"], job["build"], job["view"])[2]))
         return info[job["view"]]["anchors_px"]
