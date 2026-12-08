@@ -1,12 +1,148 @@
 # evolv-app integration kit (avatar engine, raster manifest v3, editor V4)
 
-For the evolv-app session (Fable). Everything here was written in the landing repository and **proved on a
+For the evolv-app session. Everything here was written in the landing repository and **proved on a
 scratch copy of `evolv-app` at `integration/redesign-v2` (f20edca, which already contains the v04 kit imported at
 c28e168)**: nothing was committed or pushed to evolv-app. No React Native code was rendered: there is no device or
 simulator here.
 
 Legend: **verified** = run here (Node 22, tsc, vitest); **implemented-untested** = compiles against the real types,
 never executed on a device.
+
+## Istruzioni per la Release Candidate (2026-12-08)
+
+Per chi prepara la RC in evolv-app. Tutto è stato rifatto su una copia di prova di evolv-app (`integration/redesign-v2`
+@ f20edca); nell'app non è stato committato nulla.
+
+### 1. Passi (in quest'ordine)
+
+```
+git switch -c <ramo RC> origin/integration/redesign-v2          # verificato a f20edca
+node packages/avatar-engine/scripts/import-engine.mjs --from <checkout di evolv-landing> --ref 358b4a5
+git apply <evolv-landing>/integration/evolv-app/app-patch.diff  # 10 file, vendor/ escluso
+node apps/mobile/scripts/gen-avatar-assets.cjs                  # 56 asset (il risultato è già nella patch)
+npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
+npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
+```
+
+- **Commit del motore: `358b4a5`.** I commit successivi del ramo `claude/evolv-avatar-engine-bust1536` toccano solo
+  `integration/**`, `scripts/avatar/v5_kit_*` e `tests/avatar-v5.test.ts`, cioè niente di ciò che l'import copia
+  (`src/avatar-engine/**`, `public/avatar/raster/**`, `tests/avatar-engine.test.ts`). Non cambiare `--ref` senza
+  rifare questa procedura.
+- **Dove vanno i file:** l'import scrive `packages/avatar-engine/vendor/` (non si modifica a mano). La patch aggiunge o
+  aggiorna `packages/avatar-engine/src/{adapter-v04,editor-port,avatar-memory,index,public.d}.ts`, i due test del
+  pacchetto, `apps/mobile/src/components/avatar/{AvatarLayers,AvatarEditorV4}.tsx` e
+  `apps/mobile/src/avatar/bundledAssets.ts`. Le immagini restano in `vendor/public/avatar/raster/`, raccolte da
+  `gen-avatar-assets.cjs`. `AvatarLayersSkia.tsx` **non** fa parte della patch: va copiato da `.src/rn/` solo se si
+  adotta Skia.
+- **Corpi V5 nell'app: non ancora.** Il manifest pubblicato (busto 1024×1536, nessun corpo né testa V5) dà esattamente il
+  look di oggi. Le immagini V5 entrano solo con un manifest pubblicato dalla pipeline con stato `ok`. Mai copiare a mano
+  le immagini di validazione in `assets/`.
+
+### 2. Cosa è verificato e cosa no
+
+| Punto | Esito | Stato |
+|---|---|---|
+| Import a `358b4a5` + patch su f20edca | `git apply --check` pulito su un checkout fresco | verified |
+| `@evolv/avatar-engine` | typecheck ok; vitest 151 passati, 7 saltati, 0 falliti (in serie) | verified |
+| `@evolv/mobile` | tsc ok (strict, `noUncheckedIndexedAccess`, tipi react-native 0.88.1 / React 19.3); vitest 61/61 | verified |
+| `AvatarLayersSkia.tsx` contro i tipi veri di `@shopify/react-native-skia` 2.14.0 | tsc dell'app ok (pacchetto installato solo nella copia di prova) | verified (solo tipi) |
+| `avatar-memory.ts` contro l'oggetto `Skia` e `SkCanvas` veri | `createSkiaDecodeCache(Skia, …)` e `drawPlanLayer(Skia, canvas, …)` compilano | verified (solo tipi) |
+| Composizione con i corpi V5 reali (16 busti larghi + 16 figure intere) | §3 | verified (Node + Python, nessun rendering RN) |
+| Persistenza della corporatura | 8 + 8 id: `set → save → load` in una nuova sessione; vecchi id migrati e riscritti al salvataggio (`tests/avatar-v5.test.ts`) | verified |
+| Motion System | §5; crossfade ora con `timing()` / `duration.exit` di `@/motion` | verified (tsc), a schermo implemented-untested |
+| Rendering su iPhone/Android, Hermes, Metro, memoria nativa, Skia vero a runtime | nessun dispositivo né simulatore qui | **non verificato** |
+
+### 3. Corpi V5 reali: allineamento, capelli, vestiti (manifest di PROVA, mai pubblicato)
+
+Script: `scripts/avatar/v5_kit_measure.py` → `v5_kit_check.ts` → `v5_kit_composite.py` (uso in testa a ciascun file).
+Il manifest di prova sta solo nella cartella temporanea: il manifest pubblicato allargato in memoria
+(`widenRasterManifest`), ogni immagine di validazione registrata come corpo V5 `ok`, la testa = il riquadro testa
+della master del busto pubblicata. 128 piani (2 generi × 2 viste × 8 corporature × look), V5 attivo in 128/128.
+
+- **Testa sul busto largo (16/16):** la testa master è a +256 px esatti in ogni busto; con l'affine identità l'errore
+  è **0 px** (ricerca ±4 px sul composito reale: spostamento migliore 0,0; differenza media 2,5–2,8 livelli su 255,
+  dovuta alla compressione della master WebP).
+- **Testa sulla figura intera:** la testa è scalata (uomo 0,43, donna 0,34). Uomo: stessa posizione in tutte le 8
+  corporature, errore ≤ 1 px con una sola affine. **Donna: la testa si sposta in verticale tra le corporature**
+  (y 317–329 px): con una sola affine per genere l'errore arriva a **6 px** (very-slim 2, slim 1, medium 0, athletic 5,
+  muscular 6, curvy 2, full 3, very-full 6). Con **un'affine per corpo** (il contratto la prevede già, campo `head` di
+  ogni corpo) l'errore è 0 su 16/16 (composito: spostamento migliore 0,0, differenza media 3,9–4,9). La pipeline deve
+  quindi misurare l'affine per ogni corpo della figura intera, non una per genere.
+- **Capelli e barba (uomo, `hair_slick`, `beard_short`):** restano sulla testa in tutte le 8 corporature, busto e
+  figura intera (stessa affine della testa; controllo visivo dei compositi). **Limite:** in modalità V5 la testa non
+  "rappresenta" capelli né barba: i look della master (uomo `crop` + `stubble`, donna `ponytail`) risultano `missing`.
+  Ogni acconciatura e barba deve esistere come parte del gruppo testa (oggi: solo slick e barba corta, uomo; nessuna per
+  la donna), oppure il contratto deve dare alla testa un campo `depicts` (decisione aperta).
+- **Vestiti:** le parti top esistenti (felpa uomo, canotta uomo/donna) non hanno `build`: con un corpo V5 risultano
+  `missing` in tutte le corporature e in entrambe le viste, come vuole il contratto (nessun capo disegnato su un corpo
+  di larghezza diversa). Si vede solo la maglietta che il corpo indossa già (`depicts.top = "tee"` nel manifest di
+  prova). Servono capi disegnati **per corporatura** (8 per genere e per vista). Lo stesso vale per pantaloni, scarpe,
+  orologio nella figura intera.
+- **Inquadratura del busto:** la cornice resta larga 1024 px sull'asse del viso (x 256–1280). I busti larghi vanno oltre
+  (uomo very-slim x 240–1288; donna very-full x 80–1440): **le spalle delle corporature larghe escono dalla cornice**.
+  Serve una decisione (cornice più larga per il busto, oppure accettare il taglio).
+
+### 4. Memoria e cambio di corporatura (corpi V5 reali, misure del motore)
+
+| Vista | Look decodificato, tier pieno (MB) | tier md (MB) |
+|---|---:|---:|
+| busto uomo (corpo + testa + capelli + barba) | 8,15–9,15 | 4,59–5,15 |
+| busto donna (corpo + testa) | 7,37–9,26 | 4,15–5,21 |
+| figura intera uomo | 6,63–7,74 | 3,73–4,35 |
+| figura intera donna | 4,51–5,50 | 2,54–3,10 |
+
+Tutti sotto il budget di un look (16 MB). Al cambio di corporatura cambia **un solo file** (il corpo, 6,4–8,4 MB nel
+busto al tier pieno): testa, capelli e barba hanno lo stesso `src` e restano in cache.
+
+Due giri completi delle 8 corporature nella cache LRU del motore:
+
+| Busto, tier | Budget | Picco (MB) | Espulsioni | Decodifiche 1° giro / 2° giro |
+|---|---|---:|---:|---:|
+| pieno | 48 MB (`low`) | 44,0 (u) / 43,7 (d) | 10 | 11 / **8** (u), 9 / **8** (d) |
+| md | 48 MB | 31,9 | 0 | 11 / 0 |
+| pieno | 96 MB (`default`) | 56,8 | 0 | 11 / 0 |
+
+Figura intera, tier pieno, 48 MB: picco 44,5 (u) / 33,1 (d), 0 espulsioni. **Sui telefoni `low`, scorrendo tutte le
+corporature al tier pieno, la LRU butta ogni volta il corpo che servirà dopo** (8 ridecodifiche nel secondo giro).
+Consiglio: nell'editor delle corporature sui telefoni `low` usare il tier md (0 espulsioni, 32 MB), pieno solo per il look
+confermato.
+
+Tempo di calcolo del piano a ogni cambio (Node 22, macchina carica; Hermes non misurato): mediana 9–22 µs, 95° percentile
+11–34 µs, primo piano 15–78 µs; picchi isolati 0,3–2,7 ms (GC). Il costo vero è la decodifica del corpo, non il piano.
+**Prefetch:** `rasterNeighbours(look, ref, "build", ids, 2)` dà le 4 corporature vicine (2 per lato), 1 file ciascuna
+(md 3,6–4,1 MB decodificati nel busto, 2,0–3,2 nella figura intera): scaricarle senza decodificarle (`loadLook` già lo
+fa), decodificare solo al tocco.
+
+### 5. Motion System dell'app (`docs/design/MOTION.md`, `apps/mobile/src/motion/`, sola lettura)
+
+Corrisponde:
+- il crossfade per livello di `AvatarLayers` ora usa `timing()` di `@/motion` (ease-out-expo, native driver tramite
+  `USE_NATIVE_DRIVER`) e per default `duration.exit` = 180 ms (il token del cross-fade dei tab); prima aveva
+  `Animated.timing` con `useNativeDriver` scritto a mano, che la guida §7 vieta. `AvatarView` passa già
+  `crossfadeMs = 0` con Reduce motion;
+- anima solo opacità e transform (§6); nessuna dipendenza nuova; niente Reanimated (l'app non lo usa, la guida è su
+  `Animated`).
+
+Manca o non combacia:
+- **Respiro:** il kit offre `breathLift` (3 px di tela, periodo 4,3 s del motore) come prop statica; guidarla a ogni frame
+  con un timer viola §6. Nell'app va usato `<Breathing>` (4600 ms, scala 1,012 + 2 pt, uno per schermata) attorno allo
+  stage e `breathLift` lasciato a 0. `AvatarStage.tsx` dell'app ha già un suo loop di respiro scritto a mano: non toccato.
+- **Ammiccamento:** la guida ammette solo due loop (respiro e shimmer) e non ha token per il blink; il motore ha le
+  finestre (120 ms chiuso, ogni 2,5–5,5 s) ma non esiste arte "occhi chiusi". Prima di attivarlo serve un token / una
+  primitiva approvata (e fermarlo con Reduce motion).
+- **Cambio di corporatura:** il corpo fa crossfade (180 ms), la testa no (stesso file). Nel busto la testa non si muove.
+  Nella figura intera della donna, con affini per corpo, il riquadro della testa salta fino a 12 px di tela (~4 pt)
+  mentre il corpo sfuma: da guardare su dispositivo; alternativa: crossfade dell'intero stage.
+- `AvatarLayersSkia.tsx` richiede Skia 2.x, che a sua volta richiede `react-native-reanimated` ≥ 4 e
+  `react-native-worklets` come dipendenze dell'app e una dev build: fuori dalle regole attuali del Motion System.
+
+### 6. Limiti noti
+
+- Nessun test su dispositivo o simulatore; Hermes e Metro (estensioni `.ts` in `vendor/`) non verificati.
+- I corpi V5 sono **immagini di validazione, non di produzione**: QA V5 4 pass / 11 review / 17 fail; si stanno
+  rifinendo (V6: polsi, braccia, gambe). Inquadratura e posizione della testa non cambieranno, quindi le misure del §3
+  restano valide.
+- Con corpi V5 attivi oggi l'app mostrerebbe solo la maglietta del corpo e, per i capelli, solo slick (uomo).
 
 ## What V4 adds (on top of the v04 kit the app already has)
 
@@ -111,11 +247,12 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
 | `state.ts` | `apps/mobile/src/avatar/customizer-state.ts` | verified (already in the app, unchanged) |
 | `.src/tests/customizer-state.test.ts` | `apps/mobile/src/avatar/customizer-state.test.ts` | verified (already in the app) |
 | `.src/rn/useAvatarCustomizer.tsx` | `apps/mobile/src/avatar/useAvatarCustomizer.tsx` | implemented-untested (already in the app) |
-| `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` (app version + `breathLift` + V5 `transform`) | implemented-untested (tsc only; fixed for `noUncheckedIndexedAccess` on 2026-12-08) |
+| `.src/rn/AvatarLayers.tsx` | `apps/mobile/src/components/avatar/AvatarLayers.tsx` (app version + `breathLift` + V5 `transform`; crossfade through `@/motion` `timing()` / `duration.exit`) | implemented-untested (tsc only; fixed for `noUncheckedIndexedAccess` and moved to the Motion System driver on 2026-12-08) |
 | `.src/rn/AvatarEditorV4.tsx` | `apps/mobile/src/components/avatar/AvatarEditorV4.tsx` | implemented-untested (tsc only) |
-| `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`, not a dependency of the app) | implemented-untested (never type-checked: no Skia types) |
-| `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (not re-exported by `index.ts`) | verified: app package typecheck (`tsconfig.json`) against the vendored engine at 358b4a5; Node smoke with a fake Skia in the landing; implemented-untested with real Skia / on device |
-| `app-patch.diff` | the change set above on f20edca after `import-engine --ref 358b4a5`, excluding `vendor/` (10 files, incl. regenerated `bundledAssets.ts`) | verified: `git apply --check` clean on a fresh f20edca + import; regenerating there gives the same bytes |
+| `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`, not a dependency of the app) | type-checked in the app (tsc, strict) against `@shopify/react-native-skia` 2.14.0 types installed in the scratch copy only (2026-12-08); never rendered |
+| `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (not re-exported by `index.ts`) | verified: app package typecheck (`tsconfig.json`) against the vendored engine at 358b4a5; Node smoke with a fake Skia in the landing; type-checked against the real `Skia` / `SkCanvas` types of @shopify/react-native-skia 2.14.0 (2026-12-08); implemented-untested with real Skia / on device |
+| `app-patch.diff` | the change set above on f20edca after `import-engine --ref 358b4a5`, excluding `vendor/` (10 files, incl. regenerated `bundledAssets.ts`) | verified: `git apply --check` clean on a fresh f20edca + import (regenerated 2026-12-08 for the Motion System change in `AvatarLayers.tsx`, the only difference) |
+| `scripts/avatar/v5_kit_*` (landing only) | not for the app: check of the engine against the real V5 validation images (§3–4 above) | verified |
 
 `.src/` is a dot-folder on purpose: the landing's root `tsc` (`**/*.ts`) skips dot-folders, and these files import
 `@evolv/contracts`, `react-native` and the app's `vendor/`, which do not resolve in the landing.
@@ -138,7 +275,7 @@ still pass): re-run it alone, or the package suite with `npx vitest run --dir te
 `claude/evolv-avatar-engine-bust1536`: V5 + wide bust + V5 calibrated BUILDS; the commit that regenerated this kit touches only
 `integration/**`). Any later commit that touches the vendored `src/avatar-engine/**`, `public/avatar/raster/**` or
 `tests/avatar-engine.test.ts` must be re-verified. The previous V4 patch was verified with `--ref 1f3001b` (results kept
-below for reference). Then wire `AvatarEditorV4` into the Avatar creation screen (see FABLE_PROMPT.md).
+below for reference). Then wire `AvatarEditorV4` into the Avatar creation screen (see the app prompt, `FABLE_PROMPT.md`).
 
 ## Risultati V5 + busto 1536 su una copia di prova di evolv-app f20edca (verified, 2026-12-08)
 
