@@ -459,6 +459,42 @@ test("builds: legacy ids keep loading (sanitize, fromJSON, customizer state), wi
   assert.equal(rep.status, "loaded");
   assert.equal(cz.snapshot().config.build, "full");
   assert.equal(cz.snapshot().looks.f?.build, "medium");
+  // a save rewrites the legacy ids with the current ones (a reload never needs the migration again)
+  assert.equal((await cz.save()).ok, true);
+  const saved = JSON.parse(data.get(ENVELOPE_SCHEMA)!) as { documents: Record<string, { avatar: { build: string } }> };
+  assert.deepEqual([saved.documents.m?.avatar.build, saved.documents.f?.avatar.build], ["full", "medium"]);
+});
+
+test("builds: every build id of both genders survives customizer set → save → load in a new session", async () => {
+  const engine: CustomizerEngine<AvatarConfig> = {
+    defaults: (g) => ({ ...DEFAULTS[g], accessories: [...DEFAULTS[g].accessories] }),
+    sanitize,
+    toDocument: (c) => JSON.parse(toJSON(c)),
+    fromDocument: (doc) => {
+      const r = fromJSON(JSON.stringify(doc));
+      return "error" in r ? { ok: false, error: { message: r.error } } : { ok: true, value: r };
+    },
+  };
+  for (const g of ["m", "f"] as const) {
+    const ids = forGender(BUILDS, g).map((b) => b.id);
+    assert.equal(ids.length, 8, g);
+    for (const id of ids) {
+      const data = new Map<string, string>();
+      const storage = { getItem: async (k: string) => data.get(k) ?? null, setItem: async (k: string, v: string) => void data.set(k, v) };
+      const a = createAvatarCustomizer({ engine, storage });
+      await a.load();
+      if (g === "f") a.switchGender("f");
+      a.set("build", id);
+      assert.equal(a.snapshot().config.build, id, `${g} ${id} set`);
+      assert.equal((await a.save()).ok, true);
+      const b = createAvatarCustomizer({ engine, storage });
+      const rep = await b.load();
+      assert.equal(rep.status, "loaded");
+      assert.equal(b.snapshot().config.gender, g);
+      assert.equal(b.snapshot().config.build, id, `${g} ${id} reloaded`);
+      assert.equal(b.snapshot().dirty, false);
+    }
+  }
 });
 
 test("evolution never reads or writes the build, whatever the build", () => {

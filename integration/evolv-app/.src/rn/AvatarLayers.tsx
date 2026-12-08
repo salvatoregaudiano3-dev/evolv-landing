@@ -16,8 +16,12 @@
  *   has loaded (no blank frame), then the old one is unmounted;
  * - optional `breathLift` (canvas px, ≤ 0 = up; engine `sampleIdle(t).breathLift`, ±BREATH_LIFT_PX = 3) lifts the
  *   `upper` rig rigidly, as the landing's raster stage does since V4: no scaling, so the face never stretches.
- *   `breathScale` (legacy, port `pose("breathing", t).breathScale`) still scales about the bottom edge; prefer the lift. Drive it from Reanimated or a timer in the parent; at 60 fps prefer moving this
- *   transform to Reanimated (`useAnimatedStyle`) so it runs on the UI thread;
+ *   `breathScale` (legacy, port `pose("breathing", t).breathScale`) still scales about the bottom edge. Both are
+ *   static props: in evolv-app do NOT drive them per frame from a timer/setState (Motion System, docs/design/MOTION.md
+ *   §6); leave them at rest and wrap the stage in the approved `<Breathing>` from `@/motion` (one per screen,
+ *   4600 ms, scale 1.012 + 2 pt, native driver, stops with Reduce motion). The app has no Reanimated dependency;
+ * - the crossfade uses the Motion System's `timing()` (ease-out-expo, native driver via USE_NATIVE_DRIVER) and
+ *   `duration.exit` (180 ms, the tab cross-fade token) by default; pass `crossfadeMs={0}` with Reduce motion;
  * - optional `overlay` (adapter v04 `overlays().blink`, not part of port v1 yet) is shown while `eyelid >= 0.5`;
  * - engine V5 (independent head and body): a head-group layer carries `transform` (`AvatarLayerV5`, affine
  *   [a, b, c, d, e, f] from bust canvas units to the plan's canvas). It is drawn at its box, then moved by a style
@@ -26,8 +30,10 @@
  *   implemented-untested: no V5 art exists and nothing was rendered on a device; needs RN ≥ 0.73 (`transformOrigin`).
  */
 import { useState } from "react";
-import { Animated, Image, Platform, StyleSheet, View } from "react-native";
+import { Animated, Image, StyleSheet, View } from "react-native";
 import type { ImageSourcePropType } from "react-native";
+
+import { duration, timing } from "@/motion";
 
 import type { AvatarLayer, AvatarLayerV5, LayerPlan } from "@evolv/avatar-engine";
 
@@ -40,7 +46,7 @@ export type AvatarLayersProps = {
   height: number;
   /** "cover" (default): the frame fills the stage; "contain": the whole frame is visible */
   fit?: "cover" | "contain";
-  /** crossfade duration when a layer changes, ms (0 = swap) */
+  /** crossfade duration when a layer changes, ms (0 = swap). Default: Motion System `duration.exit` (180 ms) */
   crossfadeMs?: number;
   /** vertical scale of the `upper` rig (legacy breathing), 1 = rest; prefer `breathLift` */
   breathScale?: number;
@@ -115,7 +121,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
   const onLoad = () => {
     if (!state.previous) return;
     const started = state.opacity;
-    Animated.timing(started, { toValue: 1, duration: crossfadeMs, useNativeDriver: Platform.OS !== "web" }).start(({ finished }) => {
+    timing(started, { toValue: 1, duration: crossfadeMs }).start(({ finished }) => {
       if (finished) setState((s) => (s.opacity === started ? { ...s, previous: null } : s));
     });
   };
@@ -128,7 +134,7 @@ function FadingLayer({ layer, box, crossfadeMs }: { layer: AvatarLayer<ImageSour
   );
 }
 
-export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs = 180, breathScale = 1, breathLift = 0, overlay, eyelid = 0, layerOrder, accessibilityLabel }: AvatarLayersProps) {
+export function AvatarLayers({ plan, width, height, fit = "cover", crossfadeMs = duration.exit, breathScale = 1, breathLift = 0, overlay, eyelid = 0, layerOrder, accessibilityLabel }: AvatarLayersProps) {
   const t = stageTransform(plan, width, height, fit);
   const upper = plan.layers.filter((l) => l.rig === "upper");
   const other = plan.layers.filter((l) => l.rig !== "upper");
