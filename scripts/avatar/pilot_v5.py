@@ -637,10 +637,12 @@ class PilotV5(V4.PilotV4):
             self.save()
             self.log(f"retouch {job['name']}: {sides} {[m['accessory' + s_] for s_ in sides]}")
 
-    def retouch_local(self, name, mask, prompt, strength=0.8, seed_off=21, what="", neg_extra=""):
+    def retouch_local(self, name, mask, prompt, strength=0.8, seed_off=21, what="", neg_extra="", preblur=0):
         """V6 generic local retouch on the generated image (gen/NAME.png): SDXL inpainting in the 1024-row window
         around `mask` (H×W bool, full-figure canvas), feathered paste, so every pixel outside the dilated mask is
-        unchanged. The previous gen image is kept as NAME_pre<k>.png; finish and QA then run again on it."""
+        unchanged. The previous gen image is kept as NAME_pre<k>.png; finish and QA then run again on it.
+        preblur > 0: inside the mask the init is first blurred (Gaussian sigma = preblur), so a high-contrast defect
+        (a tattoo) does not survive as structure at a moderate strength; tone and shading stay as init."""
         import torch
         from PIL import ImageFilter
         job = next(j for j in self.jobs if j["name"] == name)
@@ -652,8 +654,13 @@ class PilotV5(V4.PilotV4):
         hh = min(1024, H)
         mimg = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(9))
         softm = np.asarray(mimg.filter(ImageFilter.GaussianBlur(5))).astype(np.float32)[..., None] / 255
+        init = gen
+        if preblur:
+            from scipy.ndimage import gaussian_filter
+            bl = np.stack([gaussian_filter(gen[..., i], preblur) for i in range(3)], -1)
+            init = gen * (1 - softm) + bl * softm
         out = LG.pipeline(self.cache)(prompt=prompt, negative_prompt=NEGATIVE + ", tattoo" + neg_extra,
-                                      image=Image.fromarray(gen[y0:y0 + hh].round().clip(0, 255).astype(np.uint8)),
+                                      image=Image.fromarray(init[y0:y0 + hh].round().clip(0, 255).astype(np.uint8)),
                                       mask_image=mimg.crop((0, y0, W, y0 + hh)), height=hh, width=W,
                                       num_inference_steps=self.steps, strength=strength, guidance_scale=7.0,
                                       generator=torch.Generator().manual_seed(job["seed"] + seed_off)).images[0]
@@ -664,7 +671,7 @@ class PilotV5(V4.PilotV4):
         Image.fromarray(gen.round().clip(0, 255).astype(np.uint8)).save(f"{base}_pre{k}.png")
         P.atomic_save(Image.fromarray(res.round().clip(0, 255).astype(np.uint8)), base + ".png")
         self.state["params"][name].setdefault("retouch", []).append(
-            {"what": what, "prompt": prompt, "strength": strength, "seed": job["seed"] + seed_off,
+            {"what": what, "prompt": prompt, "strength": strength, "preblur": preblur, "seed": job["seed"] + seed_off,
              "window": [0, y0, W, y0 + hh], "maskPx": int(mask.sum()), "previous": f"{name}_pre{k}.png"})
         self.state["done"].pop(name + ":fin", None)
         self.state["done"].pop(name + ":skin", None)
