@@ -1,0 +1,41 @@
+{
+ "fails": [
+  "blotchPct 5.56"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 5.56,
+  "blotchWorstDE": 22.6,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9019603729248047,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.8976,
+  "offHuePct": 1.0,
+  "seamDE": 0.2,
+  "seamLine": 0.0,
+  "skinDE": 2.31,
+  "v5": {
+   "accessoryL": 0.0,
+   "accessoryR": 0.005,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.016,
+   "handsVisibleL": 0.329,
+   "handsVisibleR": 0.297,
+   "regionDE_arms": 0.93,
+   "regionDE_legs": 1.17,
+   "regionDE_neck": 2.21
+  },
+  "widths": {
+   "hip": 483,
+   "shoulder": 408,
+   "waist": 401
+  }
+ },
+ "name": "f_full_slim",
+ "reviews": [
+  "handsVisibleL 0.329",
+  "handsVisibleR 0.297"
+ ],
+ "status": "fail"
+}

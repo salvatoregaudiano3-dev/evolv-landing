@@ -1,0 +1,40 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 2.86,
+  "blotchWorstDE": 17.9,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9254894256591797,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9233,
+  "offHuePct": 0.1,
+  "seamDE": 0.0,
+  "seamLine": 0.0,
+  "skinDE": 2.59,
+  "v5": {
+   "accessoryL": 0.0,
+   "accessoryR": 0.0,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.003,
+   "handsVisibleL": 0.318,
+   "handsVisibleR": 0.399,
+   "regionDE_arms": 1.09,
+   "regionDE_legs": 0.71,
+   "regionDE_neck": 3.2
+  },
+  "widths": {
+   "hip": 522,
+   "shoulder": 477,
+   "waist": 588
+  }
+ },
+ "name": "m_full_full",
+ "reviews": [
+  "blotchPct 2.86",
+  "handsVisibleL 0.318",
+  "handsVisibleR 0.399"
+ ],
+ "status": "review"
+}

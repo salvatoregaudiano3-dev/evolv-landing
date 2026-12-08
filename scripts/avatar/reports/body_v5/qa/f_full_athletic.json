@@ -1,0 +1,41 @@
+{
+ "fails": [
+  "blotchPct 6.19",
+  "handsVisibleR 0.201"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 6.19,
+  "blotchWorstDE": 17.7,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9176473617553711,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9044,
+  "offHuePct": 1.21,
+  "seamDE": 1.7,
+  "seamLine": 1.6,
+  "skinDE": 3.33,
+  "v5": {
+   "accessoryL": 0.0,
+   "accessoryR": 0.006,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.005,
+   "handsVisibleL": 0.256,
+   "handsVisibleR": 0.201,
+   "regionDE_arms": 1.46,
+   "regionDE_legs": 1.63,
+   "regionDE_neck": 2.4
+  },
+  "widths": {
+   "hip": 463,
+   "shoulder": 406,
+   "waist": 391
+  }
+ },
+ "name": "f_full_athletic",
+ "reviews": [
+  "handsVisibleL 0.256"
+ ],
+ "status": "fail"
+}

@@ -1,0 +1,41 @@
+{
+ "fails": [
+  "handsVisibleL 0.22",
+  "accessoryL 0.18"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.0,
+  "blotchWorstDE": 11.9,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9176473617553711,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9027,
+  "offHuePct": 0.37,
+  "seamDE": 4.3,
+  "seamLine": 1.5,
+  "skinDE": 3.45,
+  "v5": {
+   "accessoryL": 0.18,
+   "accessoryR": 0.017,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.001,
+   "handsVisibleL": 0.22,
+   "handsVisibleR": 0.251,
+   "regionDE_arms": 0.82,
+   "regionDE_legs": 1.7,
+   "regionDE_neck": 0.95
+  },
+  "widths": {
+   "hip": 461,
+   "shoulder": 421,
+   "waist": 410
+  }
+ },
+ "name": "f_full_muscular",
+ "reviews": [
+  "handsVisibleR 0.251"
+ ],
+ "status": "fail"
+}

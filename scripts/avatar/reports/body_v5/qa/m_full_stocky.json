@@ -1,0 +1,40 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 1.63,
+  "blotchWorstDE": 17.2,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9254894256591797,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.91,
+  "offHuePct": 0.1,
+  "seamDE": 0.0,
+  "seamLine": 0.0,
+  "skinDE": 2.34,
+  "v5": {
+   "accessoryL": 0.001,
+   "accessoryR": 0.017,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.001,
+   "handsVisibleL": 0.288,
+   "handsVisibleR": 0.327,
+   "regionDE_arms": 1.74,
+   "regionDE_legs": 1.11,
+   "regionDE_neck": 2.94
+  },
+  "widths": {
+   "hip": 514,
+   "shoulder": 495,
+   "waist": 559
+  }
+ },
+ "name": "m_full_stocky",
+ "reviews": [
+  "blotchPct 1.63",
+  "handsVisibleL 0.288",
+  "handsVisibleR 0.327"
+ ],
+ "status": "review"
+}

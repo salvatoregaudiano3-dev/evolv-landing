@@ -1,0 +1,29 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.36,
+  "blotchWorstDE": 12.1,
+  "chromaNoise": 0.55,
+  "coreMaxDiff": 0.49411749839782715,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.8717,
+  "offHuePct": 0.35,
+  "seamDE": 2.7,
+  "seamLine": 1.7,
+  "skinDE": 1.63,
+  "v5": {
+   "edgeHalo": 0.014,
+   "regionDE_neck": 1.72
+  },
+  "widths": {
+   "chest": 1101,
+   "lower": 1103,
+   "neck": 531,
+   "shoulder": 1059
+  }
+ },
+ "name": "f_wbust_curvy",
+ "reviews": [],
+ "status": "pass"
+}

@@ -1,6 +1,6 @@
 # EVOLV — MASTER PROGRESS
 
-_Ultimo aggiornamento: 2026-12-06 · Landing: v0.1 sospesa (solo manutenzione) · Focus: EVOLV Avatar Engine per l'app_
+_Ultimo aggiornamento: 2026-12-08 · Landing: v0.1 sospesa (solo manutenzione) · Focus: EVOLV Avatar Engine per l'app_
 
 ## Stato generale
 | Area | Stato |
@@ -162,6 +162,20 @@ Documento: `AVATAR_BODY_V4.md`. Fogli: `scripts/avatar/reports/body_v4/`. Guide:
   - controlli: 0 superati, 3 da rivedere, 17 bocciati;
   - identità del volto intatta in 20 su 20.
 - **Da decidere:** sagome, aggiornamento di `catalog.ts`, ramo motore per la tela larga. Prima di produrre serve un giro sulle figure femminili.
+
+## 2026-12-08 — Corpo e motore V5 (validazione, non produzione)
+
+Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. Codice: `scripts/avatar/pilot_v5.py`, `qa_v5.py`, `build_selector_preview.py`. Anteprima del selettore (privata, iPhone): https://claude.ai/artifact/F5Nm3MkeDEJk8MDpZS19q8
+
+- **Corporature:**
+  - 12 su 14 misure entro ±3 %;
+  - `catalog.ts` BUILDS dai rapporti validati (corretto lo scambio "full" con le labbra);
+  - uomo slim↔medium meno distinti che in V4 (5 %, review).
+- **Immagini (16 figure intere + 16 busti 1536):** QA 4 superati, 11 da rivedere, 17 bocciati; soglie invariate.
+  - Risolti: mani e braccia visibili 16/16, niente strisce sui fianchi, stesso abbigliamento nero, volto identico 32/32, busti larghi quanto la corporatura.
+  - Restano: avambracci incrociati in 3 busti; uomo molto snello poco snello; tatuaggio sull'uomo molto pieno; chiazze sulle gambe di 3 donne; falsi positivi del rilevatore accessori; collo stretto nei busti molto pieni.
+- **Kit evolv-app:** su `claude/evolv-avatar-engine-bust1536` @ 96f5cd2 (BUILDS V5). Test del motore e dell'app verdi sulla copia di prova; nessun test su dispositivo. evolv-app non modificato.
+- **Produzione massiva:** non avviata.
 
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.

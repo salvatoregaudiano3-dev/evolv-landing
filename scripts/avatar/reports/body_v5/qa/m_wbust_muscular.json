@@ -1,0 +1,32 @@
+{
+ "fails": [
+  "blotchPct 14.89",
+  "seamDE 9.2"
+ ],
+ "metrics": {
+  "_blotchMasterPct": 12.5,
+  "blotchPct": 14.89,
+  "blotchWorstDE": 22.4,
+  "chromaNoise": 0.68,
+  "coreMaxDiff": 0.48235273361206055,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.7811,
+  "offHuePct": 0.19,
+  "seamDE": 9.2,
+  "seamLine": 1.1,
+  "skinDE": 2.66,
+  "v5": {
+   "edgeHalo": 0.0,
+   "regionDE_neck": 3.82
+  },
+  "widths": {
+   "chest": 1163,
+   "lower": 1193,
+   "neck": 495,
+   "shoulder": 1012
+  }
+ },
+ "name": "m_wbust_muscular",
+ "reviews": [],
+ "status": "fail"
+}

@@ -1,0 +1,39 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.73,
+  "blotchWorstDE": 15.7,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9254894256591797,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.8987,
+  "offHuePct": 0.06,
+  "seamDE": 0.0,
+  "seamLine": 1.2,
+  "skinDE": 2.19,
+  "v5": {
+   "accessoryL": 0.0,
+   "accessoryR": 0.001,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.015,
+   "handsVisibleL": 0.368,
+   "handsVisibleR": 0.365,
+   "regionDE_arms": 0.89,
+   "regionDE_legs": 1.63,
+   "regionDE_neck": 2.14
+  },
+  "widths": {
+   "hip": 477,
+   "shoulder": 456,
+   "waist": 472
+  }
+ },
+ "name": "m_full_slim",
+ "reviews": [
+  "handsVisibleL 0.368",
+  "handsVisibleR 0.365"
+ ],
+ "status": "review"
+}
