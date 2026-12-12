@@ -22,6 +22,11 @@ export const HEAD_SPACE = { w: 1024, h: 1536 } as const;
 export const WIDE_BUST_CANVAS = { w: 1536, h: 1536 } as const;
 /** Head space on the wide bust canvas: x 256–1280. 256 is on the 4 px grid and gives 192 md px. */
 export const WIDE_BUST_ORIGIN: Pt = [256, 0];
+/**
+ * Chest line of the V6 wide busts (canvas px): alpha is 0 below it (3 px ramp). The pipeline writes it as the bust
+ * view's `chestY`; rasterFrame("bust") then ends the frame there. Manifests without `chestY` keep today's framing.
+ */
+export const BUST_CHEST_Y = 1300;
 
 /** Grid of crop boxes: 4 canvas px = 3 md px, so the md crop (box × 0.75) is integral. */
 export const CROP_ALIGN = 4;
@@ -144,6 +149,7 @@ export function widenRasterManifest(manifest: RasterManifest, opts: WidenOptions
         v.canvas = [canvas.w, canvas.h];
         v.origin = [dx, dy];
         v.anchors = Object.fromEntries(Object.entries(v.anchors).map(([k, p]) => [k, shiftPt(p, dx, dy)]));
+        if (v.chestY !== undefined) v.chestY += dy;
         if (crop) v.box = shiftBox(oldBox, dx, dy);
         else delete v.box;
         for (const b of Object.values(v.bodies ?? {})) {

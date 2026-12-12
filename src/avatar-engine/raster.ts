@@ -83,6 +83,11 @@ export type RasterViewInfo = {
    * Absent = the base covers the whole canvas (every legacy manifest).
    */
   box?: Box;
+  /**
+   * Bust only, optional: the chest line in canvas px (V6 wide busts end there: alpha 0 below it; bust-canvas.ts
+   * BUST_CHEST_Y = 1300). Present = the bust framing ends at this line (rasterFrame). Absent = today's framing.
+   */
+  chestY?: number;
 };
 
 /**
@@ -288,7 +293,7 @@ export type RasterManifest = {
       heads?: Record<string, ManifestHead>;
       /** `bodies` (V5): body bases of the view by build id or `${build}~${tone}` */
       /** `origin` (optional): head-space position on the canvas; `box` (optional): crop box of the base file */
-      views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]>; bodies?: Record<string, ManifestBody>; v5?: boolean; origin?: number[]; box?: number[] }>;
+      views: Record<string, { src: string; canvas: number[]; anchors: Record<string, number[]>; bodies?: Record<string, ManifestBody>; v5?: boolean; origin?: number[]; box?: number[]; chestY?: number }>;
     }
   >;
   /** `box` / `baseBox`: [x, y, w, h] of the cropped file on its view's canvas; the md file is the same box × 0.75 */
@@ -360,6 +365,7 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
         ...(v.v5 ? { v5Only: true } : {}),
         ...(v.origin ? { origin: asPt(v.origin) } : {}),
         ...(v.box ? { box: asBox(v.box) } : {}),
+        ...(typeof v.chestY === "number" ? { chestY: v.chestY } : {}),
       };
     }
     const heads = m.heads
@@ -955,7 +961,13 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
     const w = Math.min(W, BUST_FRAME_W);
     const h = w * 1.25;
     const x0 = Math.min(Math.max(a.top[0] - w / 2, 0), W - w);
-    return `${+x0.toFixed(1)} ${(a.top[1] - 55).toFixed(1)} ${w} ${h}`;
+    // Chest line (optional, V6 wide busts): same width, aspect and x0, but the frame's bottom edge sits on `chestY`, so
+    // the cut of the art is the edge of the frame. If that would put the face's top (`top`) above the frame, keep the
+    // default top (top − 55) instead: the head is never cut; the chest line then falls inside the frame.
+    // Absent `chestY` (every manifest before V6): the expression below is the former one, byte for byte.
+    const chestY = MASTERS[g].views.bust.chestY;
+    const y0 = chestY !== undefined && chestY - h <= a.top[1] ? chestY - h : a.top[1] - 55;
+    return `${+x0.toFixed(1)} ${y0.toFixed(1)} ${w} ${h}`;
   }
 
   /**

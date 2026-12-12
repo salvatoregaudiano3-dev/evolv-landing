@@ -500,8 +500,10 @@ def masters_manifest(masters, v5_heads, v5_bodies, base_boxes=None):
             "depicts": masters[g]["depicts"],
             # "v5": a view registered from a V5 base (no V4 master): the engine opens it only with allowed bodies
             # "origin" / "box": wide bust only (head-space origin, crop box of the published base)
+            # "chestY": wide bust only, optional (V6 chest line, bust_canvas.CHEST_Y): the bust framing ends there
             "views": {vn: {"src": web(v["base"]), "canvas": list(v["canvas"]), "anchors": v["anchors"], **({"v5": True} if v.get("v5") else {}),
                            **({"origin": list(v["origin"])} if v.get("origin") else {}),
+                           **({"chestY": v["chestY"]} if v.get("chestY") is not None else {}),
                            **({"box": base_boxes[(g, vn)]} if base_boxes and (g, vn) in base_boxes else {})}
                       for vn, v in masters[g]["views"].items()},
         }

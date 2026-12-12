@@ -401,3 +401,71 @@ test("Skia: the LRU cache owns SkImage-like objects: dispose once, never while p
   cache.clear();
   for (const im of made.values()) assert.equal(im.disposed, 1, "each SkImage disposed exactly once");
 });
+
+/* ───────────── V6 chest line (optional `chestY` of the bust view) ───────────── */
+
+const withChest = (m: E.RasterManifest, chestY: number): E.RasterManifest => {
+  const out = JSON.parse(JSON.stringify(m)) as E.RasterManifest;
+  for (const mm of Object.values(out.masters)) mm.views.bust.chestY = chestY;
+  return out;
+};
+
+test("chestY absent: frames and plans byte-identical to the engine before the chest line (pinned digests)", () => {
+  // digests and frames computed with scripts/avatar/plan_digest.ts on the engine of bffa4b7 (before chestY)
+  const pinned: [string, E.RasterManifest, string, number][] = [
+    ["published", LEGACY, "2982ad32d19daf7f", 287],
+    ["wide", WIDE, "fd1c099c89813665", 287],
+    ["wide, uncropped", WIDE_NOCROP, "07676f616aa65758", 287],
+    ["V5 legacy fixture", v5Legacy(), "7458a12f3b741f24", 432],
+    ["V5 wide fixture", E.widenRasterManifest(v5Legacy()), "becd8409c2c1d9aa", 432],
+    ["builds fixture", buildsManifest(), "39e13ce4f0063147", 287],
+  ];
+  for (const [name, m, digest, plans] of pinned) {
+    const eng = E.createRasterEngine(m);
+    assert.deepEqual(planDigest(E, eng), { digest, plans }, name);
+    for (const g of ["m", "f"] as const) assert.equal(eng.RASTER_MASTERS[g].views.bust.chestY, undefined, `${name}: no chestY`);
+  }
+  const frames = (eng: ReturnType<typeof E.createRasterEngine>) => (["m", "f"] as const).flatMap((g) => (["face", "bust"] as const).map((v) => eng.rasterFrame(v, g)));
+  assert.deepEqual(frames(legacy), ["266.2 158.0 509.6 637.0", "0 148.0 1024 1280", "215.5 113.0 616.0 770.0", "0 103.0 1024 1280"]);
+  assert.deepEqual(frames(wide), ["522.2 158.0 509.6 637.0", "256 148.0 1024 1280", "471.5 113.0 616.0 770.0", "256 103.0 1024 1280"]);
+});
+
+test("chestY present: same width, 4:5 and x0; the bust frame ends on the chest line; plans unchanged", () => {
+  assert.equal(E.BUST_CHEST_Y, 1300);
+  const W6 = withChest(WIDE, E.BUST_CHEST_Y);
+  const w6 = E.createRasterEngine(W6);
+  for (const g of ["m", "f"] as const) {
+    assert.equal(w6.RASTER_MASTERS[g].views.bust.chestY, 1300);
+    const [x0, , w0, h0] = nums(wide.rasterFrame("bust", g));
+    const [x1, y1, w1, h1] = nums(w6.rasterFrame("bust", g));
+    assert.deepEqual([x1, w1, h1], [x0, w0, h0], "same x0, width and height");
+    assert.equal(y1 + h1, 1300, "bottom edge on the chest line");
+    assert.ok(y1 <= w6.RASTER_MASTERS[g].anchors.top[1], "face top inside the frame");
+    assert.equal(w6.rasterFrame("face", g), wide.rasterFrame("face", g), "face framing untouched");
+    assert.deepEqual(w6.rasterViewCrop("face", g), wide.rasterViewCrop("face", g));
+  }
+  // only the framing changes: every composed layer, render plan and loading plan stays the same
+  for (const g of ["m", "f"] as const) {
+    const d = E.DEFAULTS[g];
+    for (const c of [d, E.masterLook(d, d)]) {
+      assert.deepEqual(w6.composeRaster(c, d), wide.composeRaster(c, d));
+      assert.deepEqual(w6.rasterPlan(c, d, "hair"), wide.rasterPlan(c, d, "hair"));
+    }
+  }
+  // legacy 1024-wide canvas: the same rule (width = canvas)
+  const l6 = E.createRasterEngine(withChest(LEGACY, 1300));
+  assert.equal(l6.rasterFrame("bust", "m"), "0 20.0 1024 1280");
+});
+
+test("chestY that would cut the head: today's framing is kept", () => {
+  for (const g of ["m", "f"] as const) {
+    const top = wide.RASTER_MASTERS[g].anchors.top[1];
+    // frame top exactly on the face top: still accepted
+    assert.equal(nums(E.createRasterEngine(withChest(WIDE, top + 1280)).rasterFrame("bust", g))[1], top);
+    // one px lower would cut the head: fallback to top − 55
+    assert.equal(E.createRasterEngine(withChest(WIDE, top + 1281)).rasterFrame("bust", g), wide.rasterFrame("bust", g));
+  }
+  // widen keeps the chest line (moved by the origin's dy, 0 for the wide bust)
+  assert.equal(E.widenRasterManifest(withChest(LEGACY, 1300)).masters.m.views.bust.chestY, 1300);
+  assert.equal(E.widenRasterManifest(withChest(LEGACY, 1300), { origin: [256, 8] }).masters.m.views.bust.chestY, 1308);
+});

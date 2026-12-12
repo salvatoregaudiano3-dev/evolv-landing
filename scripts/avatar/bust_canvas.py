@@ -16,6 +16,7 @@ from PIL import Image
 HEAD_SPACE = (1024, 1536)  # legacy bust canvas = the head space
 WIDE = (1536, 1536)
 WIDE_ORIGIN = (256, 0)
+CHEST_Y = 1300  # V6 wide busts end here (alpha 0 below); manifest bust view `chestY` (engine BUST_CHEST_Y)
 ALIGN = 4  # crop grid: 4 canvas px = 3 md px
 MD_SCALE = 0.75
 
