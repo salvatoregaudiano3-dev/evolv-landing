@@ -195,6 +195,27 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
 - **Motore:** chestY opzionale (5e83b76), 142/142 test; kit aggiornato (50eeabf).
 - **Prossimo passo:** inpainting locale su GPU. Su questa macchina SDXL richiede ~80 min per immagine.
 
+## 2026-12-12 — Avatar V7: nuova pipeline (validazione, non produzione)
+- **Branch:** `claude/evolv-avatar-v7-production`.
+- **Documentazione:** dettagli in `AVATAR_V7_PRODUCTION.md`; licenze in `scripts/avatar/v7/RESEARCH_V7.md`; campioni in `scripts/avatar/reports/v7/`.
+- **Pipeline:**
+  - guida MPFB2 (layout V6);
+  - FLUX.2 klein 4B (Apache-2.0) con riferimenti multipli, in un'unica passata;
+  - core lock del volto;
+  - key e registrazione sul canvas V6;
+  - livelli da edit-diff.
+- **Risultati:**
+  - collo continuo e ginocchia naturali sui 3 campioni interi;
+  - 1 cambio outfit e 1 cambio capelli riusciti.
+- **Tempi:** ~3,5 min per immagine su CPU (V6: ~80 min). Costo 0 €.
+- **Aperto:**
+  - forma del volto nel busto maschile;
+  - posa della f medium (IoU 0,81);
+  - QA V6 non ancora eseguita sulle V7;
+  - busti non registrati;
+  - tempi su Mac non misurati.
+- **Prossimo passo:** gate identità con 16 busti, poi base neutra. Nessuna produzione massiva avviata.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).
