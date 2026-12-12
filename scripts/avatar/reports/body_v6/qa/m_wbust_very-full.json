@@ -1,0 +1,32 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 12.5,
+  "blotchPct": 0.0,
+  "blotchPct_v5": 0.0,
+  "blotchWorstDE": 13.0,
+  "blotchWorstR": 5.4,
+  "chromaNoise": 0.52,
+  "coreMaxDiff": 0.48235273361206055,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.6234,
+  "offHuePct": 0.01,
+  "seamDE": 2.8,
+  "seamLine": 1.4,
+  "skinDE": 1.76,
+  "v5": {
+   "edgeHalo": 0.0,
+   "regionDE_neck": 1.26
+  },
+  "widths": {
+   "chest": 1163,
+   "lower": 0,
+   "neck": 823,
+   "shoulder": 1078
+  }
+ },
+ "name": "m_wbust_very-full",
+ "qaVersion": 6,
+ "reviews": [],
+ "status": "pass"
+}

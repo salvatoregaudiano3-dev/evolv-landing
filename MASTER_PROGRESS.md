@@ -177,6 +177,24 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
 - **Kit evolv-app:** su `claude/evolv-avatar-engine-bust1536` @ 96f5cd2 (BUILDS V5). Test del motore e dell'app verdi sulla copia di prova; nessun test su dispositivo. evolv-app non modificato.
 - **Produzione massiva:** non avviata.
 
+## 2026-12-12 — Avatar V6: quality gate (validazione, non produzione)
+- Dettagli in `AVATAR_BODY_V6.md`; materiale in `scripts/avatar/reports/body_v6/`.
+- **QA (soglie invariate):** 19 pass, 13 review, 0 fail. In V5, con le regole V6: 5 / 12 / 15.
+- **Revisione visiva:** 14/32 usabili, tutti busti; 18 da rivedere. L'obiettivo 32/32 **non** è raggiunto.
+- **Difetti aperti:**
+  - collo e mascella delle figure intere, visibili su fondo chiaro;
+  - ginocchia degli uomini;
+  - tutina di f very-full;
+  - macchia arancione sui busti f full e very-full.
+- **Correzioni fatte:**
+  - busti tagliati a mezzo petto;
+  - corporature 14/14 distinte;
+  - tatuaggio rimosso;
+  - bande sulle gambe femminili;
+  - anello chiaro attorno ai capelli.
+- **Motore:** chestY opzionale (5e83b76), 142/142 test; kit aggiornato (50eeabf).
+- **Prossimo passo:** inpainting locale su GPU. Su questa macchina SDXL richiede ~80 min per immagine.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

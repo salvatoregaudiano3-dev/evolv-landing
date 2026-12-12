@@ -40,7 +40,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 23
+SKIN_VERSION = 24
 BUST_CHEST_Y = 1300  # V6: one chest line for all 16 busts (1536 canvas), see chest_cut()
 CHROMA_KEEP = 0.5  # V6: share of a skin pixel's chroma residual off the master's light→shadow line that is kept
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
@@ -485,6 +485,26 @@ def keep_skin_median(img, before, soft, ref):
     return out, [round(float(v), 2) for v in dm]
 
 
+def jaw_specks(img, base_alpha, above=90, below=12):
+    """V6: grey, unsaturated specks left beside the jaw (remnants of the master's box edge; seen on a light
+    background on the women) are made transparent: in the rows cut-90 .. cut+12, pixels with chroma < 10 and
+    L* > 30 (not skin, not the black tee, not dark hair)."""
+    from scipy.ndimage import binary_dilation
+    rows = np.where(base_alpha.any(1))[0]
+    if not rows.size:
+        return img, 0
+    cut = int(rows.max())
+    lab = P.to_lab(img[..., :3])
+    C = np.hypot(lab[..., 1], lab[..., 2])
+    band = np.zeros(base_alpha.shape, bool)
+    band[max(0, cut - above):cut + below] = True
+    grey = band & (img[..., 3] > 0) & (C < 10) & (lab[..., 0] > 30)
+    drop = binary_dilation(grey, iterations=1) & band & (C < 14)
+    out = img.copy()
+    out[..., 3][drop] = 0
+    return out, int(drop.sum())
+
+
 def heal_seam_row(img, base_alpha, soft, half=3):
     """V6: a 1–2 px line along the master's bottom edge on the neck (seamLine on the very-slim man): the rows
     cut ± half, where the figure is opaque and the model painted (soft > 0), are filled from the rows above and
@@ -806,6 +826,7 @@ class PilotV5(V4.PilotV4):
                 ank = max(A_["ankleL"][1], A_["ankleR"][1]) if "ankleL" in A_ else out.shape[0]
                 out, shifts["legLevelPx"] = level_legs(out, garment, ank, hip, soft)
                 out, shifts["localMedianShift"] = keep_skin_median(out, pre_local, soft, ref)
+                out, shifts["jawSpecksPx"] = jaw_specks(out, base_a)
             if job["name"] in SLIM_TO_GUIDE:
                 gm = np.asarray(Image.open(base + "_guide.png").convert("L")) > 10
                 below = np.where(base_a.any(1))[0]

@@ -1,0 +1,43 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.0,
+  "blotchPct_v5": 0.9,
+  "blotchWorstDE": 14.9,
+  "blotchWorstR": 5.7,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9254894256591797,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.9043,
+  "offHuePct": 0.0,
+  "seamDE": 0.0,
+  "seamLine": 0.0,
+  "skinDE": 3.8,
+  "v5": {
+   "accessoryL": 0.001,
+   "accessoryR": 0.0,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.012,
+   "handsVisibleL": 0.498,
+   "handsVisibleR": 0.568,
+   "regionDE_arms": 0.39,
+   "regionDE_legs": 0.92,
+   "regionDE_neck": 3.93,
+   "v5_accessoryL": 0.001,
+   "v5_accessoryR": 0.0,
+   "v5_handsVisibleL": 0.414,
+   "v5_handsVisibleR": 0.448
+  },
+  "widths": {
+   "hip": 554,
+   "shoulder": 470,
+   "waist": 617
+  }
+ },
+ "name": "m_full_very-full",
+ "qaVersion": 6,
+ "reviews": [],
+ "status": "pass"
+}

@@ -1,0 +1,45 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.0,
+  "blotchPct_v5": 2.05,
+  "blotchWorstDE": 15.2,
+  "blotchWorstR": 6.9,
+  "chromaNoise": null,
+  "coreMaxDiff": 0.9254894256591797,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.897,
+  "offHuePct": 0.08,
+  "seamDE": 0.0,
+  "seamLine": 5.0,
+  "skinDE": 2.69,
+  "v5": {
+   "accessoryL": 0.0,
+   "accessoryR": 0.003,
+   "armsVisibleL": 1.0,
+   "armsVisibleR": 1.0,
+   "edgeHalo": 0.021,
+   "handsVisibleL": 0.471,
+   "handsVisibleR": 0.48,
+   "regionDE_arms": 1.22,
+   "regionDE_legs": 1.96,
+   "regionDE_neck": 2.04,
+   "v5_accessoryL": 0.0,
+   "v5_accessoryR": 0.003,
+   "v5_handsVisibleL": 0.332,
+   "v5_handsVisibleR": 0.358
+  },
+  "widths": {
+   "hip": 495,
+   "shoulder": 499,
+   "waist": 506
+  }
+ },
+ "name": "m_full_athletic",
+ "qaVersion": 6,
+ "reviews": [
+  "seamLine 5.0"
+ ],
+ "status": "review"
+}

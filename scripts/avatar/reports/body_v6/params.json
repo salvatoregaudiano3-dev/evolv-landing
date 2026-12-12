@@ -1,0 +1,2635 @@
+{
+ "f_full_athletic": {
+  "anchors": {
+   "chin": [
+    513.1,
+    548.1
+   ],
+   "earL": [
+    446.7,
+    472.5
+   ],
+   "earR": [
+    580.2,
+    470.8
+   ],
+   "eyeL": [
+    485.3,
+    451.1
+   ],
+   "eyeR": [
+    540.6,
+    448.4
+   ],
+   "mouth": [
+    513.1,
+    510.8
+   ],
+   "neck": [
+    513.4,
+    614.8
+   ],
+   "top": [
+    509.0,
+    334.6
+   ]
+  },
+  "build": "athletic",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9933,
+   "iouBefore": 0.9798
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_athletic",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.5,
+   281.0
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, an athletic toned build, lean defined arms and legs, flat stomach, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3389,
+  "seamOffsetMean": 0.0,
+  "seconds": 413.4,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -5.4,
+    3.27,
+    -0.76
+   ],
+   "chromaPx": 144078,
+   "fringeSpecks": 26293,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 5.1,
+   "headRingPx": 1223,
+   "jawSpecksPx": 112,
+   "legLevelPx": 112217,
+   "legs": [
+    8.62,
+    -0.66,
+    1.13
+   ],
+   "localMedianShift": [
+    -0.78,
+    0.02,
+    -0.02
+   ],
+   "neck": [
+    -19.21,
+    9.12,
+    0.05
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -14.15,
+     4.08,
+     -2.06
+    ],
+    "px": 1098
+   },
+   "neckMatch": [
+    -5.57,
+    1.13,
+    -1.9
+   ],
+   "seamRowPx": 687,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "f_full_curvy": {
+  "anchors": {
+   "chin": [
+    513.1,
+    554.5
+   ],
+   "earL": [
+    446.7,
+    479.0
+   ],
+   "earR": [
+    580.2,
+    477.3
+   ],
+   "eyeL": [
+    485.3,
+    457.7
+   ],
+   "eyeR": [
+    540.5,
+    455.0
+   ],
+   "mouth": [
+    513.1,
+    517.3
+   ],
+   "neck": [
+    513.4,
+    621.3
+   ],
+   "top": [
+    509.0,
+    341.1
+   ]
+  },
+  "build": "curvy",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9942,
+   "iouBefore": 0.9837
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_curvy",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.6,
+   287.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, a curvy natural build, full hips and thighs, defined waist, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.064,
+     "R": 0.134
+    },
+    "seed": 20261221,
+    "sides": [
+     "L",
+     "R"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     527,
+     1024,
+     1551
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3387,
+  "seamOffsetMean": 37.92,
+  "seconds": 391.4,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -6.92,
+    2.58,
+    -0.12
+   ],
+   "chromaPx": 157243,
+   "fringeSpecks": 111960,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 5.1,
+   "headRingPx": 1369,
+   "jawSpecksPx": 142,
+   "legLevelPx": 125251,
+   "legs": [
+    4.49,
+    -0.39,
+    -0.34
+   ],
+   "localMedianShift": [
+    -0.62,
+    0.02,
+    -0.02
+   ],
+   "neck": [
+    -17.36,
+    6.07,
+    -5.12
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -12.94,
+     3.08,
+     -5.89
+    ],
+    "px": 1100
+   },
+   "neckMatch": [
+    3.35,
+    1.7,
+    -0.05
+   ],
+   "seamRowPx": 698,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "f_full_full": {
+  "anchors": {
+   "chin": [
+    513.1,
+    555.9
+   ],
+   "earL": [
+    446.7,
+    480.4
+   ],
+   "earR": [
+    580.2,
+    478.7
+   ],
+   "eyeL": [
+    485.3,
+    459.0
+   ],
+   "eyeR": [
+    540.5,
+    456.3
+   ],
+   "mouth": [
+    513.1,
+    518.6
+   ],
+   "neck": [
+    513.4,
+    622.6
+   ],
+   "top": [
+    509.0,
+    342.5
+   ]
+  },
+  "build": "full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9945,
+   "iouBefore": 0.9817
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_full",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.6,
+   289.0
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, a full-figured natural build, soft full belly, soft full arms and thighs, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.122
+    },
+    "seed": 20261221,
+    "sides": [
+     "L"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     520,
+     1024,
+     1544
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3388,
+  "seamOffsetMean": 0.0,
+  "seconds": 409.8,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -6.47,
+    1.74,
+    -0.45
+   ],
+   "chromaPx": 157266,
+   "fringeSpecks": 107330,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 5.2,
+   "headRingPx": 1637,
+   "jawSpecksPx": 149,
+   "legLevelPx": 129455,
+   "legs": [
+    2.85,
+    -0.73,
+    -0.24
+   ],
+   "localMedianShift": [
+    -0.83,
+    0.02,
+    -0.02
+   ],
+   "neck": [
+    -14.24,
+    5.96,
+    -6.69
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -11.04,
+     1.85,
+     -7.61
+    ],
+    "px": 1086
+   },
+   "neckMatch": [
+    0.18,
+    1.73,
+    -1.01
+   ],
+   "seamRowPx": 695,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "f_full_medium": {
+  "anchors": {
+   "chin": [
+    513.1,
+    552.6
+   ],
+   "earL": [
+    446.7,
+    477.0
+   ],
+   "earR": [
+    580.2,
+    475.3
+   ],
+   "eyeL": [
+    485.3,
+    455.6
+   ],
+   "eyeR": [
+    540.6,
+    452.9
+   ],
+   "mouth": [
+    513.1,
+    515.3
+   ],
+   "neck": [
+    513.4,
+    619.3
+   ],
+   "top": [
+    509.0,
+    339.1
+   ]
+  },
+  "build": "medium",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9935,
+   "iouBefore": 0.9826
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_medium",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.5,
+   285.5
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, an average natural build, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3389,
+  "seamOffsetMean": 21.92,
+  "seconds": 399.0,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -3.18,
+    1.26,
+    -1.34
+   ],
+   "chromaPx": 156462,
+   "fringeSpecks": 45654,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 12.6,
+   "headRingPx": 1063,
+   "jawSpecksPx": 133,
+   "legLevelPx": 115049,
+   "legs": [
+    5.93,
+    -0.63,
+    0.35
+   ],
+   "localMedianShift": [
+    -0.72,
+    0.0,
+    -0.05
+   ],
+   "neck": [
+    -15.82,
+    7.53,
+    -1.73
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -11.42,
+     3.33,
+     -3.07
+    ],
+    "px": 1187
+   },
+   "neckMatch": [
+    -1.13,
+    -0.71,
+    -1.13
+   ],
+   "seamRowPx": 663,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "f_full_muscular": {
+  "anchors": {
+   "chin": [
+    513.1,
+    547.3
+   ],
+   "earL": [
+    446.7,
+    471.7
+   ],
+   "earR": [
+    580.2,
+    470.0
+   ],
+   "eyeL": [
+    485.3,
+    450.3
+   ],
+   "eyeR": [
+    540.6,
+    447.6
+   ],
+   "mouth": [
+    513.1,
+    510.0
+   ],
+   "neck": [
+    513.4,
+    614.0
+   ],
+   "top": [
+    509.0,
+    333.8
+   ]
+  },
+  "build": "muscular",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9938,
+   "iouBefore": 0.9747
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_muscular",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.5,
+   280.2
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, a muscular build, broad muscular shoulders, big muscular arms and thighs, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.194
+    },
+    "seed": 20261221,
+    "sides": [
+     "L"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     530,
+     1024,
+     1554
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3389,
+  "seamOffsetMean": 0.0,
+  "seconds": 401.9,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -7.33,
+    2.25,
+    -0.4
+   ],
+   "chromaPx": 152782,
+   "fringeSpecks": 81918,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 5.2,
+   "headRingPx": 1275,
+   "jawSpecksPx": 169,
+   "legLevelPx": 116449,
+   "legs": [
+    9.11,
+    -1.01,
+    0.44
+   ],
+   "localMedianShift": [
+    -0.55,
+    0.02,
+    -0.02
+   ],
+   "neck": [
+    -17.32,
+    7.79,
+    -2.51
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -11.6,
+     4.18,
+     -2.87
+    ],
+    "px": 1105
+   },
+   "neckMatch": [
+    -4.38,
+    -0.05,
+    -0.86
+   ],
+   "seamRowPx": 712,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "f_full_slim": {
+  "anchors": {
+   "chin": [
+    513.1,
+    551.5
+   ],
+   "earL": [
+    446.7,
+    476.0
+   ],
+   "earR": [
+    580.2,
+    474.3
+   ],
+   "eyeL": [
+    485.3,
+    454.6
+   ],
+   "eyeR": [
+    540.5,
+    451.9
+   ],
+   "mouth": [
+    513.1,
+    514.2
+   ],
+   "neck": [
+    513.4,
+    618.2
+   ],
+   "top": [
+    509.0,
+    338.1
+   ]
+  },
+  "build": "slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9933,
+   "iouBefore": 0.9827
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_slim",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.6,
+   284.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, a slim natural frame, slim arms and legs, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3388,
+  "seamOffsetMean": 18.85,
+  "seconds": 369.5,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -5.0,
+    2.28,
+    -1.32
+   ],
+   "chromaPx": 151522,
+   "fringeSpecks": 39831,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 11.6,
+   "headRingPx": 1103,
+   "jawSpecksPx": 189,
+   "legLevelPx": 110234,
+   "legs": [
+    5.63,
+    -0.83,
+    0.09
+   ],
+   "localMedianShift": [
+    -0.87,
+    0.03,
+    -0.01
+   ],
+   "neck": [
+    -15.45,
+    8.94,
+    1.04
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -11.69,
+     4.46,
+     -1.32
+    ],
+    "px": 1099
+   },
+   "neckMatch": [
+    -3.41,
+    0.74,
+    -0.82
+   ],
+   "seamRowPx": 682,
+   "slimToGuide": {
+    "fMean": 0.939,
+    "fMin": 0.866,
+    "xAxis": 513.1,
+    "y0": 569
+   },
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "v6": "V5 generation restored (attempt 1 regeneration with margin 6 rejected, kept as _v6try1); narrowed to guide in finish",
+  "view": "full"
+ },
+ "f_full_very-full": {
+  "anchors": {
+   "chin": [
+    513.1,
+    559.2
+   ],
+   "earL": [
+    446.8,
+    483.7
+   ],
+   "earR": [
+    580.1,
+    482.0
+   ],
+   "eyeL": [
+    485.3,
+    462.4
+   ],
+   "eyeR": [
+    540.5,
+    459.7
+   ],
+   "mouth": [
+    513.1,
+    521.9
+   ],
+   "neck": [
+    513.4,
+    625.8
+   ],
+   "top": [
+    509.0,
+    345.9
+   ]
+  },
+  "build": "very-full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9955,
+   "iouBefore": 0.977
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_very-full",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.7,
+   292.5
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, very full plus-size build, round belly, full arms and thighs, broad shoulders, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.125,
+     "R": 0.102
+    },
+    "seed": 20261221,
+    "sides": [
+     "L",
+     "R"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     511,
+     1024,
+     1535
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3385,
+  "seamOffsetMean": 0.0,
+  "seconds": 423.0,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -9.67,
+    4.49,
+    -0.1
+   ],
+   "chromaPx": 185189,
+   "fringeSpecks": 75129,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 5.2,
+   "headRingPx": 2353,
+   "jawSpecksPx": 310,
+   "legLevelPx": 157788,
+   "legs": [
+    2.0,
+    -0.35,
+    -0.76
+   ],
+   "localMedianShift": [
+    -0.89,
+    0.02,
+    -0.01
+   ],
+   "neck": [
+    -15.26,
+    6.77,
+    -6.13
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -12.26,
+     3.08,
+     -5.24
+    ],
+    "px": 1021
+   },
+   "neckMatch": [
+    4.34,
+    1.05,
+    0.01
+   ],
+   "seamRowPx": 764,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "f_full_very-slim": {
+  "anchors": {
+   "chin": [
+    513.1,
+    550.2
+   ],
+   "earL": [
+    446.8,
+    474.8
+   ],
+   "earR": [
+    580.1,
+    473.1
+   ],
+   "eyeL": [
+    485.4,
+    453.5
+   ],
+   "eyeR": [
+    540.5,
+    450.8
+   ],
+   "mouth": [
+    513.1,
+    513.0
+   ],
+   "neck": [
+    513.4,
+    616.9
+   ],
+   "top": [
+    509.0,
+    337.2
+   ]
+  },
+  "build": "very-slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9923,
+   "iouBefore": 0.9826
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_full_very-slim",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   335.9,
+   283.7
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same woman standing, front view, arms at the sides slightly away from the body, both hands visible, a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.3382,
+  "seamOffsetMean": 0.0,
+  "seconds": 391.0,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -1.5,
+    2.42,
+    -0.25
+   ],
+   "chromaPx": 140242,
+   "fringeSpecks": 21095,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 6.3,
+   "headRingPx": 1393,
+   "jawSpecksPx": 220,
+   "legLevelPx": 99111,
+   "legs": [
+    6.07,
+    -0.62,
+    0.12
+   ],
+   "localMedianShift": [
+    -0.79,
+    0.01,
+    -0.08
+   ],
+   "neck": [
+    -17.16,
+    10.13,
+    0.27
+   ],
+   "neckFromGen": {
+    "offLab": [
+     -13.08,
+     5.23,
+     -3.28
+    ],
+    "px": 1115
+   },
+   "neckMatch": [
+    -4.56,
+    -0.2,
+    -2.61
+   ],
+   "seamRowPx": 706,
+   "slimToGuide": {
+    "fMean": 0.952,
+    "fMin": 0.851,
+    "xAxis": 513.1,
+    "y0": 568
+   },
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "f_wbust_athletic": {
+  "build": "athletic",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 48,
+  "guideIoU": {
+   "iouAfter": 0.0307,
+   "iouBefore": 0.0303
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_athletic",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with an athletic toned build, lean defined arms and legs, flat stomach, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 6.52,
+  "seconds": 298.4,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    8.7,
+    -0.6,
+    -0.79
+   ],
+   "chestY": 1300,
+   "chromaPx": 208969,
+   "fringeSpecks": 9391,
+   "garmentMarksPx": 0,
+   "headRingPx": 73,
+   "neck": [
+    -5.27,
+    2.05,
+    1.9
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "f_wbust_curvy": {
+  "build": "curvy",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0301,
+   "iouBefore": 0.0298
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_curvy",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with a curvy natural build, full hips and thighs, defined waist, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 8.3,
+  "seconds": 300.8,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    10.43,
+    -0.66,
+    1.88
+   ],
+   "chestY": 1300,
+   "chromaPx": 222311,
+   "fringeSpecks": 8235,
+   "garmentMarksPx": 0,
+   "headRingPx": 216,
+   "neck": [
+    -9.53,
+    1.37,
+    1.03
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "f_wbust_full": {
+  "build": "full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0289,
+   "iouBefore": 0.0287
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_full",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with a full-figured natural build, soft full belly, soft full arms and thighs, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 8.4,
+  "seconds": 281.8,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    11.93,
+    -1.76,
+    3.93
+   ],
+   "chestY": 1300,
+   "chromaPx": 234975,
+   "fringeSpecks": 8789,
+   "garmentMarksPx": 0,
+   "headRingPx": 863,
+   "neck": [
+    -8.43,
+    1.23,
+    0.26
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "f_wbust_medium": {
+  "build": "medium",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 65,
+  "guideIoU": {
+   "iouAfter": 0.031,
+   "iouBefore": 0.0307
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_medium",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with an average natural build, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 7.98,
+  "seconds": 331.1,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    3.81,
+    -1.04,
+    -1.9
+   ],
+   "chestY": 1300,
+   "chromaPx": 230395,
+   "fringeSpecks": 8048,
+   "garmentMarksPx": 0,
+   "headRingPx": 46,
+   "neck": [
+    -6.09,
+    3.08,
+    2.84
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "f_wbust_muscular": {
+  "build": "muscular",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0295,
+   "iouBefore": 0.0292
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_muscular",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with a muscular build, broad muscular shoulders, big muscular arms and thighs, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 9.34,
+  "seconds": 340.0,
+  "seed": 20261215,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    2.06,
+    -1.31,
+    -1.31
+   ],
+   "chestY": 1300,
+   "chromaPx": 203805,
+   "fringeSpecks": 6175,
+   "garmentMarksPx": 0,
+   "headRingPx": 439,
+   "neck": [
+    -5.55,
+    1.98,
+    0.84
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "f_wbust_slim": {
+  "build": "slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0317,
+   "iouBefore": 0.0313
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_slim",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with a slim natural frame, slim arms and legs, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 8.19,
+  "seconds": 333.7,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    5.02,
+    -0.87,
+    -2.24
+   ],
+   "chestY": 1300,
+   "chromaPx": 231603,
+   "fringeSpecks": 9553,
+   "garmentMarksPx": 0,
+   "headRingPx": 47,
+   "neck": [
+    -5.15,
+    2.61,
+    2.49
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "f_wbust_very-full": {
+  "build": "very-full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0259,
+   "iouBefore": 0.0255
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_very-full",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with very full plus-size build, round belly, full arms and thighs, broad shoulders, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 9.88,
+  "seconds": 281.8,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    10.26,
+    -1.42,
+    2.7
+   ],
+   "chestY": 1300,
+   "chromaPx": 260242,
+   "fringeSpecks": 6918,
+   "garmentMarksPx": 0,
+   "headRingPx": 4066,
+   "neck": [
+    -9.47,
+    1.72,
+    -0.56
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "f_wbust_very-slim": {
+  "build": "very-slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "f",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0314,
+   "iouBefore": 0.0304
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "f_wbust_very-slim",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same woman with a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 8.81,
+  "seconds": 316.0,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    14.28,
+    -0.6,
+    0.5
+   ],
+   "chestY": 1300,
+   "chromaPx": 222612,
+   "fringeSpecks": 11924,
+   "garmentMarksPx": 0,
+   "headRingPx": 35,
+   "neck": [
+    -4.18,
+    2.54,
+    1.61
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_full_athletic": {
+  "anchors": {
+   "chin": [
+    513.3,
+    418.1
+   ],
+   "earL": [
+    431.6,
+    346.8
+   ],
+   "earR": [
+    594.5,
+    344.6
+   ],
+   "eyeL": [
+    475.3,
+    305.3
+   ],
+   "eyeR": [
+    550.5,
+    304.4
+   ],
+   "mouth": [
+    513.3,
+    369.7
+   ],
+   "neck": [
+    514.6,
+    517.5
+   ],
+   "top": [
+    509.0,
+    203.3
+   ]
+  },
+  "build": "athletic",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 298,
+  "guideIoU": {
+   "iouAfter": 0.994,
+   "iouBefore": 0.9789
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_athletic",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   287.7,
+   115.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, an athletic toned build, lean defined arms and legs, flat stomach, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 14.48,
+  "seconds": 433.3,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -6.14,
+    -0.34,
+    0.13
+   ],
+   "chromaPx": 188428,
+   "fringeSpecks": 84295,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 5.1,
+   "headRingPx": 1023,
+   "jawSpecksPx": 309,
+   "legLevelPx": 127896,
+   "legs": [
+    9.71,
+    0.41,
+    -0.11
+   ],
+   "localMedianShift": [
+    -0.26,
+    -0.0,
+    -0.0
+   ],
+   "neck": [
+    -8.95,
+    0.82,
+    -4.55
+   ],
+   "seamRowPx": 907,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "m_full_full": {
+  "anchors": {
+   "chin": [
+    513.3,
+    418.1
+   ],
+   "earL": [
+    431.6,
+    346.8
+   ],
+   "earR": [
+    594.5,
+    344.6
+   ],
+   "eyeL": [
+    475.3,
+    305.3
+   ],
+   "eyeR": [
+    550.5,
+    304.4
+   ],
+   "mouth": [
+    513.3,
+    369.7
+   ],
+   "neck": [
+    514.6,
+    517.5
+   ],
+   "top": [
+    509.0,
+    203.3
+   ]
+  },
+  "build": "full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9951,
+   "iouBefore": 0.9816
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_full",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   287.7,
+   115.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, a full-figured natural build, soft full belly, soft full arms and thighs, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.283
+    },
+    "seed": 20261221,
+    "sides": [
+     "L"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     430,
+     1024,
+     1454
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 0.0,
+  "seconds": 379.3,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -7.03,
+    -0.09,
+    -0.53
+   ],
+   "chromaPx": 203798,
+   "fringeSpecks": 108518,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 6.7,
+   "headRingPx": 1072,
+   "jawSpecksPx": 336,
+   "legLevelPx": 138596,
+   "legs": [
+    3.25,
+    -0.2,
+    -1.39
+   ],
+   "localMedianShift": [
+    -0.32,
+    -0.0,
+    -0.0
+   ],
+   "neck": [
+    0.29,
+    3.18,
+    3.99
+   ],
+   "seamRowPx": 854,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "m_full_medium": {
+  "adoptNote": "validation image: same guide, seed and pose guide; prompt without the word solid (shirt came out black)",
+  "adoptedFrom": "/tmp/claude-0/s/502935977748/scratchpad/v5t",
+  "anchors": {
+   "chin": [
+    513.3,
+    418.1
+   ],
+   "earL": [
+    431.6,
+    346.8
+   ],
+   "earR": [
+    594.5,
+    344.6
+   ],
+   "eyeL": [
+    475.3,
+    305.3
+   ],
+   "eyeR": [
+    550.5,
+    304.4
+   ],
+   "mouth": [
+    513.3,
+    369.7
+   ],
+   "neck": [
+    514.6,
+    517.5
+   ],
+   "top": [
+    509.0,
+    203.3
+   ]
+  },
+  "build": "medium",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9945,
+   "iouBefore": 0.9799
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_medium",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt",
+  "offset": [
+   287.7,
+   115.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, an average natural build, black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 22.63,
+  "seconds": 505.2,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -6.84,
+    -0.12,
+    1.68
+   ],
+   "chromaPx": 183253,
+   "fringeSpecks": 11314,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 15.6,
+   "headRingPx": 999,
+   "jawSpecksPx": 131,
+   "legLevelPx": 124627,
+   "legs": [
+    9.39,
+    -0.27,
+    -0.9
+   ],
+   "localMedianShift": [
+    -0.28,
+    -0.0,
+    -0.0
+   ],
+   "seamRowPx": 892,
+   "skipped": [
+    "neck"
+   ],
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "m_full_muscular": {
+  "anchors": {
+   "chin": [
+    513.3,
+    418.1
+   ],
+   "earL": [
+    431.6,
+    346.8
+   ],
+   "earR": [
+    594.5,
+    344.6
+   ],
+   "eyeL": [
+    475.3,
+    305.3
+   ],
+   "eyeR": [
+    550.5,
+    304.4
+   ],
+   "mouth": [
+    513.3,
+    369.7
+   ],
+   "neck": [
+    514.6,
+    517.5
+   ],
+   "top": [
+    509.0,
+    203.3
+   ]
+  },
+  "build": "muscular",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 360,
+  "guideIoU": {
+   "iouAfter": 0.9948,
+   "iouBefore": 0.9753
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_muscular",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   287.7,
+   115.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, a muscular build, broad muscular shoulders, big muscular arms and thighs, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.36
+    },
+    "seed": 20261221,
+    "sides": [
+     "L"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     434,
+     1024,
+     1458
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 13.87,
+  "seconds": 397.7,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -3.85,
+    0.88,
+    0.12
+   ],
+   "chromaPx": 209445,
+   "fringeSpecks": 75204,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 4.9,
+   "headRingPx": 1116,
+   "jawSpecksPx": 308,
+   "legLevelPx": 139420,
+   "legs": [
+    9.41,
+    0.04,
+    0.12
+   ],
+   "localMedianShift": [
+    -0.21,
+    -0.0,
+    -0.0
+   ],
+   "neck": [
+    -8.62,
+    1.02,
+    -3.89
+   ],
+   "seamRowPx": 935,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "m_full_slim": {
+  "anchors": {
+   "chin": [
+    513.3,
+    418.1
+   ],
+   "earL": [
+    431.6,
+    346.8
+   ],
+   "earR": [
+    594.5,
+    344.6
+   ],
+   "eyeL": [
+    475.3,
+    305.3
+   ],
+   "eyeR": [
+    550.5,
+    304.4
+   ],
+   "mouth": [
+    513.3,
+    369.7
+   ],
+   "neck": [
+    514.6,
+    517.5
+   ],
+   "top": [
+    509.0,
+    203.3
+   ]
+  },
+  "build": "slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9939,
+   "iouBefore": 0.9788
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_slim",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   287.7,
+   115.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, a slim natural frame, slim arms and legs, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 14.84,
+  "seconds": 467.9,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -6.36,
+    0.01,
+    0.58
+   ],
+   "chromaPx": 180665,
+   "fringeSpecks": 65566,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 5.9,
+   "headRingPx": 1067,
+   "jawSpecksPx": 337,
+   "legLevelPx": 120025,
+   "legs": [
+    8.02,
+    -0.34,
+    -1.11
+   ],
+   "localMedianShift": [
+    -0.25,
+    -0.0,
+    -0.0
+   ],
+   "neck": [
+    -7.38,
+    1.34,
+    -2.0
+   ],
+   "seamRowPx": 903,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "m_full_stocky": {
+  "anchors": {
+   "chin": [
+    513.3,
+    418.1
+   ],
+   "earL": [
+    431.6,
+    346.8
+   ],
+   "earR": [
+    594.5,
+    344.6
+   ],
+   "eyeL": [
+    475.3,
+    305.3
+   ],
+   "eyeR": [
+    550.5,
+    304.4
+   ],
+   "mouth": [
+    513.3,
+    369.7
+   ],
+   "neck": [
+    514.6,
+    517.5
+   ],
+   "top": [
+    509.0,
+    203.3
+   ]
+  },
+  "build": "stocky",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9948,
+   "iouBefore": 0.977
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_stocky",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   287.7,
+   115.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, a stocky compact build, thick neck, broad shoulders, thick arms, solid waist, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.148
+    },
+    "seed": 20261221,
+    "sides": [
+     "L"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     433,
+     1024,
+     1457
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 23.41,
+  "seconds": 392.9,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -9.76,
+    0.26,
+    0.13
+   ],
+   "chromaPx": 202939,
+   "fringeSpecks": 104914,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 6.4,
+   "headRingPx": 1058,
+   "jawSpecksPx": 278,
+   "legLevelPx": 137254,
+   "legs": [
+    5.85,
+    -0.11,
+    -0.89
+   ],
+   "localMedianShift": [
+    -0.22,
+    -0.0,
+    0.0
+   ],
+   "neck": [
+    -7.31,
+    1.51,
+    -3.69
+   ],
+   "seamRowPx": 896,
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "m_full_very-full": {
+  "anchors": {
+   "chin": [
+    513.3,
+    417.9
+   ],
+   "earL": [
+    431.6,
+    346.6
+   ],
+   "earR": [
+    594.5,
+    344.4
+   ],
+   "eyeL": [
+    475.3,
+    305.1
+   ],
+   "eyeR": [
+    550.5,
+    304.2
+   ],
+   "mouth": [
+    513.3,
+    369.5
+   ],
+   "neck": [
+    514.6,
+    517.3
+   ],
+   "top": [
+    509.0,
+    203.1
+   ]
+  },
+  "build": "very-full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9962,
+   "iouBefore": 0.9808
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_very-full",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   287.7,
+   115.4
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, very full plus-size build, round belly, full arms and thighs, broad shoulders, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "measured": {
+     "L": 0.079
+    },
+    "seed": 20261221,
+    "sides": [
+     "L"
+    ],
+    "strength": 0.8,
+    "what": "wrist band",
+    "window": [
+     0,
+     431,
+     1024,
+     1455
+    ]
+   },
+   {
+    "maskPx": 20938,
+    "preblur": 10,
+    "previous": "m_full_very-full_pre1.png",
+    "prompt": "bare forearm and upper arm of a man, plain smooth even skin without any tattoo or marks, photorealistic, soft studio light",
+    "seed": 20261231,
+    "strength": 0.75,
+    "what": "tattoo on the arm (seen on the V5 image)",
+    "window": [
+     0,
+     306,
+     1024,
+     1330
+    ]
+   },
+   {
+    "maskPx": 6382,
+    "preblur": 0,
+    "previous": "m_full_very-full_pre2.png",
+    "prompt": "natural clean-shaven neck of the same man, smooth even skin tone matching the face, soft studio light, photorealistic",
+    "seed": 20261241,
+    "strength": 0.6,
+    "what": "neck colour and seam (V6 attempt 1 on the neck)",
+    "window": [
+     0,
+     0,
+     1024,
+     1024
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 36.57,
+  "seconds": 359.3,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -2.12,
+    2.98,
+    1.43
+   ],
+   "chromaPx": 209384,
+   "fringeSpecks": 57500,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 7.4,
+   "headRingPx": 1196,
+   "jawSpecksPx": 146,
+   "legLevelPx": 141361,
+   "legs": [
+    3.93,
+    -1.49,
+    -2.54
+   ],
+   "localMedianShift": [
+    -0.27,
+    -0.0,
+    -0.0
+   ],
+   "neck": [
+    1.45,
+    3.8,
+    4.27
+   ],
+   "seamRowPx": 874,
+   "solidAlpha": 251,
+   "tattooCleanPx": 11761
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "view": "full"
+ },
+ "m_full_very-slim": {
+  "anchors": {
+   "chin": [
+    513.3,
+    418.1
+   ],
+   "earL": [
+    431.6,
+    346.8
+   ],
+   "earR": [
+    594.5,
+    344.6
+   ],
+   "eyeL": [
+    475.3,
+    305.3
+   ],
+   "eyeR": [
+    550.5,
+    304.4
+   ],
+   "mouth": [
+    513.3,
+    369.7
+   ],
+   "neck": [
+    514.6,
+    517.5
+   ],
+   "top": [
+    509.0,
+    203.3
+   ]
+  },
+  "build": "very-slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.9933,
+   "iouBefore": 0.9784
+  },
+  "margin": 16,
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_full_very-slim",
+  "neck_keep": 0.12,
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "offset": [
+   287.7,
+   115.6
+  ],
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "full body photo of the same man standing, front view, arms at the sides slightly away from the body, both hands visible, a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders, solid black crew-neck t-shirt, black knee-length shorts, barefoot, even skin tone, photorealistic, soft studio light, light grey background",
+  "retouch": [
+   {
+    "maskPx": 6121,
+    "preblur": 0,
+    "previous": "m_full_very-slim_pre0.png",
+    "prompt": "natural clean-shaven neck of the same man, smooth even skin tone matching the face, soft studio light, photorealistic",
+    "seed": 20261241,
+    "strength": 0.6,
+    "what": "neck colour and seam (V6 attempt 1 on the neck)",
+    "window": [
+     0,
+     0,
+     1024,
+     1024
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "scale": 0.4321,
+  "seamOffsetMean": 17.81,
+  "seconds": 1118.5,
+  "seed": 20261210,
+  "skinShift": {
+   "arms": [
+    -6.62,
+    0.61,
+    -0.56
+   ],
+   "chromaPx": 178911,
+   "fringeSpecks": 71791,
+   "garmentMarksPx": 0,
+   "garmentMedianL": 4.9,
+   "headRingPx": 1070,
+   "jawSpecksPx": 274,
+   "legLevelPx": 119839,
+   "legs": [
+    8.96,
+    -0.22,
+    -0.02
+   ],
+   "localMedianShift": [
+    -0.38,
+    -0.0,
+    -0.0
+   ],
+   "neck": [
+    -11.06,
+    2.53,
+    -2.58
+   ],
+   "seamRowPx": 895,
+   "slimToGuide": {
+    "fMean": 0.923,
+    "fMin": 0.85,
+    "xAxis": 513.3,
+    "y0": 428
+   },
+   "solidAlpha": 251
+  },
+  "steps": 25,
+  "strength": 0.96,
+  "v6": "V5 generation restored (attempt 1 regeneration with margin 6 rejected, kept as _v6try1); narrowed to guide in finish",
+  "view": "full"
+ },
+ "m_wbust_athletic": {
+  "build": "athletic",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0286,
+   "iouBefore": 0.0271
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_athletic",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with an athletic toned build, lean defined arms and legs, flat stomach, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 22.62,
+  "seconds": 336.4,
+  "seed": 20261215,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    9.1,
+    -0.4,
+    0.48
+   ],
+   "chestY": 1300,
+   "chromaPx": 166778,
+   "fringeSpecks": 4757,
+   "garmentMarksPx": 0,
+   "headRingPx": 21,
+   "neck": [
+    -6.78,
+    0.26,
+    -0.49
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_wbust_full": {
+  "build": "full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0296,
+   "iouBefore": 0.0286
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_full",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with a full-figured natural build, soft full belly, soft full arms and thighs, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 22.99,
+  "seconds": 298.4,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    8.85,
+    -0.19,
+    -0.18
+   ],
+   "chestY": 1300,
+   "chromaPx": 171067,
+   "fringeSpecks": 6692,
+   "garmentMarksPx": 0,
+   "headRingPx": 15,
+   "neck": [
+    -13.03,
+    1.12,
+    -4.08
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_wbust_medium": {
+  "build": "medium",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 57,
+  "guideIoU": {
+   "iouAfter": 0.0299,
+   "iouBefore": 0.0285
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_medium",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with an average natural build, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 15.91,
+  "seconds": 252.6,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    9.22,
+    -1.56,
+    -4.08
+   ],
+   "chestY": 1300,
+   "chromaPx": 162539,
+   "fringeSpecks": 4443,
+   "garmentMarksPx": 0,
+   "headRingPx": 6,
+   "neck": [
+    -9.42,
+    2.18,
+    2.18
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_wbust_muscular": {
+  "build": "muscular",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0274,
+   "iouBefore": 0.0269
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_muscular",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with a muscular build, broad muscular shoulders, big muscular arms and thighs, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 20.95,
+  "seconds": 317.8,
+  "seed": 20261215,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    4.54,
+    -1.07,
+    -0.1
+   ],
+   "chestY": 1300,
+   "chromaPx": 216373,
+   "fringeSpecks": 6570,
+   "garmentMarksPx": 0,
+   "headRingPx": 302,
+   "neck": [
+    -4.41,
+    -0.0,
+    -1.5
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_wbust_slim": {
+  "build": "slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 38,
+  "guideIoU": {
+   "iouAfter": 0.0295,
+   "iouBefore": 0.0276
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_slim",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with a slim natural frame, slim arms and legs, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "retouch": [
+   {
+    "maskPx": 75027,
+    "preblur": 0,
+    "previous": "m_wbust_slim_pre0.png",
+    "prompt": "natural clean-shaven neck of the same man, smooth even skin tone matching the face, soft studio light, photorealistic",
+    "seed": 20261239,
+    "strength": 0.6,
+    "what": "neck colour and seam (V6 attempt 1 on the neck)",
+    "window": [
+     0,
+     309,
+     1536,
+     1333
+    ]
+   }
+  ],
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 20.53,
+  "seconds": 251.7,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    4.66,
+    -2.4,
+    -8.0
+   ],
+   "chestY": 1300,
+   "chromaPx": 174605,
+   "fringeSpecks": 3955,
+   "garmentMarksPx": 0,
+   "headRingPx": 3,
+   "neck": [
+    2.44,
+    2.86,
+    5.6
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_wbust_stocky": {
+  "build": "stocky",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0295,
+   "iouBefore": 0.0291
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_stocky",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with a stocky compact build, thick neck, broad shoulders, thick arms, solid waist, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 18.43,
+  "seconds": 291.7,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    6.66,
+    -0.58,
+    -0.61
+   ],
+   "chestY": 1300,
+   "chromaPx": 185704,
+   "fringeSpecks": 4359,
+   "garmentMarksPx": 0,
+   "headRingPx": 3,
+   "neck": [
+    -5.83,
+    2.95,
+    0.58
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_wbust_very-full": {
+  "build": "very-full",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 0,
+  "guideIoU": {
+   "iouAfter": 0.0304,
+   "iouBefore": 0.0303
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_very-full",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with very full plus-size build, round belly, full arms and thighs, broad shoulders, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 24.09,
+  "seconds": 309.8,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    6.99,
+    -0.68,
+    -1.03
+   ],
+   "chestY": 1300,
+   "chromaPx": 179729,
+   "fringeSpecks": 10704,
+   "garmentMarksPx": 0,
+   "headRingPx": 3,
+   "neck": [
+    -11.95,
+    0.75,
+    -4.23
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ },
+ "m_wbust_very-slim": {
+  "build": "very-slim",
+  "controlnet": "xinsir/controlnet-openpose-sdxl-1.0",
+  "controlnetRevision": "23f966cd5cfdd3f7729c903e243d87152162d2b7",
+  "g": "m",
+  "genMarks": 36,
+  "guideIoU": {
+   "iouAfter": 0.0304,
+   "iouBefore": 0.0277
+  },
+  "model": "diffusers/stable-diffusion-xl-1.0-inpainting-0.1",
+  "name": "m_wbust_very-slim",
+  "negative": "cartoon, anime, 3d render, plastic skin, airbrushed, deformed, extra limbs, extra fingers, text, logo, watermark, blurry, watch, wristwatch, bracelet, jewelry, ring, necklace, arms behind back, hands behind back, hidden hands, crossed arms, hands in pockets, stripes, belt, grey shirt, logo",
+  "poseEnd": 0.8,
+  "poseScale": 0.6,
+  "prompt": "portrait of the same man with a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders, wearing a plain black crew-neck cotton t-shirt with short sleeves, arms relaxed at the sides, photorealistic painting, natural skin texture, warm light from upper left, rim light, front view, grey background",
+  "revision": "115134f363124c53c7d878647567d04daf26e41e",
+  "seamOffsetMean": 36.95,
+  "seconds": 288.0,
+  "seed": 20261208,
+  "size": [
+   1024,
+   1024
+  ],
+  "skinShift": {
+   "arms": [
+    9.33,
+    -0.8,
+    -2.94
+   ],
+   "chestY": 1300,
+   "chromaPx": 174284,
+   "fringeSpecks": 8117,
+   "garmentMarksPx": 0,
+   "headRingPx": 2,
+   "neck": [
+    -4.47,
+    2.2,
+    2.66
+   ],
+   "solidAlpha": 253
+  },
+  "steps": 25,
+  "view": "bust",
+  "wide": true,
+  "wideBust": "V5 head-only alignment"
+ }
+}

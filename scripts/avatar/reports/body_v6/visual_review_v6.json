@@ -1,0 +1,131 @@
+{
+ "_method": "Revisione individuale 2026-12-12 su finitura SKIN_VERSION 23: figura su fondo scuro e chiaro + zoom volto/collo/mani/gambe (busti: volto/collo/spalle). approved = nessun difetto visibile alla dimensione d'uso in app; review = difetto visibile, base non approvata. Ricontrollo su fondo chiaro (dopo l'anteprima): le 4 figure femminili inizialmente approvate declassate a review.",
+ "m_full_very-slim": {
+  "verdict": "review",
+  "note": "macchie scure e pelose sulle ginocchia; linea sottile sotto la mascella; su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "m_full_slim": {
+  "verdict": "review",
+  "note": "macchie scure sulle ginocchia; su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "m_full_medium": {
+  "verdict": "review",
+  "note": "macchie scure sulle ginocchia; su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "m_full_athletic": {
+  "verdict": "review",
+  "note": "macchie scure sulle ginocchia; su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "m_full_muscular": {
+  "verdict": "review",
+  "note": "macchie scure sulle ginocchia; su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "m_full_stocky": {
+  "verdict": "review",
+  "note": "ginocchia piu' scure (meno marcate degli altri); su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "m_full_full": {
+  "verdict": "review",
+  "note": "macchie scure sulle ginocchia; su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "m_full_very-full": {
+  "verdict": "review",
+  "note": "ginocchia scure; avambraccio con texture trapiantata (ex tatuaggio) che sembra pelo; linea sotto la mascella a destra; su fondo chiaro linea chiara orizzontale sotto la mascella"
+ },
+ "f_full_very-slim": {
+  "verdict": "review",
+  "note": "su fondo chiaro: angoli netti della sagoma del collo dove finisce il master (collo generato piu' largo della mascella); puntini grigi accanto alla mascella rimossi in SKIN 24. puntini grigi sul bordo sinistro della mascella visibili solo in zoom"
+ },
+ "f_full_slim": {
+  "verdict": "review",
+  "note": "su fondo chiaro: angoli netti della sagoma del collo dove finisce il master (collo generato piu' largo della mascella); puntini grigi accanto alla mascella rimossi in SKIN 24. puntini grigi sul bordo della mascella solo in zoom"
+ },
+ "f_full_medium": {
+  "verdict": "review",
+  "note": "su fondo chiaro: angoli netti della sagoma del collo dove finisce il master (collo generato piu' largo della mascella); puntini grigi accanto alla mascella rimossi in SKIN 24. piccolo gradino a sinistra sotto il mento solo in zoom"
+ },
+ "f_full_athletic": {
+  "verdict": "review",
+  "note": "su fondo chiaro: angoli netti della sagoma del collo dove finisce il master (collo generato piu' largo della mascella); puntini grigi accanto alla mascella rimossi in SKIN 24. leggera banda chiara sotto l'orlo dei pantaloncini"
+ },
+ "f_full_muscular": {
+  "verdict": "review",
+  "note": "banda chiara evidente sulle cosce sotto l'orlo; piccolo logo sul fianco dei pantaloncini; angoli netti della sagoma del collo su fondo chiaro"
+ },
+ "f_full_curvy": {
+  "verdict": "review",
+  "note": "riquadro di tono diverso sotto il mento visibile; angoli netti della sagoma del collo su fondo chiaro"
+ },
+ "f_full_full": {
+  "verdict": "review",
+  "note": "riquadro di tono diverso sotto il mento visibile; angoli netti della sagoma del collo su fondo chiaro"
+ },
+ "f_full_very-full": {
+  "verdict": "review",
+  "note": "maglia e pantaloncini fusi in una tutina; riquadro sotto il mento; angoli netti della sagoma del collo su fondo chiaro"
+ },
+ "m_wbust_very-slim": {
+  "verdict": "approved",
+  "note": "seamDE in review al QA, nessun difetto visibile"
+ },
+ "m_wbust_slim": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "m_wbust_medium": {
+  "verdict": "approved",
+  "note": "seamDE in review al QA, nessun difetto visibile"
+ },
+ "m_wbust_athletic": {
+  "verdict": "approved",
+  "note": "seamDE in review al QA, nessun difetto visibile"
+ },
+ "m_wbust_muscular": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "m_wbust_stocky": {
+  "verdict": "approved",
+  "note": "seamDE in review al QA, nessun difetto visibile"
+ },
+ "m_wbust_full": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "m_wbust_very-full": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "f_wbust_very-slim": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "f_wbust_slim": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "f_wbust_medium": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "f_wbust_athletic": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "f_wbust_muscular": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "f_wbust_curvy": {
+  "verdict": "approved",
+  "note": ""
+ },
+ "f_wbust_full": {
+  "verdict": "review",
+  "note": "macchia arancione sul braccio sinistro in basso"
+ },
+ "f_wbust_very-full": {
+  "verdict": "review",
+  "note": "macchia arancione sul braccio sinistro in basso"
+ }
+}

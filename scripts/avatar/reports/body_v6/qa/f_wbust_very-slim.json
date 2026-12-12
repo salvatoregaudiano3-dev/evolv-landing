@@ -1,0 +1,32 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 0.0,
+  "blotchPct": 0.0,
+  "blotchPct_v5": 0.0,
+  "blotchWorstDE": 10.0,
+  "blotchWorstR": 6.2,
+  "chromaNoise": 0.55,
+  "coreMaxDiff": 0.49411749839782715,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.6188,
+  "offHuePct": 0.0,
+  "seamDE": 2.5,
+  "seamLine": 0.9,
+  "skinDE": 2.79,
+  "v5": {
+   "edgeHalo": 0.205,
+   "regionDE_neck": 1.66
+  },
+  "widths": {
+   "chest": 1038,
+   "lower": 0,
+   "neck": 743,
+   "shoulder": 1037
+  }
+ },
+ "name": "f_wbust_very-slim",
+ "qaVersion": 6,
+ "reviews": [],
+ "status": "pass"
+}
