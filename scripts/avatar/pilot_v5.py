@@ -40,7 +40,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 16
+SKIN_VERSION = 18
 BUST_CHEST_Y = 1300  # V6: one chest line for all 16 busts (1536 canvas), see chest_cut()
 CHROMA_KEEP = 0.5  # V6: share of a skin pixel's chroma residual off the master's light→shadow line that is kept
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
@@ -57,6 +57,9 @@ RESEED = {"m_wbust_athletic": 7, "m_wbust_muscular": 7, "f_wbust_muscular": 7}
 # Alternative (attempt 2, no generation): the V5 image is narrowed row by row towards its own guide, see slim_to_guide().
 V6_OVERRIDE = {}
 SLIM_TO_GUIDE = ("m_full_very-slim", "f_full_slim")
+# V6: tattoo left by the model on one arm (m very-full). Attempt 1, SDXL retouch at strength 0.75 with a blurred init,
+# only faded it (kept in gen/m_full_very-full_pre0.png for the record). Alternative: tattoo_clean() in the finish.
+TATTOO_CLEAN = {"m_full_very-full": "L"}
 
 
 def jobs(seed_off=3):
@@ -326,7 +329,113 @@ def slim_to_guide(img, guide, x_axis, y0, lo=0.85, sigma=25, ramp=60):
     rows = slice(int(y0), H)
     for c in range(4):
         out[rows, :, c] = map_coordinates(img[..., c], [yy[rows], xs[rows]], order=1, mode="constant", cval=0)
-    return out, {"y0": int(y0), "fMin": round(float(f.min()), 3), "fMean": round(float(f[int(y0):].mean()), 3)}
+    return out, {"y0": int(y0), "fMin": round(float(f.min()), 3), "fMean": round(float(f[int(y0):].mean()), 3),
+                 "f": f, "xAxis": float(x_axis)}
+
+
+def head_outline(img, base_alpha, chin_y):
+    """V6: above the chin the figure's outline is the master's own. The model paints a ring just outside the head in
+    the mask margin (a pale arc over the hair, patches at the temples, already in V5) that the grey key kept as
+    semi-transparent; rows above the chin keep alpha only where the master has it."""
+    out = img.copy()
+    c = int(chin_y)
+    top = out[:c, :, 3]
+    top[base_alpha[:c] == 0] = 0
+    return out, int(((img[:c, :, 3] > 0) & (base_alpha[:c] == 0)).sum())
+
+
+def tattoo_clean(img, mask, x_axis, sigma=6.0):
+    """V6 (attempt 3; the SDXL retouch and an 11-px grey closing both left the tattoo visible): inside `mask` the arm
+    keeps only its low frequencies (Gaussian sigma px: tone and shading) and takes its fine skin texture from the
+    other arm, mirrored about the head axis x_axis. Where the mirrored pixel is not skin, the texture is left out."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    H, W = img.shape[:2]
+    rgb = img[..., :3]
+    low = np.stack([gaussian_filter(rgb[..., i], sigma) for i in range(3)], -1)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    mir = np.stack([map_coordinates(rgb[..., i], [yy, 2 * x_axis - xx], order=1, mode="nearest") for i in range(3)], -1)
+    mir_a = map_coordinates(img[..., 3], [yy, 2 * x_axis - xx], order=0, mode="constant", cval=0)
+    detail = mir - np.stack([gaussian_filter(mir[..., i], sigma) for i in range(3)], -1)
+    lab_m = P.to_lab(mir)
+    ok = (mir_a > 200) & (lab_m[..., 0] > 20) & (np.hypot(lab_m[..., 1], lab_m[..., 2]) > 8)
+    detail *= ok[..., None]
+    w = np.clip(gaussian_filter(mask.astype(np.float32), 2.0), 0, 1)[..., None] * (img[..., 3:] > 200)
+    out = img.copy()
+    out[..., :3] = rgb * (1 - w) + (low + detail) * w
+    return out, int((w[..., 0] > 0.5).sum())
+
+
+def heal_seam_row(img, base_alpha, soft, half=3):
+    """V6: a 1–2 px line along the master's bottom edge on the neck (seamLine on the very-slim man): the rows
+    cut ± half, where the figure is opaque and the model painted (soft > 0), are filled from the rows above and
+    below (OpenCV Telea inpainting, radius 5). The identity core (soft == 0) is untouched."""
+    import cv2
+    rows = np.where(base_alpha.any(1))[0]
+    if not rows.size:
+        return img, 0
+    cut = int(rows.max())
+    m = np.zeros(base_alpha.shape, bool)
+    m[cut - half:cut + half + 1] = True
+    m &= (img[..., 3] > 200) & (soft > 1e-3)
+    if not m.any():
+        return img, 0
+    rgb = img[..., :3].round().clip(0, 255).astype(np.uint8)
+    fixed = cv2.inpaint(rgb, m.astype(np.uint8) * 255, 5, cv2.INPAINT_TELEA).astype(np.float32)
+    out = img.copy()
+    out[m, :3] = fixed[m]
+    return out, int(m.sum())
+
+
+def gen_marks(gen, garment, chin_y):
+    """V6: light marks on the black outfit IN THE GENERATED IMAGE, before the grey key (a grey hem tag at the backdrop's
+    lightness was keyed out as a hole): components of light neutral pixels (L* > 35, chroma < 14) of 8–1500 px,
+    at least 90 % inside the guide garment grown by 10 px, whose 4-px ring is at least 80 % black (L* < 25). The
+    backdrop is one large region and its ring is not black, so it never qualifies. Filled by Telea inpainting."""
+    import cv2
+    from scipy.ndimage import binary_dilation, find_objects, label
+    lab = P.to_lab(gen)
+    C = np.hypot(lab[..., 1], lab[..., 2])
+    cand = (lab[..., 0] > 35) & (C < 14)
+    cand[:int(chin_y) + 20] = False
+    gd = binary_dilation(garment, iterations=10)
+    lb, n = label(cand)
+    keep = np.zeros(n + 1, bool)
+    for i, sl in enumerate(find_objects(lb), 1):
+        if sl is None:
+            continue
+        sl2 = tuple(slice(max(0, s_.start - 6), s_.stop + 6) for s_ in sl)
+        c = lb[sl2] == i
+        k = int(c.sum())
+        if not 8 <= k <= 1500 or gd[sl2][c].mean() < 0.9:
+            continue
+        ring = binary_dilation(c, iterations=4) & ~c
+        keep[i] = bool((lab[sl2][..., 0][ring] < 25).mean() > 0.8)
+    m = binary_dilation(keep[lb], iterations=2)
+    if not m.any():
+        return gen, 0
+    fixed = cv2.inpaint(gen.round().clip(0, 255).astype(np.uint8), m.astype(np.uint8) * 255, 6, cv2.INPAINT_TELEA)
+    out = gen.copy()
+    out[m] = fixed[m].astype(np.float32)
+    return out, int(m.sum())
+
+
+def warp_points(A, f, x_axis):
+    """Anchors moved by slim_to_guide: x' = x_axis + (x − x_axis) · f(y)."""
+    out = {}
+    for k, v in A.items():
+        if isinstance(v, (list, tuple)) and len(v) == 2:
+            y = int(np.clip(round(v[1]), 0, len(f) - 1))
+            out[k] = [x_axis + (v[0] - x_axis) * float(f[y]), v[1]]
+        else:
+            out[k] = v
+    return out
+
+
+def warp_mask(m, f, x_axis):
+    from scipy.ndimage import map_coordinates
+    H, W = m.shape
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    return map_coordinates(m.astype(np.float32), [yy, x_axis + (xx - x_axis) / f[:, None]], order=0) > 0.5
 
 
 def chest_cut(img, y=BUST_CHEST_Y, ramp=3):
@@ -434,7 +543,9 @@ class PilotV5(V4.PilotV4):
     def garment_of(self, job):
         if job.get("wide"):
             return wide_bust_setup.garment
-        return (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
+        g = (V3.bust_setup if job["view"] == "bust" else V3.full_setup).garment
+        sf = self._slimf(job)
+        return warp_mask(g, *sf) if sf else g
 
     def fingerprint(self, job):
         return hashlib.sha256(json.dumps([job, self.steps, V3.VERSION, LG.SDXL_REVISION, HY.CN_MODELS["pose"],
@@ -549,6 +660,10 @@ class PilotV5(V4.PilotV4):
             if job["g"] not in getattr(self, "_skin_models", {}):
                 self._skin_models = getattr(self, "_skin_models", {})
                 self._skin_models[job["g"]] = Q6.skin_model(src.astype(np.float32), ref)
+            if job["name"] in TATTOO_CLEAN:
+                tm = self.arm_mask(job["name"], TATTOO_CLEAN[job["name"]], t0=-0.8, t1=0.95, r=0.3)
+                x_ax = geo["anchors"]["chin"][0] if "anchors" in geo else an["chin"][0]
+                out, shifts["tattooCleanPx"] = tattoo_clean(out, tm, float(x_ax))
             out, shifts["chromaPx"] = chroma_to_model(out, soft, ref, self._skin_models[job["g"]], chin)
             base_a = a[..., 3]
             lvl = int(np.median(base_a[base_a >= 245])) if (base_a >= 245).any() else 255
@@ -556,12 +671,17 @@ class PilotV5(V4.PilotV4):
             shifts["solidAlpha"] = lvl
             shifts["fringeSpecks"] = specks
             out = decontaminate(out, chin)
+            out, shifts["headRingPx"] = head_outline(out, base_a, chin)
+            if job["view"] == "full":
+                out, shifts["seamRowPx"] = heal_seam_row(out, base_a, soft)
             if job["name"] in SLIM_TO_GUIDE:
                 gm = np.asarray(Image.open(base + "_guide.png").convert("L")) > 10
                 below = np.where(base_a.any(1))[0]
                 y0 = int(below.max()) + 10 if below.size else int(chin) + 60
                 x_ax = geo["anchors"]["chin"][0] if "anchors" in geo else an["chin"][0]
-                out, shifts["slimToGuide"] = slim_to_guide(out, gm, float(x_ax), y0)
+                out, sg = slim_to_guide(out, gm, float(x_ax), y0)
+                np.save(base + "_slimf.npy", np.append(sg.pop("f"), sg["xAxis"]).astype(np.float32))
+                shifts["slimToGuide"] = sg
             if job.get("wide"):
                 out = chest_cut(out)
                 shifts["chestY"] = BUST_CHEST_Y
@@ -708,6 +828,25 @@ class PilotV5(V4.PilotV4):
         self.save()
         self.log(f"retouch {name}: {what}")
 
+    def fix_gen_marks(self):
+        """V6: gen_marks() on every generated image (a copy is kept as NAME_premarks.png); changed ones finish again."""
+        for job in self.jobs:
+            base = os.path.join(self.work, "gen", job["name"])
+            if not os.path.exists(base + ".png") or self.state["params"].get(job["name"], {}).get("genMarks") is not None:
+                continue
+            a, depth, mask, geo, src, an = self.setup(job)
+            chin = geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1]
+            gen = np.asarray(Image.open(base + ".png").convert("RGB")).astype(np.float32)
+            out, n = gen_marks(gen, self.garment_of(job), chin)
+            self.state["params"][job["name"]]["genMarks"] = n
+            if n:
+                Image.fromarray(gen.round().clip(0, 255).astype(np.uint8)).save(base + "_premarks.png")
+                P.atomic_save(Image.fromarray(out.round().clip(0, 255).astype(np.uint8)), base + ".png")
+                for k in (":fin", ":skin", ":fin3w"):
+                    self.state["done"].pop(job["name"] + k, None)
+            self.save()
+            self.log(f"marks {job['name']}: {n} px")
+
     def arm_mask(self, name, side, t0=-0.7, t1=1.05, r=0.3):
         """Skin of one arm (upper arm below the sleeve to the wrist), from the guide anchors, garment excluded."""
         import qa_v5 as Q
@@ -723,15 +862,25 @@ class PilotV5(V4.PilotV4):
             m |= Q._disc(H, W, e + t * (w - e), r * hand)
         return m & ~garment
 
+    def _slimf(self, job):
+        p = os.path.join(self.work, "gen", job["name"] + "_slimf.npy")
+        if not (getattr(self, "_warped", False) and job["name"] in SLIM_TO_GUIDE and os.path.exists(p)):
+            return None
+        v = np.load(p)
+        return v[:-1], float(v[-1])
+
     def view_anchors(self, job):
         info = json.load(open(V3.guide_paths(self.guides, job["g"], job["build"], job["view"])[2]))
-        return info[job["view"]]["anchors_px"]
+        A = info[job["view"]]["anchors_px"]
+        sf = self._slimf(job)  # QA of a narrowed figure: its anchors moved with it
+        return warp_points(A, *sf) if sf else A
 
     def qa(self):
         """V3 checks (identity core, artifacts, silhouette) + the V5 checks (qa_v5.py), same thresholds for all."""
         import qa_v5 as Q
         import qa_v6 as Q6
         self._skin_models = {}
+        self._warped = True  # QA measures the narrowed figures with their moved anchors and garment
         out = super().qa()
         for job in self.jobs:
             r = out.get(job["name"])
@@ -789,7 +938,7 @@ def main(argv=None):
     ap.add_argument("--pose-scale", type=float, default=0.6)
     ap.add_argument("--pose-end", type=float, default=0.8)
     ap.add_argument("--seed-off", type=int, default=3)
-    ap.add_argument("--stage", default="all", choices=["all", "generate", "finish", "qa", "retouch"])
+    ap.add_argument("--stage", default="all", choices=["all", "generate", "finish", "qa", "retouch", "marks"])
     a = ap.parse_args(argv)
     p = PilotV5(a.work, a.guides, a.steps, a.cache, a.only, log=lambda s: print(s, flush=True),
                 pose_scale=a.pose_scale, pose_end=a.pose_end, seed_off=a.seed_off)
@@ -798,9 +947,11 @@ def main(argv=None):
     if a.stage == "retouch":
         p.retouch_wrists()
         p.finish(birefnet=False)
-    if a.stage in ("all", "finish"):
+    if a.stage == "marks":
+        p.fix_gen_marks()
+    if a.stage in ("all", "finish", "marks"):
         p.finish(birefnet=False)
-    if a.stage in ("all", "finish", "qa", "retouch"):
+    if a.stage in ("all", "finish", "qa", "retouch", "marks"):
         p.sheets(p.qa())
     if a.stage == "all":
         print("ALL_DONE", flush=True)
