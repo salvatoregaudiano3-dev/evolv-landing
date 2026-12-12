@@ -56,7 +56,7 @@ RESEED = {"m_wbust_athletic": 7, "m_wbust_muscular": 7, "f_wbust_muscular": 7}
 # jaw blend zone (seam line under the chin, pale neck) and left a halo on the shoulders; kept as *_v6try1.png.
 # Alternative (attempt 2, no generation): the V5 image is narrowed row by row towards its own guide, see slim_to_guide().
 V6_OVERRIDE = {}
-SLIM_TO_GUIDE = ("m_full_very-slim", "f_full_slim")
+SLIM_TO_GUIDE = ("m_full_very-slim", "f_full_slim", "f_full_very-slim")  # very-slim woman added: after slim was narrowed, very-slim was as wide as slim at the waist (377 px, guide 326)
 # V6: tattoo left by the model on one arm (m very-full). Attempt 1, SDXL retouch at strength 0.75 with a blurred init,
 # only faded it (kept in gen/m_full_very-full_pre0.png for the record). Alternative: tattoo_clean() in the finish.
 TATTOO_CLEAN = {"m_full_very-full": "L"}
