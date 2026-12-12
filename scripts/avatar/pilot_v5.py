@@ -51,13 +51,12 @@ RESEED = {"m_wbust_athletic": 7, "m_wbust_muscular": 7, "f_wbust_muscular": 7}
 
 
 # V6 (AVATAR_BODY_V6.md): figures whose silhouette came out wider than their own MPFB2 guide (very-slim man +7.4 %
-# of the guide area, slim woman +6 %) so that adjacent builds merged (build difference 3.8 % / 3.6 %, fail < 4 %):
-# the inpainting mask follows the guide more tightly (margin 16 → 6 px). Extra negative terms only where a defect
-# was seen on that image (muscle definition on the very-slim man).
-V6_OVERRIDE = {
-    "m_full_very-slim": {"margin": 6, "neg_extra": ", muscular arms, defined muscles, athletic build, broad shoulders"},
-    "f_full_slim": {"margin": 6},
-}
+# of the guide area, slim woman +6 %) so that adjacent builds merged (build difference 3.8 % / 3.6 %, fail < 4 %).
+# Attempt 1 (regeneration with the inpainting mask tightened from 16 to 6 px) failed: the tight mask cut the neck and
+# jaw blend zone (seam line under the chin, pale neck) and left a halo on the shoulders; kept as *_v6try1.png.
+# Alternative (attempt 2, no generation): the V5 image is narrowed row by row towards its own guide, see slim_to_guide().
+V6_OVERRIDE = {}
+SLIM_TO_GUIDE = ("m_full_very-slim", "f_full_slim")
 
 
 def jobs(seed_off=3):
@@ -305,6 +304,31 @@ def garment_marks(img, garment, chin_y):
     return out, int(m.sum())
 
 
+def slim_to_guide(img, guide, x_axis, y0, lo=0.85, sigma=25, ramp=60):
+    """V6: horizontal narrowing of the body towards its own MPFB2 guide, row by row, about the head axis x_axis.
+    Rows above y0 (head and the master's neck) are bit-identical. Per row: f = guide width / image width, clipped to
+    [lo, 1] (it never widens), smoothed over rows (Gaussian sigma) and faded in over `ramp` rows below y0; the row is
+    resampled with x' = x_axis + (x − x_axis) / f (linear interpolation, all four channels)."""
+    from scipy.ndimage import gaussian_filter1d, map_coordinates
+    H, W = img.shape[:2]
+    al = img[..., 3] > 128
+    wi = al.sum(1).astype(np.float32)
+    wg = guide.sum(1).astype(np.float32)
+    f = np.where((wi > 20) & (wg > 20), wg / np.maximum(wi, 1), 1.0)
+    f = np.clip(f, lo, 1.0)
+    f = gaussian_filter1d(f, sigma)
+    t = np.clip((np.arange(H) - y0) / ramp, 0, 1)
+    f = 1 - t * (1 - f)
+    f[:int(y0)] = 1.0
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    xs = x_axis + (xx - x_axis) / f[:, None]
+    out = img.copy()
+    rows = slice(int(y0), H)
+    for c in range(4):
+        out[rows, :, c] = map_coordinates(img[..., c], [yy[rows], xs[rows]], order=1, mode="constant", cval=0)
+    return out, {"y0": int(y0), "fMin": round(float(f.min()), 3), "fMean": round(float(f[int(y0):].mean()), 3)}
+
+
 def chest_cut(img, y=BUST_CHEST_Y, ramp=3):
     """V6 bust framing: every bust ends at the same chest line (forearms and hands, crossed in 3 of 16 busts even
     with a new seed and the negative prompt, are below it). Canvas size and head position are unchanged."""
@@ -532,6 +556,12 @@ class PilotV5(V4.PilotV4):
             shifts["solidAlpha"] = lvl
             shifts["fringeSpecks"] = specks
             out = decontaminate(out, chin)
+            if job["name"] in SLIM_TO_GUIDE:
+                gm = np.asarray(Image.open(base + "_guide.png").convert("L")) > 10
+                below = np.where(base_a.any(1))[0]
+                y0 = int(below.max()) + 10 if below.size else int(chin) + 60
+                x_ax = geo["anchors"]["chin"][0] if "anchors" in geo else an["chin"][0]
+                out, shifts["slimToGuide"] = slim_to_guide(out, gm, float(x_ax), y0)
             if job.get("wide"):
                 out = chest_cut(out)
                 shifts["chestY"] = BUST_CHEST_Y
