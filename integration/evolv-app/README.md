@@ -8,7 +8,137 @@ simulator here.
 Legend: **verified** = run here (Node 22, tsc, vitest); **implemented-untested** = compiles against the real types,
 never executed on a device.
 
-## Istruzioni per la Release Candidate (2026-12-08)
+## V6 (2026-12-12): linea del petto, cornice `chestY`, contorno della testa, corporature ristrette
+
+Cosa cambia nelle immagini dei corpi V6 (16 busti larghi 1536×1536 `{m,f}_wbust_<build>.png`, 16 figure intere
+1024×2048 `{m,f}_full_<build>.png`, rifinite il 2026-12-12; QA della rifinitura: 18 pass / 11 review / 3 fail, fail =
+`m_full_very-slim`, `m_full_very-full`, `m_wbust_slim`). Tela e posizione della testa non cambiano.
+
+1. **Linea del petto:** ogni busto largo finisce a una riga fissa: alpha 0 sotto la riga 1300 (rampa di 3 px).
+   Misurato: 16/16 busti, ultima riga opaca 1299, alpha massimo sotto 1300 = 0.
+2. **Contorno della testa:** sopra il mento il contorno della figura è l'alpha della testa master (tolto l'alone chiaro
+   generato attorno ai capelli). Misurato contro l'alpha di `bust_base.webp` spostato di +256: differenze ≤ 32 livelli
+   (compressione WebP della master) dalla cima fino alla riga 571 (uomo) / 737 (donna); differenze maggiori solo nelle
+   ultime 128 / 50 righe sopra l'ancora del mento (mascella/collo, dove si unisce il corpo): uomo 891–1841 px,
+   donna 206–461 px per corporatura.
+3. **Corporature ristrette:** `m_full_very-slim` e `f_full_slim` ristrette in orizzontale riga per riga sotto il taglio
+   del collo della master (testa intatta). Larghezza opaca per fascia (righe 500–700 / 800–1000 / 1100–1300, braccia
+   comprese): uomo very-slim 467 / 648 / 585 px contro slim 510 / 667 / 663; donna slim 403 / 478 / 496 contro very-slim
+   399 / 525 / 547. **Da guardare:** nella figura intera della donna `slim` ora è più stretta di `very-slim` in vita e
+   sui fianchi (la misura include le braccia, quindi non è la larghezza del corpo: serve un controllo a occhio).
+
+### Motore: cornice del busto sulla linea del petto (commit `5e83b76`)
+
+- Nuovo campo facoltativo `chestY` della vista busto (manifest `masters[g].views.bust.chestY`, master
+  `views.bust.chestY`, px di tela); costante `BUST_CHEST_Y = 1300` in `bust-canvas.ts` (Python:
+  `bust_canvas.CHEST_Y`); `build_parts.py` lo copia da `masters.json` se presente; `widenRasterManifest` lo conserva
+  (+ dy dell'origine).
+- Con `chestY`: `rasterFrame("bust")` ha la stessa larghezza (`min(W, 1024)`), lo stesso 4:5 e lo stesso x0 di prima, ma
+  il bordo inferiore è sulla linea del petto (y0 = chestY − h). Se così il punto più alto del viso (`top`) finisse fuori
+  dalla cornice, resta la cornice di prima (top − 55). Cornice, inquadratura `face` e ritaglio invariati per il resto.
+- Senza `chestY`: **cornici e piani identici byte per byte** (test con le impronte di 6 manifest calcolate prima
+  della modifica: pubblicato, allargato, allargato senza ritaglio, V5 legacy, V5 largo, corporature).
+- Test del motore nella landing (`npm test`): **142/142** (139 prima, + 3 nuovi); `tsc` e `typecheck:engine` ok; test
+  Python `test_bust_canvas` e `test_pipeline` ok.
+- **Effetto a schermo (da decidere guardandolo):** con `chestY` = 1300 la cornice del busto passa da y 148 (uomo) /
+  103 (donna) a y 20 per entrambi: stessa dimensione della testa, ma **la testa scende di 128 px (uomo) / 83 px
+  (donna) nella cornice**, cioè il 10 % / 6,5 % dell'altezza; si vede più spalla e petto, il taglio dell'arte coincide
+  col bordo. Il manifest pubblicato oggi non ha `chestY`: nell'app non cambia nulla finché la pipeline non pubblica i
+  busti V6 con `chestY`.
+
+### Controlli del kit sulle immagini V6 (manifest di PROVA, mai pubblicato)
+
+Script: `scripts/avatar/v6_kit_measure.py` → `v6_kit_check.ts [per-body]` → `v5_kit_composite.py` (invariato) →
+`v6_kit_frame.py`. Stesso manifest di prova del V5 (§3), più `chestY = BUST_CHEST_Y` sulla vista busto. Copia delle
+immagini fatta a rifinitura conclusa (32 righe `qa5` nel log); 128 piani, V5 attivo 128/128.
+
+| Controllo | Risultato V6 | Stato |
+|---|---|---|
+| Testa sul busto largo | 16/16 errore 0 px; composito: spostamento migliore (0,0), differenza media 2,5–2,8 | verified |
+| Testa sulla figura intera, una affine per genere | uomo ≤ 1 px (very-full 1); donna 0–6 px (very-slim 2, slim 1, medium 0, athletic 5, muscular 6, curvy 2, full 3, very-full 6) | verified |
+| Testa sulla figura intera, un'affine per corpo | 16/16 errore 0 px; composito: spostamento migliore (0,0), differenza media 3,9–4,9 | verified |
+| Capelli e barba (uomo, slick + barba corta) | sulla testa in tutte le 8 corporature, busto e figura intera (controllo visivo dei compositi, stessa affine della testa) | verified (a occhio) |
+| Look della master in modalità V5 | uomo `hair:crop`, `beard:stubble`; donna `hair:ponytail` ancora `missing` (come V5) | verified (limite aperto) |
+| Vestiti | felpa e canotta `missing` su ogni corpo V6 (nessuna arte per corporatura) | verified (limite aperto) |
+| Persistenza degli 8 id di corporatura | test "every build id … survives customizer set → save → load" passato (dentro i 142/142) | verified |
+
+**Quanto del busto esce dalla cornice `chestY`** (cornice 256, 20, 1024 × 1280; colonne della figura con alpha > 0
+fuori da x 256–1280):
+
+| Corporatura | uomo: colonne fuori | px fuori | donna: colonne fuori | px fuori |
+|---|---:|---:|---:|---:|
+| very-slim | 14,4 % | 4,9 % | 5,9 % | 1,3 % |
+| slim | 15,0 % | 6,4 % | 6,1 % | 1,8 % |
+| medium | 13,1 % | 5,2 % | 6,7 % | 2,5 % |
+| athletic | 17,0 % | 5,6 % | 8,4 % | 3,0 % |
+| muscular | 25,6 % | 12,9 % | 10,4 % | 3,9 % |
+| stocky / curvy | 19,3 % | 7,7 % | 10,2 % | 3,4 % |
+| full | 18,7 % | 7,2 % | 14,5 % | 4,9 % |
+| very-full | 17,2 % | 5,6 % | 20,1 % | 7,8 % |
+
+In verticale: 0 righe sotto la cornice (il busto finisce a 1299). Donna: 20 righe sopra la cornice (capelli della
+master, già presenti nella master pubblicata fino alla riga 0; la cornice senza `chestY` ne tagliava 103). La
+decisione aperta del V5 resta: le spalle delle corporature larghe escono di lato (uomo muscular fino a 177 px per lato).
+
+**Memoria (look decodificato, MB):** busto uomo 7,84–8,86 (tier pieno) / 4,41–4,99 (md); busto donna 6,59–7,58 /
+3,70–4,27; figura intera uomo 6,56–7,71 / 3,69–4,34; donna 4,33–5,50 / 2,43–3,10. Tutti sotto i 16 MB di un look
+(il busto costa meno che col V5 perché il riquadro del corpo finisce a 1300).
+
+**Cache LRU, due giri delle 8 corporature:**
+
+| Vista, tier | Budget | Picco (MB) | Espulsioni | Decodifiche 1° / 2° giro |
+|---|---|---:|---:|---:|
+| busto, pieno | 48 MB (`low`) | 46,9 (u) / 43,0 (d) | 9 / 9 | 11 / **8** (u), 9 / **8** (d) |
+| busto, md | 48 MB | 29,8 (u) / 27,4 (d) | 0 | 11 / 0, 9 / 0 |
+| busto, pieno | 96 MB (`default`) | 52,9 (u) / 48,7 (d) | 0 | 11 / 0, 9 / 0 |
+| figura intera, pieno | 48 MB e 96 MB | 44,2 (u) / 32,9 (d) | 0 | 11 / 0, 9 / 0 |
+
+Il consiglio del V5 resta valido: nell'editor delle corporature sui telefoni `low` usare il tier md.
+
+**Tempo del piano a ogni cambio di corporatura** (Node 22, µs: primo piano, mediana, 95° percentile, massimo): busto
+uomo 42 / 16 / 25 / 480, figura intera uomo 41 / 9 / 24 / 661, busto donna 15 / 7 / 11 / 549, figura intera donna
+10 / 6 / 8 / 269. Hermes non misurato. Prefetch: 4 corporature vicine, 1 file ciascuna (md 3,5–4,0 MB busto uomo,
+3,2–3,4 busto donna, 2,7–3,2 / 1,9–2,4 figura intera).
+
+### App: riverifica su una copia di prova di evolv-app f20edca (2026-12-12)
+
+Stessa procedura della RC, su copie di prova (`integration/redesign-v2` @ f20edca, riportate a f20edca pulito prima):
+- `import-engine.mjs --ref 5e83b76`: **84 file** (44 cambiati rispetto a f20edca); `--check` dopo l'import: aggiornato.
+- `git apply app-patch.diff`: pulito; `gen-avatar-assets.cjs`: **56 asset**, `bundledAssets.ts` identico.
+- `npm run typecheck -w @evolv/avatar-engine`: **pass**. `npm test -w @evolv/avatar-engine`: **151 passati, 7 saltati**,
+  ma exit 1 per il solito `HookTimeoutError` di `tests/vendor.test.ts` (hook `afterAll`, 10 s); in serie
+  (`npx vitest run --dir tests --no-file-parallelism`): una volta di nuovo il timeout, la seconda **4/4 file, 151 / 7,
+  exit 0**; `vendor.test.ts` da solo: 9 passati, 1 saltato.
+- `npm run typecheck -w @evolv/mobile`: **pass**; `npm test -w @evolv/mobile`: **61/61**.
+- `app-patch.diff` rigenerato: **identico byte per byte** (la modifica del motore sta solo in `vendor/`, che la patch
+  esclude), quindi non è stato cambiato; `git apply --check` pulito su un secondo checkout fresco dopo l'import.
+- **Nuovo ref di import del motore: `5e83b76`.**
+
+### Passi concreti per chi prepara la RC
+
+1. Seguire "Istruzioni per la Release Candidate" §1 con `--ref 5e83b76` (stessa patch, stessi 56 asset).
+2. Nessun corpo V6 entra nell'app per ora: il manifest pubblicato non ha corpi/teste V5 né `chestY`, quindi il look è
+   quello di oggi. Le immagini V6 sono ancora di validazione (3 fail, 11 review): mai copiarle a mano in `assets/`.
+3. Quando la pipeline pubblicherà i corpi V6: in `masters.json` la vista busto deve avere `"chestY": 1300`
+   (`bust_canvas.CHEST_Y`) e ogni corpo della figura intera **la sua affine `head` misurata** (non una per genere:
+   con una sola la testa della donna sbaglia fino a 6 px).
+4. Guardare su dispositivo la nuova cornice del busto (testa più in basso di 128 / 83 px di tela) e decidere se
+   tenerla; se no, basta non pubblicare `chestY` (cornice di oggi, il taglio a 1300 resta visibile in basso).
+5. Decidere il taglio laterale delle spalle (fino al 25,6 % delle colonne della figura fuori cornice, uomo muscular).
+
+### Problemi aperti (riportati)
+
+- Uomo `crop` + `stubble` e donna `ponytail` in modalità V5: servono parti per acconciatura/barba nel gruppo testa,
+  oppure un campo `depicts` della testa nel contratto (decisione aperta).
+- Felpa e canotta (e pantaloni, scarpe, orologio nella figura intera) non hanno arte per corporatura: con un corpo V5/V6
+  restano `missing`; si vede solo la maglietta del corpo.
+- **Nulla è verificato su un dispositivo** (iPhone/Android, Hermes, Metro, Skia vero, memoria nativa).
+- Figura intera della donna: la testa misurata va da y 317 a 329 tra le corporature; con affini per corpo il riquadro
+  della testa può saltare fino a 12 px di tela (~4 pt) durante il crossfade del corpo se le affini non vengono misurate
+  per corpo, ed è comunque da guardare su dispositivo (alternativa: crossfade dell'intero stage).
+- Donna, figura intera: `slim` più stretta di `very-slim` in vita/fianchi dopo il restringimento (vedi sopra).
+
+## Istruzioni per la Release Candidate (2026-12-08, ref aggiornato al V6 il 2026-12-12)
 
 Per chi prepara la RC in evolv-app. Tutto è stato rifatto su una copia di prova di evolv-app (`integration/redesign-v2`
 @ f20edca); nell'app non è stato committato nulla.
@@ -17,15 +147,16 @@ Per chi prepara la RC in evolv-app. Tutto è stato rifatto su una copia di prova
 
 ```
 git switch -c <ramo RC> origin/integration/redesign-v2          # verificato a f20edca
-node packages/avatar-engine/scripts/import-engine.mjs --from <checkout di evolv-landing> --ref 358b4a5
+node packages/avatar-engine/scripts/import-engine.mjs --from <checkout di evolv-landing> --ref 5e83b76
 git apply <evolv-landing>/integration/evolv-app/app-patch.diff  # 10 file, vendor/ escluso
 node apps/mobile/scripts/gen-avatar-assets.cjs                  # 56 asset (il risultato è già nella patch)
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
 npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 ```
 
-- **Commit del motore: `358b4a5`.** I commit successivi del ramo `claude/evolv-avatar-engine-bust1536` toccano solo
-  `integration/**`, `scripts/avatar/v5_kit_*` e `tests/avatar-v5.test.ts`, cioè niente di ciò che l'import copia
+- **Commit del motore: `5e83b76`** (V6: linea del petto `chestY`, vedi "V6" sotto; prima `358b4a5`). I commit
+  successivi del ramo `claude/evolv-avatar-engine-bust1536` toccano solo `integration/**` e `scripts/avatar/v6_kit_*`,
+  cioè niente di ciò che l'import copia
   (`src/avatar-engine/**`, `public/avatar/raster/**`, `tests/avatar-engine.test.ts`). Non cambiare `--ref` senza
   rifare questa procedura.
 - **Dove vanno i file:** l'import scrive `packages/avatar-engine/vendor/` (non si modifica a mano). La patch aggiunge o
@@ -42,7 +173,7 @@ npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 
 | Punto | Esito | Stato |
 |---|---|---|
-| Import a `358b4a5` + patch su f20edca | `git apply --check` pulito su un checkout fresco | verified |
+| Import a `5e83b76` + patch su f20edca | `git apply --check` pulito su un checkout fresco (rifatto il 2026-12-12) | verified |
 | `@evolv/avatar-engine` | typecheck ok; vitest 151 passati, 7 saltati, 0 falliti (in serie) | verified |
 | `@evolv/mobile` | tsc ok (strict, `noUncheckedIndexedAccess`, tipi react-native 0.88.1 / React 19.3); vitest 61/61 | verified |
 | `AvatarLayersSkia.tsx` contro i tipi veri di `@shopify/react-native-skia` 2.14.0 | tsc dell'app ok (pacchetto installato solo nella copia di prova) | verified (solo tipi) |
@@ -251,7 +382,7 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
 | `.src/rn/AvatarEditorV4.tsx` | `apps/mobile/src/components/avatar/AvatarEditorV4.tsx` | implemented-untested (tsc only) |
 | `.src/rn/AvatarLayersSkia.tsx` | not applied (needs `@shopify/react-native-skia`, not a dependency of the app) | type-checked in the app (tsc, strict) against `@shopify/react-native-skia` 2.14.0 types installed in the scratch copy only (2026-12-08); never rendered |
 | `.src/avatar-memory.ts` | `packages/avatar-engine/src/avatar-memory.ts` (not re-exported by `index.ts`) | verified: app package typecheck (`tsconfig.json`) against the vendored engine at 358b4a5; Node smoke with a fake Skia in the landing; type-checked against the real `Skia` / `SkCanvas` types of @shopify/react-native-skia 2.14.0 (2026-12-08); implemented-untested with real Skia / on device |
-| `app-patch.diff` | the change set above on f20edca after `import-engine --ref 358b4a5`, excluding `vendor/` (10 files, incl. regenerated `bundledAssets.ts`) | verified: `git apply --check` clean on a fresh f20edca + import (regenerated 2026-12-08 for the Motion System change in `AvatarLayers.tsx`, the only difference) |
+| `app-patch.diff` | the change set above on f20edca after `import-engine --ref 358b4a5` (byte-identical after `--ref 5e83b76`, 2026-12-12), excluding `vendor/` (10 files, incl. regenerated `bundledAssets.ts`) | verified: `git apply --check` clean on a fresh f20edca + import (regenerated 2026-12-08 for the Motion System change in `AvatarLayers.tsx`, the only difference) |
 | `scripts/avatar/v5_kit_*` (landing only) | not for the app: check of the engine against the real V5 validation images (§3–4 above) | verified |
 
 `.src/` is a dot-folder on purpose: the landing's root `tsc` (`**/*.ts`) skips dot-folders, and these files import
@@ -261,7 +392,7 @@ impronta di 287 piani sul motore precedente). Il manifest pubblicato resta 1024�
 
 ```
 # in evolv-app, on a new branch from integration/redesign-v2 (verified at f20edca)
-node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 358b4a5
+node packages/avatar-engine/scripts/import-engine.mjs --from <evolv-landing checkout> --ref 5e83b76
 git apply <evolv-landing>/integration/evolv-app/app-patch.diff
 node apps/mobile/scripts/gen-avatar-assets.cjs                           # 56 assets (patch already contains the result)
 npm run typecheck -w @evolv/avatar-engine && npm test -w @evolv/avatar-engine
@@ -271,7 +402,8 @@ npm run typecheck -w @evolv/mobile && npm test -w @evolv/mobile
 On a loaded machine `tests/vendor.test.ts` can hit vitest's 10 s hook timeout while files run in parallel (all tests
 still pass): re-run it alone, or the package suite with `npx vitest run --dir tests --no-file-parallelism`.
 
-`--ref 358b4a5` is the landing commit verified with this exact procedure on 2026-12-08 (head of
+`--ref 5e83b76` (V6 chest line) was verified with this exact procedure on 2026-12-12 (see "V6" at the top; same
+results, same patch). Before that, `--ref 358b4a5` was the landing commit verified on 2026-12-08 (head of
 `claude/evolv-avatar-engine-bust1536`: V5 + wide bust + V5 calibrated BUILDS; the commit that regenerated this kit touches only
 `integration/**`). Any later commit that touches the vendored `src/avatar-engine/**`, `public/avatar/raster/**` or
 `tests/avatar-engine.test.ts` must be re-verified. The previous V4 patch was verified with `--ref 1f3001b` (results kept

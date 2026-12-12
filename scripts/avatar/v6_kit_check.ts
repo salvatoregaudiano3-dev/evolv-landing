@@ -170,7 +170,7 @@ for (const r of rows.filter((x) => x.look === "master")) {
   align.push({ g, view: r.view, build: r.build, planHead: hb.map((v) => +v.toFixed(2)), measuredHead: meas.map((v) => +v.toFixed(2)), maxErrPx: +Math.max(...err).toFixed(2) });
 }
 
-const frames = Object.fromEntries((["m", "f"] as Gender[]).map((g) => [g, { bust: eng.rasterFrame("bust", g), face: eng.rasterFrame("face", g), full: eng.rasterFrame("full", g) }]));
+const frames = Object.fromEntries((["m", "f"] as Gender[]).map((g) => [g, { bust: eng.rasterFrame("bust", g), face: eng.rasterFrame("face", g), bustWithoutChest: E.createRasterEngine(E.widenRasterManifest(E.RASTER_MANIFEST)).rasterFrame("bust", g) }]));
 const report = { rows, align, switchTimes, cacheRuns, prefetch, frames };
 fs.writeFileSync(`${outDir}/report.json`, JSON.stringify(report, null, 1));
 const v5ok = rows.filter((r) => r.v5).length;
