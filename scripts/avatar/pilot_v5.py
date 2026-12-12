@@ -40,7 +40,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 18
+SKIN_VERSION = 19
 BUST_CHEST_Y = 1300  # V6: one chest line for all 16 busts (1536 canvas), see chest_cut()
 CHROMA_KEEP = 0.5  # V6: share of a skin pixel's chroma residual off the master's light→shadow line that is kept
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
@@ -141,7 +141,10 @@ def skin_match(img, soft, A, ref, chin_y, garment=None, skip=("neck",), ramp_row
     field = np.stack([gaussian_filter(num[..., i], sig) for i in range(3)], -1) / np.maximum(gaussian_filter(den, sig), 1e-4)[..., None]
     # which pixels move: skin-like relative to the local corrected colour, inside the edit
     tgt = lab + field
-    skinlike = cand & (np.hypot(tgt[..., 1] - ref[1], tgt[..., 2] - ref[2]) < 18)
+    # V6: a smooth weight of the hue distance (full below 14, none above 24) instead of the hard "< 18" cut: the cut
+    # ran across shaded thighs and knees and left a lightness step under the shorts and dark knee patches unmoved
+    dist = np.hypot(tgt[..., 1] - ref[1], tgt[..., 2] - ref[2])
+    skinlike = cand * np.clip((24 - dist) / 10, 0, 1)
     w = (gaussian_filter(skinlike.astype(np.float32), 1.5) * np.clip(soft, 0, 1) * ramp)[..., None]
     out = img.copy()
     out[..., :3] = img[..., :3] * (1 - w) + P.from_lab(tgt) * w
