@@ -40,7 +40,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 21
+SKIN_VERSION = 23
 BUST_CHEST_Y = 1300  # V6: one chest line for all 16 busts (1536 canvas), see chest_cut()
 CHROMA_KEEP = 0.5  # V6: share of a skin pixel's chroma residual off the master's light→shadow line that is kept
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
@@ -408,10 +408,11 @@ def match_below_cut(img, base_alpha, soft, decay=40.0, band=6):
     return out, [round(float(v), 2) for v in np.median(off[n > 0], 0)]
 
 
-def level_legs(img, garment, ankle_y, hip_y, soft, keep=0.3):
+def level_legs(img, garment, ankle_y, hip_y, soft, keep=0.6):
     """V6: legs below the shorts. The mid-scale lightness variation (Gaussian 25 px minus Gaussian 60 px of L*) is
     reduced to `keep`: a pale band under the hem and dark knee patches are mid-scale; the overall shading (> 60 px)
-    and the fine texture (< 25 px) stay. Only skin the model painted, below the garment."""
+    and the fine texture (< 25 px) stay. Only skin the model painted, below the garment. keep 0.3 pushed skinDE
+    over the fail line on the curvy and full women (6.1–6.5); 0.6 keeps them under it (5.2–5.6)."""
     from scipy.ndimage import binary_dilation, gaussian_filter
     lab = P.to_lab(img[..., :3])
     C = np.hypot(lab[..., 1], lab[..., 2])
@@ -465,6 +466,23 @@ def neck_from_gen(img, gen, base_alpha, soft, chin_xy, side_rise=28, ramp=8, hal
     out = img.copy()
     out[..., :3] = P.from_lab(lab)
     return out, {"px": int((w > 0.5).sum()), "offLab": [round(float(v), 2) for v in off]}
+
+
+def keep_skin_median(img, before, soft, ref):
+    """V6: the local neck and leg steps must not move the overall skin tone. The median Lab of the generated skin
+    (the QA skinDE selection) is measured before and after them, and the difference is taken off the pixels those
+    steps changed. Thresholds untouched: this only cancels the drift the local steps added (up to 0.4 dE on the
+    women, enough to tip skinDE over 6)."""
+    la, lb = P.to_lab(img[..., :3]), P.to_lab(before[..., :3])
+    sel = P.skin_pixels(la, ref, (soft > 0.5) & (img[..., 3] > 250))
+    if sel.sum() < 500:
+        return img, None
+    dm = np.median(la[sel], 0) - np.median(lb[sel], 0)
+    changed = (np.abs(img[..., :3] - before[..., :3]).max(-1) > 0.5) & (img[..., 3] > 0)
+    la[changed] -= dm
+    out = img.copy()
+    out[..., :3] = P.from_lab(la)
+    return out, [round(float(v), 2) for v in dm]
 
 
 def heal_seam_row(img, base_alpha, soft, half=3):
@@ -774,17 +792,20 @@ class PilotV5(V4.PilotV4):
             shifts["fringeSpecks"] = specks
             out = decontaminate(out, chin)
             out, shifts["headRingPx"] = head_outline(out, base_a, chin)
+            pre_local = out.copy()
             if job["view"] == "full" and job["g"] == "f":  # the man's neck had no box step; on him it darkened the jaw shadow
                 gimg = np.asarray(Image.open(base + ".png").convert("RGB")).astype(np.float32)
                 chin_xy = geo["anchors"]["chin"] if "anchors" in geo else an["chin"]
                 out, shifts["neckFromGen"] = neck_from_gen(out, gimg, base_a, soft, chin_xy)
             if job["view"] == "full":
-                out, shifts["neckMatch"] = match_below_cut(out, base_a, soft)
+                if job["g"] == "f":  # on the men it raised regionDE_neck past the fail line (6.3–7.3): reverted for them
+                    out, shifts["neckMatch"] = match_below_cut(out, base_a, soft)
                 out, shifts["seamRowPx"] = heal_seam_row(out, base_a, soft)
                 A_ = self.view_anchors(job)
                 hip = A_["pelvis"][1] if "pelvis" in A_ else A_["kneeL"][1] - 200
                 ank = max(A_["ankleL"][1], A_["ankleR"][1]) if "ankleL" in A_ else out.shape[0]
                 out, shifts["legLevelPx"] = level_legs(out, garment, ank, hip, soft)
+                out, shifts["localMedianShift"] = keep_skin_median(out, pre_local, soft, ref)
             if job["name"] in SLIM_TO_GUIDE:
                 gm = np.asarray(Image.open(base + "_guide.png").convert("L")) > 10
                 below = np.where(base_a.any(1))[0]
