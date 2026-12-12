@@ -40,7 +40,7 @@ WORDS["stocky"] = "a stocky compact build, thick neck, broad shoulders, thick ar
 WORDS["very-full"] = "very full plus-size build, round belly, full arms and thighs, broad shoulders"
 WORDS["very-slim"] = "a very slender frame, thin soft arms without visible muscle, thin legs, narrow shoulders"
 OUTFIT = "solid black crew-neck t-shirt, black knee-length shorts, barefoot"  # V4 wording: 20 CLIP tokens
-SKIN_VERSION = 19
+SKIN_VERSION = 21
 BUST_CHEST_Y = 1300  # V6: one chest line for all 16 busts (1536 canvas), see chest_cut()
 CHROMA_KEEP = 0.5  # V6: share of a skin pixel's chroma residual off the master's light→shadow line that is kept
 GARMENT_L = 6.0  # V5: one black for every build (the other tees measure L 5–7; the medium tee came out charcoal, L≈16)
@@ -372,6 +372,101 @@ def tattoo_clean(img, mask, x_axis, sigma=6.0):
     return out, int((w[..., 0] > 0.5).sum())
 
 
+def match_below_cut(img, base_alpha, soft, decay=40.0, band=6):
+    """V6: the generated neck under the master's cut takes the master's tone at the join: per column, offset =
+    median(master rows cut−band..cut−1) − median(generated rows cut+1..cut+band) (Lab, smoothed across columns),
+    added below the cut with weight exp(−(y − cut) / decay) on pixels the model painted. Master pixels (and so the
+    identity core) are not changed."""
+    from scipy.ndimage import gaussian_filter1d
+    rows = np.where(base_alpha.any(1))[0]
+    if not rows.size:
+        return img, None
+    cut = int(rows.max())
+    H, W = base_alpha.shape
+    lab = P.to_lab(img[..., :3])
+    up = lab[cut - band:cut]
+    dn = lab[cut + 1:cut + 1 + band]
+    okm = (img[cut - band:cut, :, 3] > 240) & (base_alpha[cut - band:cut] > 0)
+    okg = img[cut + 1:cut + 1 + band, :, 3] > 240
+    off = np.zeros((W, 3), np.float32)
+    n = np.zeros(W, np.float32)
+    for x in range(W):
+        a, b = okm[:, x], okg[:, x]
+        if a.sum() >= 2 and b.sum() >= 2:
+            off[x] = np.median(up[a, x], 0) - np.median(dn[b, x], 0)
+            n[x] = 1
+    if n.sum() < 10:
+        return img, None
+    wsum = gaussian_filter1d(n, 12)
+    off = gaussian_filter1d(off * n[:, None], 12, axis=0) / np.maximum(wsum, 1e-3)[:, None]
+    off[wsum < 0.05] = 0
+    yy = np.arange(H)[:, None]
+    k = np.where(yy > cut, np.exp(-(yy - cut) / decay), 0.0).astype(np.float32) * (soft > 1e-3) * (base_alpha == 0)
+    lab2 = lab + k[..., None] * off[None]
+    out = img.copy()
+    out[..., :3] = P.from_lab(lab2)
+    return out, [round(float(v), 2) for v in np.median(off[n > 0], 0)]
+
+
+def level_legs(img, garment, ankle_y, hip_y, soft, keep=0.3):
+    """V6: legs below the shorts. The mid-scale lightness variation (Gaussian 25 px minus Gaussian 60 px of L*) is
+    reduced to `keep`: a pale band under the hem and dark knee patches are mid-scale; the overall shading (> 60 px)
+    and the fine texture (< 25 px) stay. Only skin the model painted, below the garment."""
+    from scipy.ndimage import binary_dilation, gaussian_filter
+    lab = P.to_lab(img[..., :3])
+    C = np.hypot(lab[..., 1], lab[..., 2])
+    leg = (img[..., 3] > 240) & (soft > 1e-3) & (lab[..., 0] > 12) & (C > 6) & ~binary_dilation(garment, iterations=4)
+    leg[:int(hip_y)] = False
+    leg[int(ankle_y):] = False
+    if leg.sum() < 1000:
+        return img, 0
+    L = np.where(leg, lab[..., 0], 0).astype(np.float32)
+    m = leg.astype(np.float32)
+    def nb(s):
+        return gaussian_filter(L, s) / np.maximum(gaussian_filter(m, s), 1e-3)
+    mid = nb(25) - nb(60)
+    w = np.clip(gaussian_filter(m, 3), 0, 1) * leg
+    lab2 = lab.copy()
+    lab2[..., 0] = lab[..., 0] - (1 - keep) * mid * w
+    out = img.copy()
+    out[..., :3] = P.from_lab(lab2)
+    return out, int(leg.sum())
+
+
+def neck_from_gen(img, gen, base_alpha, soft, chin_xy, side_rise=28, ramp=8, half_chin=0.18):
+    """V6 (alternative to the colour fixes, which left a step): under the chin the master's box (a straight bottom
+    edge and vertical sides beside the jaw) is replaced by the model's own neck from gen/, which is continuous
+    there. The gen pixels get the Lab offset between the finished neck just below the cut and the same pixels in
+    gen. Centre columns switch to gen from the chin row; columns beside the chin from side_rise px higher (the jaw
+    rises toward the ears). The face above stays the master."""
+    from scipy.ndimage import gaussian_filter
+    rows = np.where(base_alpha.any(1))[0]
+    if not rows.size:
+        return img, 0
+    cut = int(rows.max())
+    cx, cy = float(chin_xy[0]), float(chin_xy[1])
+    cols = np.where(base_alpha.any(0))[0]
+    hw = half_chin * (cols.max() - cols.min())
+    H, W = base_alpha.shape
+    ref = np.zeros((H, W), bool)
+    ref[cut + 2:cut + 40] = True
+    ref &= (soft > 0.5) & (img[..., 3] > 240) & (base_alpha == 0)
+    if ref.sum() < 200:
+        return img, 0
+    labo, labg = P.to_lab(img[..., :3]), P.to_lab(gen[..., :3])
+    off = np.median(labo[ref] - labg[ref], axis=0)
+    xx = np.arange(W)[None, :]
+    yy = np.arange(H)[:, None]
+    side = np.clip((np.abs(xx - cx) - hw) / 12, 0, 1)
+    start = cy - 2 - side * side_rise
+    w = np.clip((yy - start) / ramp, 0, 1) * (yy <= cut + 2) * (base_alpha > 0)
+    w = gaussian_filter(w.astype(np.float32), 1.5) * (img[..., 3] > 0)
+    lab = labo * (1 - w[..., None]) + (labg + off) * w[..., None]
+    out = img.copy()
+    out[..., :3] = P.from_lab(lab)
+    return out, {"px": int((w > 0.5).sum()), "offLab": [round(float(v), 2) for v in off]}
+
+
 def heal_seam_row(img, base_alpha, soft, half=3):
     """V6: a 1–2 px line along the master's bottom edge on the neck (seamLine on the very-slim man): the rows
     cut ± half, where the figure is opaque and the model painted (soft > 0), are filled from the rows above and
@@ -679,8 +774,17 @@ class PilotV5(V4.PilotV4):
             shifts["fringeSpecks"] = specks
             out = decontaminate(out, chin)
             out, shifts["headRingPx"] = head_outline(out, base_a, chin)
+            if job["view"] == "full" and job["g"] == "f":  # the man's neck had no box step; on him it darkened the jaw shadow
+                gimg = np.asarray(Image.open(base + ".png").convert("RGB")).astype(np.float32)
+                chin_xy = geo["anchors"]["chin"] if "anchors" in geo else an["chin"]
+                out, shifts["neckFromGen"] = neck_from_gen(out, gimg, base_a, soft, chin_xy)
             if job["view"] == "full":
+                out, shifts["neckMatch"] = match_below_cut(out, base_a, soft)
                 out, shifts["seamRowPx"] = heal_seam_row(out, base_a, soft)
+                A_ = self.view_anchors(job)
+                hip = A_["pelvis"][1] if "pelvis" in A_ else A_["kneeL"][1] - 200
+                ank = max(A_["ankleL"][1], A_["ankleR"][1]) if "ankleL" in A_ else out.shape[0]
+                out, shifts["legLevelPx"] = level_legs(out, garment, ank, hip, soft)
             if job["name"] in SLIM_TO_GUIDE:
                 gm = np.asarray(Image.open(base + "_guide.png").convert("L")) > 10
                 below = np.where(base_a.any(1))[0]
