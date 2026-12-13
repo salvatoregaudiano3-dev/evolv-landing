@@ -32,16 +32,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUST_PROMPT = (
     "Create a premium semi-realistic studio portrait of the exact same person as in image 1: head and shoulders, "
     "centred, facing the camera, relaxed neutral expression, mouth closed. Preserve their facial features, face shape, "
-    "skin tone, eye colour, hairstyle and hair colour, facial hair, glasses, jewellery, freckles, moles and other "
-    "distinctive marks exactly. Plain fitted black crew-neck athletic t-shirt without logos. Plain uniform light grey "
-    "studio background, soft even studio lighting, sharp focus, true photographic detail with a refined clean finish. "
+    "skin tone, eye colour, hairstyle and hair colour, facial hair, freckles, moles and other distinctive marks exactly, "
+    "with only the accessories that are visible in image 1. Plain fitted black crew-neck athletic t-shirt without logos. Plain flat uniform chroma-key green "
+    "studio background without shadows, soft even neutral white studio lighting on the person, sharp focus, true photographic detail with a refined clean finish. "
     "Not a cartoon, not anime, not a caricature, no beautification, no added makeup.")
 FULL_PROMPT = (
     "Full-body studio photo of the exact same person as in image 1, standing upright facing the camera, arms relaxed "
     "at the sides slightly away from the body, feet hip-width apart, the whole body visible from the top of the head "
     "to the shoes with a small margin. {build}. Plain fitted black crew-neck athletic t-shirt, black athletic shorts "
-    "and minimal white sneakers. Preserve the face, skin tone, hair, facial hair, glasses and distinctive marks of "
-    "image 1 exactly. Plain uniform light grey studio background, soft even lighting, semi-realistic premium "
+    "and minimal black sneakers. Preserve the face, skin tone, hair, facial hair, accessories and distinctive marks "
+    "of image 1 exactly. Plain flat uniform chroma-key green studio background without shadows, soft even neutral "
+    "white lighting on the person, semi-realistic premium "
     "photographic finish. Not a cartoon, not anime, not a caricature.")
 NEUTRAL_BUILD = "A medium build of average proportions"
 BUST_WH, FULL_WH = (1024, 1024), (768, 1536)
@@ -150,7 +151,7 @@ def sanitise(src, dst, face=None, long_side=1024):
     if s < 1:
         im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
     clean = Image.new("RGB", im.size)
-    clean.putdata(list(im.getdata()))  # a fresh image: no info dict, no exif, no icc
+    clean.frombytes(im.tobytes())  # a fresh image: no info dict, no exif, no icc
     clean.save(dst, "PNG", optimize=True)
     return dst
 
@@ -165,12 +166,13 @@ def key_backdrop(rgb):
     f = rgb.astype(np.float32) / 255
     H, W = rgb.shape[:2]
     b = max(4, int(0.02 * min(H, W)))
-    border = np.concatenate([f[:b].reshape(-1, 3), f[:, :b].reshape(-1, 3), f[:, -b:].reshape(-1, 3)])  # not the bottom: a bust is cut there
+    up = int(0.35 * H)  # top edge and the upper sides only: a bust's shoulders reach the sides and the bottom
+    border = np.concatenate([f[:b].reshape(-1, 3), f[:up, :b].reshape(-1, 3), f[:up, -b:].reshape(-1, 3)])
     bg = np.median(border, 0)
     lab = rgb2lab(f)
     dist = np.linalg.norm(lab - rgb2lab(bg[None, None]), axis=-1)
     # the backdrop has a soft gradient: the threshold follows the border's own spread
-    bd = np.concatenate([dist[:b].ravel(), dist[:, :b].ravel(), dist[:, -b:].ravel()])
+    bd = np.concatenate([dist[:b].ravel(), dist[:up, :b].ravel(), dist[:up, -b:].ravel()])
     lo = float(np.percentile(bd, 99)) + 2.0
     hi = lo + 8.0
     fg = binary_opening(dist > lo, iterations=2)
@@ -185,7 +187,10 @@ def key_backdrop(rgb):
     if nh:
         hs = np.bincount(holes.ravel())
         hd = np.bincount(holes.ravel(), weights=dist.ravel()) / np.maximum(hs, 1)
-        clear = (hs > 40) & (hd < lo + 3)
+        ys = np.where(filled.any(1))[0]
+        cy = np.bincount(holes.ravel(), weights=np.repeat(np.arange(H), W).astype(np.float64)) / np.maximum(hs, 1)
+        # only below the head (glass lenses show the backdrop too, and must stay opaque)
+        clear = (hs > 40) & (hd < lo + 3) & (cy > ys[0] + 0.38 * (ys[-1] - ys[0]))
         clear[0] = False
         filled &= ~clear[holes]
     fg = filled
@@ -197,6 +202,9 @@ def key_backdrop(rgb):
     out = f.copy()
     m = (a > 0.02) & (a < 0.98)
     out[m] = np.clip((f[m] - (1 - a[m, None]) * bg) / a[m, None], 0, 1)
+    if bg[1] > bg[0] + 0.15 and bg[1] > bg[2] + 0.15:  # chroma green: despill the rim (no green fringe on hair/skin)
+        rim = (a < 0.995) | ~binary_erosion(a > 0.5, iterations=3)
+        out[..., 1] = np.where(rim, np.minimum(out[..., 1], np.maximum(out[..., 0], out[..., 2])), out[..., 1])
     rgba = np.dstack([out * 255, a * 255]).round().clip(0, 255).astype(np.uint8)
     return rgba, {"backdrop": [round(float(v) * 255) for v in bg], "keyLo": round(lo, 1)}
 
