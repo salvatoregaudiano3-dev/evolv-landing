@@ -1,0 +1,434 @@
+[
+ {
+  "id": "m_full_top_white@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_top_white@very-slim.png"
+ },
+ {
+  "id": "m_wbust_top_white@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_wbust@very-slim.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_wbust_top_white@very-slim.png"
+ },
+ {
+  "id": "m_full_top_olive@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_top_olive@very-slim.png"
+ },
+ {
+  "id": "m_wbust_top_olive@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_wbust@very-slim.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_wbust_top_olive@very-slim.png"
+ },
+ {
+  "id": "m_full_bottom_jeans@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length slim mid-blue denim jeans, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_bottom_jeans@very-slim.png"
+ },
+ {
+  "id": "m_full_bottom_joggers@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length light grey cotton jogger trousers, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_bottom_joggers@very-slim.png"
+ },
+ {
+  "id": "m_full_shoes_white@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: add only plain white low-top leather sneakers on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_shoes_white@very-slim.png"
+ },
+ {
+  "id": "m_full_shoes_run@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: add only black running shoes with white soles on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_shoes_run@very-slim.png"
+ },
+ {
+  "id": "m_full_watch@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a black sports wristwatch on the left wrist. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_watch@very-slim.png"
+ },
+ {
+  "id": "m_full_top_white@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_top_white@very-full.png"
+ },
+ {
+  "id": "m_wbust_top_white@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_wbust@very-full.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_wbust_top_white@very-full.png"
+ },
+ {
+  "id": "m_full_top_olive@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_top_olive@very-full.png"
+ },
+ {
+  "id": "m_wbust_top_olive@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_wbust@very-full.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_wbust_top_olive@very-full.png"
+ },
+ {
+  "id": "m_full_bottom_jeans@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length slim mid-blue denim jeans, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_bottom_jeans@very-full.png"
+ },
+ {
+  "id": "m_full_bottom_joggers@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length light grey cotton jogger trousers, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_bottom_joggers@very-full.png"
+ },
+ {
+  "id": "m_full_shoes_white@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: add only plain white low-top leather sneakers on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_shoes_white@very-full.png"
+ },
+ {
+  "id": "m_full_shoes_run@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: add only black running shoes with white soles on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_shoes_run@very-full.png"
+ },
+ {
+  "id": "m_full_watch@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a black sports wristwatch on the left wrist. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_watch@very-full.png"
+ },
+ {
+  "id": "f_full_top_white@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_top_white@very-slim.png"
+ },
+ {
+  "id": "f_wbust_top_white@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_wbust@very-slim.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_wbust_top_white@very-slim.png"
+ },
+ {
+  "id": "f_full_top_olive@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_top_olive@very-slim.png"
+ },
+ {
+  "id": "f_wbust_top_olive@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_wbust@very-slim.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_wbust_top_olive@very-slim.png"
+ },
+ {
+  "id": "f_full_bottom_jeans@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length slim mid-blue denim jeans, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_bottom_jeans@very-slim.png"
+ },
+ {
+  "id": "f_full_bottom_joggers@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length light grey cotton jogger trousers, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_bottom_joggers@very-slim.png"
+ },
+ {
+  "id": "f_full_shoes_white@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: add only plain white low-top leather sneakers on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_shoes_white@very-slim.png"
+ },
+ {
+  "id": "f_full_shoes_run@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: add only black running shoes with white soles on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_shoes_run@very-slim.png"
+ },
+ {
+  "id": "f_full_watch@very-slim",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a black sports wristwatch on the left wrist. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-slim.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_watch@very-slim.png"
+ },
+ {
+  "id": "f_full_top_white@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_top_white@very-full.png"
+ },
+ {
+  "id": "f_wbust_top_white@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_wbust@very-full.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_wbust_top_white@very-full.png"
+ },
+ {
+  "id": "f_full_top_olive@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_top_olive@very-full.png"
+ },
+ {
+  "id": "f_wbust_top_olive@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_wbust@very-full.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_wbust_top_olive@very-full.png"
+ },
+ {
+  "id": "f_full_bottom_jeans@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length slim mid-blue denim jeans, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_bottom_jeans@very-full.png"
+ },
+ {
+  "id": "f_full_bottom_joggers@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length light grey cotton jogger trousers, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_bottom_joggers@very-full.png"
+ },
+ {
+  "id": "f_full_shoes_white@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: add only plain white low-top leather sneakers on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_shoes_white@very-full.png"
+ },
+ {
+  "id": "f_full_shoes_run@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: add only black running shoes with white soles on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_shoes_run@very-full.png"
+ },
+ {
+  "id": "f_full_watch@very-full",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a black sports wristwatch on the left wrist. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full@very-full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_watch@very-full.png"
+ }
+]

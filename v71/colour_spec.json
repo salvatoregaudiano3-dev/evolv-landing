@@ -1,0 +1,146 @@
+[
+ {
+  "id": "m_head_hair_a~chestnut",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to warm chestnut brown, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head_hair_a.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_a~chestnut.png"
+ },
+ {
+  "id": "m_head_hair_a~honey",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to dark honey blonde, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head_hair_a.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_a~honey.png"
+ },
+ {
+  "id": "m_head_hair_b~chestnut",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to warm chestnut brown, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head_hair_b.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_b~chestnut.png"
+ },
+ {
+  "id": "m_head_hair_b~honey",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to dark honey blonde, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head_hair_b.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_b~honey.png"
+ },
+ {
+  "id": "m_head_hair_c~chestnut",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to warm chestnut brown, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head_hair_c.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_c~chestnut.png"
+ },
+ {
+  "id": "m_head_hair_c~honey",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to dark honey blonde, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head_hair_c.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_c~honey.png"
+ },
+ {
+  "id": "f_head_hair_a~chestnut",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to warm chestnut brown, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head_hair_a.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_a~chestnut.png"
+ },
+ {
+  "id": "f_head_hair_a~honey",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to dark honey blonde, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head_hair_a.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_a~honey.png"
+ },
+ {
+  "id": "f_head_hair_b~chestnut",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to warm chestnut brown, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head_hair_b.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_b~chestnut.png"
+ },
+ {
+  "id": "f_head_hair_b~honey",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to dark honey blonde, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head_hair_b.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_b~honey.png"
+ },
+ {
+  "id": "f_head_hair_c~chestnut",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to warm chestnut brown, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head_hair_c.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_c~chestnut.png"
+ },
+ {
+  "id": "f_head_hair_c~honey",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the colour of the hair on the head to dark honey blonde, natural realistic hair colour with highlights and shadows. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head_hair_c.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_c~honey.png"
+ }
+]

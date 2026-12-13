@@ -1,0 +1,418 @@
+[
+ {
+  "id": "heal_m_full_very-slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_very-slim/crop.png",
+  "mask": "graft/m_full_very-slim/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_very-slim/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_very-slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_very-slim/crop.png",
+  "mask": "graft/m_wbust_very-slim/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_very-slim/heal.png"
+ },
+ {
+  "id": "heal_m_full_slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_slim/crop.png",
+  "mask": "graft/m_full_slim/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_slim/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_slim/crop.png",
+  "mask": "graft/m_wbust_slim/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_slim/heal.png"
+ },
+ {
+  "id": "heal_m_full_medium",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_medium/crop.png",
+  "mask": "graft/m_full_medium/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_medium/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_medium",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_medium/crop.png",
+  "mask": "graft/m_wbust_medium/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_medium/heal.png"
+ },
+ {
+  "id": "heal_m_full_athletic",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_athletic/crop.png",
+  "mask": "graft/m_full_athletic/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_athletic/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_athletic",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_athletic/crop.png",
+  "mask": "graft/m_wbust_athletic/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_athletic/heal.png"
+ },
+ {
+  "id": "heal_m_full_muscular",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_muscular/crop.png",
+  "mask": "graft/m_full_muscular/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_muscular/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_muscular",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_muscular/crop.png",
+  "mask": "graft/m_wbust_muscular/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_muscular/heal.png"
+ },
+ {
+  "id": "heal_m_full_stocky",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_stocky/crop.png",
+  "mask": "graft/m_full_stocky/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_stocky/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_stocky",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_stocky/crop.png",
+  "mask": "graft/m_wbust_stocky/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_stocky/heal.png"
+ },
+ {
+  "id": "heal_m_full_full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_full/crop.png",
+  "mask": "graft/m_full_full/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_full/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_full/crop.png",
+  "mask": "graft/m_wbust_full/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_full/heal.png"
+ },
+ {
+  "id": "heal_m_full_very-full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_full_very-full/crop.png",
+  "mask": "graft/m_full_very-full/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_full_very-full/heal.png"
+ },
+ {
+  "id": "heal_m_wbust_very-full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a man's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/m_wbust_very-full/crop.png",
+  "mask": "graft/m_wbust_very-full/band.png",
+  "refs": [
+   "refs/m_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/m_wbust_very-full/heal.png"
+ },
+ {
+  "id": "heal_f_full_very-slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_very-slim/crop.png",
+  "mask": "graft/f_full_very-slim/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_very-slim/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_very-slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_very-slim/crop.png",
+  "mask": "graft/f_wbust_very-slim/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_very-slim/heal.png"
+ },
+ {
+  "id": "heal_f_full_slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_slim/crop.png",
+  "mask": "graft/f_full_slim/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_slim/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_slim",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_slim/crop.png",
+  "mask": "graft/f_wbust_slim/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_slim/heal.png"
+ },
+ {
+  "id": "heal_f_full_medium",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_medium/crop.png",
+  "mask": "graft/f_full_medium/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_medium/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_medium",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_medium/crop.png",
+  "mask": "graft/f_wbust_medium/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_medium/heal.png"
+ },
+ {
+  "id": "heal_f_full_athletic",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_athletic/crop.png",
+  "mask": "graft/f_full_athletic/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_athletic/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_athletic",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_athletic/crop.png",
+  "mask": "graft/f_wbust_athletic/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_athletic/heal.png"
+ },
+ {
+  "id": "heal_f_full_muscular",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_muscular/crop.png",
+  "mask": "graft/f_full_muscular/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_muscular/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_muscular",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_muscular/crop.png",
+  "mask": "graft/f_wbust_muscular/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_muscular/heal.png"
+ },
+ {
+  "id": "heal_f_full_curvy",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_curvy/crop.png",
+  "mask": "graft/f_full_curvy/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_curvy/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_curvy",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_curvy/crop.png",
+  "mask": "graft/f_wbust_curvy/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_curvy/heal.png"
+ },
+ {
+  "id": "heal_f_full_full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_full/crop.png",
+  "mask": "graft/f_full_full/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_full/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_full/crop.png",
+  "mask": "graft/f_wbust_full/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_full/heal.png"
+ },
+ {
+  "id": "heal_f_full_very-full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_full_very-full/crop.png",
+  "mask": "graft/f_full_very-full/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_full_very-full/heal.png"
+ },
+ {
+  "id": "heal_f_wbust_very-full",
+  "type": "heal",
+  "prompt": "Photorealistic studio photograph of a woman's chin, jaw and neck above a black crew-neck t-shirt: one continuous natural neck joining the jaw, the same skin tone and soft light as the face, natural shading under the jaw, no seam, no line, no colour step. Plain light grey background.",
+  "image": "graft/f_wbust_very-full/crop.png",
+  "mask": "graft/f_wbust_very-full/band.png",
+  "refs": [
+   "refs/f_master_grey.png"
+  ],
+  "strength": 0.75,
+  "seed": 7,
+  "out": "graft/f_wbust_very-full/heal.png"
+ }
+]

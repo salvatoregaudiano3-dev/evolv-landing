@@ -1,0 +1,366 @@
+[
+ {
+  "id": "gen_m_full_very-slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_full_very-slim.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/m_full_very-slim.png"
+ },
+ {
+  "id": "gen_m_wbust_very-slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_wbust_very-slim.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/m_wbust_very-slim.png"
+ },
+ {
+  "id": "gen_m_full_slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_full_slim.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/m_full_slim.png"
+ },
+ {
+  "id": "gen_m_wbust_slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_wbust_slim.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/m_wbust_slim.png"
+ },
+ {
+  "id": "gen_m_full_athletic",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_full_athletic.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/m_full_athletic.png"
+ },
+ {
+  "id": "gen_m_wbust_athletic",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background. No tattoos, no jewellery, arms relaxed slightly away from the body with both hands fully visible.",
+  "refs": [
+   "refs/m_wbust_athletic.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 1007,
+  "out": "gen/m_wbust_athletic.png"
+ },
+ {
+  "id": "gen_m_full_muscular",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_full_muscular.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/m_full_muscular.png"
+ },
+ {
+  "id": "gen_m_wbust_muscular",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background. No tattoos, no jewellery, arms relaxed slightly away from the body with both hands fully visible.",
+  "refs": [
+   "refs/m_wbust_muscular.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 1007,
+  "out": "gen/m_wbust_muscular.png"
+ },
+ {
+  "id": "gen_m_full_stocky",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_full_stocky.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/m_full_stocky.png"
+ },
+ {
+  "id": "gen_m_wbust_stocky",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_wbust_stocky.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/m_wbust_stocky.png"
+ },
+ {
+  "id": "gen_m_full_full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_full_full.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/m_full_full.png"
+ },
+ {
+  "id": "gen_m_wbust_full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/m_wbust_full.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/m_wbust_full.png"
+ },
+ {
+  "id": "gen_m_wbust_very-full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background. No tattoos, no jewellery, arms relaxed slightly away from the body with both hands fully visible.",
+  "refs": [
+   "refs/m_wbust_very-full.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 1007,
+  "out": "gen/m_wbust_very-full.png"
+ },
+ {
+  "id": "gen_f_full_very-slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background. No tattoos, no jewellery, arms relaxed slightly away from the body with both hands fully visible.",
+  "refs": [
+   "refs/f_full_very-slim.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 1007,
+  "out": "gen/f_full_very-slim.png"
+ },
+ {
+  "id": "gen_f_wbust_very-slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_wbust_very-slim.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/f_wbust_very-slim.png"
+ },
+ {
+  "id": "gen_f_full_slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background. No tattoos, no jewellery, arms relaxed slightly away from the body with both hands fully visible.",
+  "refs": [
+   "refs/f_full_slim.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 2007,
+  "out": "gen/f_full_slim.png"
+ },
+ {
+  "id": "gen_f_wbust_slim",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_wbust_slim.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/f_wbust_slim.png"
+ },
+ {
+  "id": "gen_f_full_athletic",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_full_athletic.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/f_full_athletic.png"
+ },
+ {
+  "id": "gen_f_wbust_athletic",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_wbust_athletic.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/f_wbust_athletic.png"
+ },
+ {
+  "id": "gen_f_full_muscular",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_full_muscular.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/f_full_muscular.png"
+ },
+ {
+  "id": "gen_f_wbust_muscular",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_wbust_muscular.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/f_wbust_muscular.png"
+ },
+ {
+  "id": "gen_f_full_curvy",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_full_curvy.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/f_full_curvy.png"
+ },
+ {
+  "id": "gen_f_wbust_curvy",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_wbust_curvy.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/f_wbust_curvy.png"
+ },
+ {
+  "id": "gen_f_full_full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_full_full.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/f_full_full.png"
+ },
+ {
+  "id": "gen_f_wbust_full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_wbust_full.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/f_wbust_full.png"
+ },
+ {
+  "id": "gen_f_full_very-full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_full_very-full.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "gen/f_full_very-full.png"
+ },
+ {
+  "id": "gen_f_wbust_very-full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same woman as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, dark hair pulled back and skin tone. Keep exactly the framing, head size and position, shoulders and chest-up crop of image 1. Fitted plain black crew-neck t-shirt without logos. Natural even skin on face and neck, no seam. Soft even studio light, plain light grey seamless background.",
+  "refs": [
+   "refs/f_wbust_very-full.png",
+   "refs/f_master_grey.png"
+  ],
+  "w": 1024,
+  "h": 880,
+  "seed": 7,
+  "out": "gen/f_wbust_very-full.png"
+ },
+ {
+  "id": "gen_m_full_very-full",
+  "type": "gen",
+  "prompt": "Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same man as in image 2: identical face, eyes, eyebrows, nose, mouth, jaw, short dark hair and skin tone. Keep exactly the pose, body build, proportions, camera framing and position of image 1. Fitted plain black crew-neck t-shirt without logos, plain black shorts, barefoot. Natural, even skin on neck, arms and legs, realistic knees and hands. Soft even studio light, plain light grey seamless background. No tattoos, no jewellery, arms relaxed slightly away from the body with both hands fully visible.",
+  "refs": [
+   "refs/m_full_very-full.png",
+   "refs/m_master_grey.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 1007,
+  "out": "gen/m_full_very-full.png"
+ }
+]

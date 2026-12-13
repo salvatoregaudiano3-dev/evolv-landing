@@ -1,0 +1,4032 @@
+{
+ "version": "v7.1",
+ "canvas": {
+  "full": [
+   1024,
+   2048
+  ],
+  "wbust": [
+   1536,
+   1536
+  ]
+ },
+ "chestY": 1300,
+ "bases": {
+  "m": {
+   "full": {
+    "very-slim": "bases/m_full_very-slim.png",
+    "slim": "bases/m_full_slim.png",
+    "medium": "bases/m_full_medium.png",
+    "athletic": "bases/m_full_athletic.png",
+    "muscular": "bases/m_full_muscular.png",
+    "stocky": "bases/m_full_stocky.png",
+    "full": "bases/m_full_full.png",
+    "very-full": "bases/m_full_very-full.png"
+   },
+   "wbust": {
+    "very-slim": "bases/m_wbust_very-slim.png",
+    "slim": "bases/m_wbust_slim.png",
+    "medium": "bases/m_wbust_medium.png",
+    "athletic": "bases/m_wbust_athletic.png",
+    "muscular": "bases/m_wbust_muscular.png",
+    "stocky": "bases/m_wbust_stocky.png",
+    "full": "bases/m_wbust_full.png",
+    "very-full": "bases/m_wbust_very-full.png"
+   }
+  },
+  "f": {
+   "full": {
+    "very-slim": "bases/f_full_very-slim.png",
+    "slim": "bases/f_full_slim.png",
+    "medium": "bases/f_full_medium.png",
+    "athletic": "bases/f_full_athletic.png",
+    "muscular": "bases/f_full_muscular.png",
+    "curvy": "bases/f_full_curvy.png",
+    "full": "bases/f_full_full.png",
+    "very-full": "bases/f_full_very-full.png"
+   },
+   "wbust": {
+    "very-slim": "bases/f_wbust_very-slim.png",
+    "slim": "bases/f_wbust_slim.png",
+    "medium": "bases/f_wbust_medium.png",
+    "athletic": "bases/f_wbust_athletic.png",
+    "muscular": "bases/f_wbust_muscular.png",
+    "curvy": "bases/f_wbust_curvy.png",
+    "full": "bases/f_wbust_full.png",
+    "very-full": "bases/f_wbust_very-full.png"
+   }
+  }
+ },
+ "split": {
+  "m_full_very-slim": {
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  "m_wbust_very-slim": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "m_full_slim": {
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  "m_wbust_slim": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "m_full_medium": {
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  "m_wbust_medium": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "m_full_athletic": {
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  "m_wbust_athletic": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "m_full_muscular": {
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  "m_wbust_muscular": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "m_full_stocky": {
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  "m_wbust_stocky": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "m_full_full": {
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  "m_wbust_full": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "m_full_very-full": {
+   "rampTop": 353,
+   "rampBottom": 372
+  },
+  "m_wbust_very-full": {
+   "rampTop": 552,
+   "rampBottom": 595
+  },
+  "f_full_very-slim": {
+   "rampTop": 503,
+   "rampBottom": 517
+  },
+  "f_wbust_very-slim": {
+   "rampTop": 649,
+   "rampBottom": 690
+  },
+  "f_full_slim": {
+   "rampTop": 505,
+   "rampBottom": 519
+  },
+  "f_wbust_slim": {
+   "rampTop": 649,
+   "rampBottom": 690
+  },
+  "f_full_medium": {
+   "rampTop": 506,
+   "rampBottom": 520
+  },
+  "f_wbust_medium": {
+   "rampTop": 649,
+   "rampBottom": 690
+  },
+  "f_full_athletic": {
+   "rampTop": 501,
+   "rampBottom": 515
+  },
+  "f_wbust_athletic": {
+   "rampTop": 649,
+   "rampBottom": 690
+  },
+  "f_full_muscular": {
+   "rampTop": 500,
+   "rampBottom": 514
+  },
+  "f_wbust_muscular": {
+   "rampTop": 649,
+   "rampBottom": 690
+  },
+  "f_full_curvy": {
+   "rampTop": 508,
+   "rampBottom": 522
+  },
+  "f_wbust_curvy": {
+   "rampTop": 649,
+   "rampBottom": 690
+  },
+  "f_full_full": {
+   "rampTop": 509,
+   "rampBottom": 523
+  },
+  "f_wbust_full": {
+   "rampTop": 649,
+   "rampBottom": 690
+  },
+  "f_full_very-full": {
+   "rampTop": 512,
+   "rampBottom": 526
+  },
+  "f_wbust_very-full": {
+   "rampTop": 649,
+   "rampBottom": 690
+  }
+ },
+ "headAffine": {
+  "m_full_very-slim": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   117.36999999999998
+  ],
+  "m_wbust_very-slim": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "m_full_slim": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   117.36999999999998
+  ],
+  "m_wbust_slim": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "m_full_medium": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   117.36999999999998
+  ],
+  "m_wbust_medium": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "m_full_athletic": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   117.36999999999998
+  ],
+  "m_wbust_athletic": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "m_full_muscular": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   117.36999999999998
+  ],
+  "m_wbust_muscular": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "m_full_stocky": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   117.36999999999998
+  ],
+  "m_wbust_stocky": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "m_full_full": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   117.36999999999998
+  ],
+  "m_wbust_full": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "m_full_very-full": [
+   0.43000000000000005,
+   0.0,
+   0.0,
+   0.43000000000000005,
+   288.65999999999997,
+   116.36999999999998
+  ],
+  "m_wbust_very-full": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_very-slim": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   282.64
+  ],
+  "f_wbust_very-slim": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_slim": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   284.64
+  ],
+  "f_wbust_slim": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_medium": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   285.64
+  ],
+  "f_wbust_medium": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_athletic": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   280.64
+  ],
+  "f_wbust_athletic": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_muscular": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   279.64
+  ],
+  "f_wbust_muscular": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_curvy": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   287.64
+  ],
+  "f_wbust_curvy": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_full": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   288.64
+  ],
+  "f_wbust_full": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ],
+  "f_full_very-full": [
+   0.34,
+   0.0,
+   0.0,
+   0.34,
+   335.32,
+   291.64
+  ],
+  "f_wbust_very-full": [
+   1.0,
+   0.0,
+   0.0,
+   1.0,
+   256.0,
+   0.0
+  ]
+ },
+ "layers": [
+  {
+   "id": "hair_b",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_b.png",
+   "box": [
+    552,
+    148,
+    440,
+    500
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.88,
+    "driftOutside_p99DE": 16.2,
+    "editShiftPx": [
+     -0.94,
+     1.55
+    ],
+    "layerPx": 70803
+   },
+   "full": {
+    "src": "layers/m_head_hair_b@full.png",
+    "box": [
+     416,
+     180,
+     188,
+     216
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_b~light.png",
+      "box": [
+       552,
+       148,
+       440,
+       500
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_b@full~light.png",
+      "box": [
+       416,
+       180,
+       188,
+       216
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_b~deep.png",
+      "box": [
+       552,
+       148,
+       440,
+       500
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_b@full~deep.png",
+      "box": [
+       416,
+       180,
+       188,
+       216
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_c",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_c.png",
+   "box": [
+    476,
+    124,
+    604,
+    704
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.96,
+    "driftOutside_p99DE": 30.83,
+    "editShiftPx": [
+     0.0,
+     0.0
+    ],
+    "layerPx": 158893
+   },
+   "full": {
+    "src": "layers/m_head_hair_c@full.png",
+    "box": [
+     384,
+     168,
+     260,
+     276
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_c~light.png",
+      "box": [
+       476,
+       124,
+       604,
+       704
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_c@full~light.png",
+      "box": [
+       384,
+       168,
+       260,
+       276
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_c~deep.png",
+      "box": [
+       476,
+       124,
+       604,
+       704
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_c@full~deep.png",
+      "box": [
+       384,
+       168,
+       260,
+       276
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "beard_1",
+   "g": "m",
+   "slot": "beard",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_beard_1.png",
+   "box": [
+    580,
+    516,
+    380,
+    280
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.34,
+    "driftOutside_p99DE": 10.89,
+    "editShiftPx": [
+     0.39,
+     -0.78
+    ],
+    "layerPx": 56980
+   },
+   "full": {
+    "src": "layers/m_head_beard_1@full.png",
+    "box": [
+     428,
+     336,
+     164,
+     124
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_beard_1~light.png",
+      "box": [
+       580,
+       516,
+       380,
+       280
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_beard_1@full~light.png",
+      "box": [
+       428,
+       336,
+       164,
+       124
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_beard_1~deep.png",
+      "box": [
+       580,
+       516,
+       380,
+       280
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_beard_1@full~deep.png",
+      "box": [
+       428,
+       336,
+       164,
+       124
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "beard_2",
+   "g": "m",
+   "slot": "beard",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_beard_2.png",
+   "box": [
+    580,
+    516,
+    408,
+    276
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.11,
+    "driftOutside_p99DE": 10.82,
+    "editShiftPx": [
+     0.99,
+     -0.4
+    ],
+    "layerPx": 63093
+   },
+   "full": {
+    "src": "layers/m_head_beard_2@full.png",
+    "box": [
+     428,
+     336,
+     176,
+     124
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_beard_2~light.png",
+      "box": [
+       580,
+       516,
+       408,
+       276
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_beard_2@full~light.png",
+      "box": [
+       428,
+       336,
+       176,
+       124
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_beard_2~deep.png",
+      "box": [
+       580,
+       516,
+       408,
+       276
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_beard_2@full~deep.png",
+      "box": [
+       428,
+       336,
+       176,
+       124
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "glasses",
+   "g": "m",
+   "slot": "headAcc",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_glasses.png",
+   "box": [
+    564,
+    372,
+    420,
+    164
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.04,
+    "driftOutside_p99DE": 12.47,
+    "editShiftPx": [
+     -0.95,
+     -0.79
+    ],
+    "layerPx": 29607
+   },
+   "full": {
+    "src": "layers/m_head_glasses@full.png",
+    "box": [
+     420,
+     276,
+     184,
+     72
+    ]
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "m",
+   "slot": "top",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/m_full_top_white.png",
+   "box": [
+    176,
+    432,
+    656,
+    840
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.69,
+    "driftOutside_p99DE": 14.95,
+    "editShiftPx": [
+     1.1,
+     1.98
+    ],
+    "layerPx": 240608
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_top_white~light.png",
+      "box": [
+       176,
+       432,
+       656,
+       840
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_top_white~deep.png",
+      "box": [
+       176,
+       432,
+       656,
+       840
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "m",
+   "slot": "top",
+   "space": "wbust",
+   "build": "medium",
+   "src": "layers/m_wbust_top_white.png",
+   "box": [
+    180,
+    740,
+    1168,
+    580
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.32,
+    "driftOutside_p99DE": 15.03,
+    "editShiftPx": [
+     2.38,
+     1.37
+    ],
+    "layerPx": 472229
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_wbust_top_white~light.png",
+      "box": [
+       180,
+       740,
+       1168,
+       580
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_wbust_top_white~deep.png",
+      "box": [
+       180,
+       740,
+       1168,
+       580
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "m",
+   "slot": "top",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/m_full_top_olive.png",
+   "box": [
+    176,
+    432,
+    600,
+    824
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.67,
+    "driftOutside_p99DE": 13.48,
+    "editShiftPx": [
+     1.1,
+     1.84
+    ],
+    "layerPx": 237489
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_top_olive~light.png",
+      "box": [
+       176,
+       432,
+       600,
+       824
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_top_olive~deep.png",
+      "box": [
+       176,
+       432,
+       600,
+       824
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "m",
+   "slot": "top",
+   "space": "wbust",
+   "build": "medium",
+   "src": "layers/m_wbust_top_olive.png",
+   "box": [
+    180,
+    744,
+    1168,
+    584
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.99,
+    "driftOutside_p99DE": 13.77,
+    "editShiftPx": [
+     2.13,
+     1.49
+    ],
+    "layerPx": 480111
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_wbust_top_olive~light.png",
+      "box": [
+       180,
+       744,
+       1168,
+       584
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_wbust_top_olive~deep.png",
+      "box": [
+       180,
+       744,
+       1168,
+       584
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bottom_jeans",
+   "g": "m",
+   "slot": "bottom",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/m_full_bottom_jeans.png",
+   "box": [
+    180,
+    728,
+    664,
+    1272
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.87,
+    "driftOutside_p99DE": 15.37,
+    "editShiftPx": [
+     -2.49,
+     -1.93
+    ],
+    "layerPx": 225859
+   }
+  },
+  {
+   "id": "bottom_joggers",
+   "g": "m",
+   "slot": "bottom",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/m_full_bottom_joggers.png",
+   "box": [
+    176,
+    732,
+    668,
+    1268
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.79,
+    "driftOutside_p99DE": 23.17,
+    "editShiftPx": [
+     -1.61,
+     -1.62
+    ],
+    "layerPx": 211433
+   }
+  },
+  {
+   "id": "shoes_white",
+   "g": "m",
+   "slot": "shoes",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/m_full_shoes_white.png",
+   "box": [
+    204,
+    1716,
+    620,
+    288
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.54,
+    "driftOutside_p99DE": 17.38,
+    "editShiftPx": [
+     -0.62,
+     -4.8
+    ],
+    "layerPx": 23298
+   }
+  },
+  {
+   "id": "shoes_run",
+   "g": "m",
+   "slot": "shoes",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/m_full_shoes_run.png",
+   "box": [
+    188,
+    1720,
+    648,
+    284
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.57,
+    "driftOutside_p99DE": 18.66,
+    "editShiftPx": [
+     0.18,
+     -2.2
+    ],
+    "layerPx": 39527
+   }
+  },
+  {
+   "id": "watch",
+   "g": "m",
+   "slot": "bodyAcc",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/m_full_watch.png",
+   "box": [
+    168,
+    676,
+    656,
+    556
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.7,
+    "driftOutside_p99DE": 16.63,
+    "editShiftPx": [
+     1.62,
+     3.73
+    ],
+    "layerPx": 9258
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_watch~light.png",
+      "box": [
+       168,
+       676,
+       656,
+       556
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_watch~deep.png",
+      "box": [
+       168,
+       676,
+       656,
+       556
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_b",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_b.png",
+   "box": [
+    432,
+    152,
+    708,
+    872
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.63,
+    "driftOutside_p99DE": 33.4,
+    "editShiftPx": [
+     -1.27,
+     0.64
+    ],
+    "layerPx": 209032
+   },
+   "full": {
+    "src": "layers/f_head_hair_b@full.png",
+    "box": [
+     396,
+     336,
+     240,
+     232
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_b~light.png",
+      "box": [
+       432,
+       152,
+       708,
+       872
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_b@full~light.png",
+      "box": [
+       396,
+       336,
+       240,
+       232
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_b~deep.png",
+      "box": [
+       432,
+       152,
+       708,
+       872
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_b@full~deep.png",
+      "box": [
+       396,
+       336,
+       240,
+       232
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_c",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_c.png",
+   "box": [
+    496,
+    152,
+    560,
+    872
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.07,
+    "driftOutside_p99DE": 23.75,
+    "editShiftPx": [
+     0.24,
+     2.26
+    ],
+    "layerPx": 165797
+   },
+   "full": {
+    "src": "layers/f_head_hair_c@full.png",
+    "box": [
+     416,
+     336,
+     192,
+     220
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_c~light.png",
+      "box": [
+       496,
+       152,
+       560,
+       872
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_c@full~light.png",
+      "box": [
+       416,
+       336,
+       192,
+       220
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_c~deep.png",
+      "box": [
+       496,
+       152,
+       560,
+       872
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_c@full~deep.png",
+      "box": [
+       416,
+       336,
+       192,
+       220
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "glasses",
+   "g": "f",
+   "slot": "headAcc",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_glasses.png",
+   "box": [
+    548,
+    408,
+    460,
+    184
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.69,
+    "driftOutside_p99DE": 18.34,
+    "editShiftPx": [
+     -0.0,
+     1.38
+    ],
+    "layerPx": 32758
+   },
+   "full": {
+    "src": "layers/f_head_glasses@full.png",
+    "box": [
+     432,
+     424,
+     160,
+     64
+    ]
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "f",
+   "slot": "top",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/f_full_top_white.png",
+   "box": [
+    260,
+    588,
+    508,
+    676
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.54,
+    "driftOutside_p99DE": 15.18,
+    "editShiftPx": [
+     0.55,
+     -2.41
+    ],
+    "layerPx": 193315
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_top_white~light.png",
+      "box": [
+       260,
+       588,
+       508,
+       676
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_top_white~deep.png",
+      "box": [
+       260,
+       588,
+       508,
+       676
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "f",
+   "slot": "top",
+   "space": "wbust",
+   "build": "medium",
+   "src": "layers/f_wbust_top_white.png",
+   "box": [
+    224,
+    824,
+    1104,
+    488
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.3,
+    "driftOutside_p99DE": 15.3,
+    "editShiftPx": [
+     -1.44,
+     -1.52
+    ],
+    "layerPx": 390261
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_wbust_top_white~light.png",
+      "box": [
+       224,
+       824,
+       1104,
+       488
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_wbust_top_white~deep.png",
+      "box": [
+       224,
+       824,
+       1104,
+       488
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "f",
+   "slot": "top",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/f_full_top_olive.png",
+   "box": [
+    256,
+    572,
+    512,
+    760
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.65,
+    "driftOutside_p99DE": 14.3,
+    "editShiftPx": [
+     0.85,
+     -1.21
+    ],
+    "layerPx": 191974
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_top_olive~light.png",
+      "box": [
+       256,
+       572,
+       512,
+       760
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_top_olive~deep.png",
+      "box": [
+       256,
+       572,
+       512,
+       760
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "f",
+   "slot": "top",
+   "space": "wbust",
+   "build": "medium",
+   "src": "layers/f_wbust_top_olive.png",
+   "box": [
+    196,
+    824,
+    1148,
+    484
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.59,
+    "driftOutside_p99DE": 11.73,
+    "editShiftPx": [
+     -1.59,
+     0.28
+    ],
+    "layerPx": 403214
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_wbust_top_olive~light.png",
+      "box": [
+       196,
+       824,
+       1148,
+       484
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_wbust_top_olive~deep.png",
+      "box": [
+       196,
+       824,
+       1148,
+       484
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bottom_jeans",
+   "g": "f",
+   "slot": "bottom",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/f_full_bottom_jeans.png",
+   "box": [
+    248,
+    856,
+    520,
+    1076
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.92,
+    "driftOutside_p99DE": 14.89,
+    "editShiftPx": [
+     0.99,
+     -7.26
+    ],
+    "layerPx": 192969
+   }
+  },
+  {
+   "id": "bottom_joggers",
+   "g": "f",
+   "slot": "bottom",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/f_full_bottom_joggers.png",
+   "box": [
+    248,
+    864,
+    520,
+    1140
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.56,
+    "driftOutside_p99DE": 24.36,
+    "editShiftPx": [
+     1.87,
+     -8.34
+    ],
+    "layerPx": 173235
+   }
+  },
+  {
+   "id": "shoes_white",
+   "g": "f",
+   "slot": "shoes",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/f_full_shoes_white.png",
+   "box": [
+    288,
+    1716,
+    460,
+    288
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.71,
+    "driftOutside_p99DE": 16.31,
+    "editShiftPx": [
+     0.97,
+     -10.87
+    ],
+    "layerPx": 18677
+   }
+  },
+  {
+   "id": "shoes_run",
+   "g": "f",
+   "slot": "shoes",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/f_full_shoes_run.png",
+   "box": [
+    240,
+    1716,
+    540,
+    292
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.88,
+    "driftOutside_p99DE": 17.16,
+    "editShiftPx": [
+     0.61,
+     -8.82
+    ],
+    "layerPx": 31736
+   }
+  },
+  {
+   "id": "watch",
+   "g": "f",
+   "slot": "bodyAcc",
+   "space": "full",
+   "build": "medium",
+   "src": "layers/f_full_watch.png",
+   "box": [
+    240,
+    776,
+    532,
+    456
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.73,
+    "driftOutside_p99DE": 15.78,
+    "editShiftPx": [
+     1.55,
+     -2.87
+    ],
+    "layerPx": 9322
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_watch~light.png",
+      "box": [
+       240,
+       776,
+       532,
+       456
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_watch~deep.png",
+      "box": [
+       240,
+       776,
+       532,
+       456
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_a~chestnut",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_a~chestnut.png",
+   "box": [
+    392,
+    196,
+    596,
+    704
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.45,
+    "driftOutside_p99DE": 10.34,
+    "editShiftPx": [
+     -1.39,
+     0.73
+    ],
+    "layerPx": 41413
+   },
+   "full": {
+    "src": "layers/m_head_hair_a~chestnut@full.png",
+    "box": [
+     356,
+     200,
+     248,
+     300
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_a~chestnut~light.png",
+      "box": [
+       392,
+       196,
+       596,
+       704
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_a~chestnut@full~light.png",
+      "box": [
+       356,
+       200,
+       248,
+       300
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_a~chestnut~deep.png",
+      "box": [
+       392,
+       196,
+       596,
+       704
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_a~chestnut@full~deep.png",
+      "box": [
+       356,
+       200,
+       248,
+       300
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_a~honey",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_a~honey.png",
+   "box": [
+    388,
+    196,
+    604,
+    704
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.35,
+    "driftOutside_p99DE": 10.59,
+    "editShiftPx": [
+     -1.55,
+     0.8
+    ],
+    "layerPx": 50729
+   },
+   "full": {
+    "src": "layers/m_head_hair_a~honey@full.png",
+    "box": [
+     356,
+     200,
+     248,
+     304
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_a~honey~light.png",
+      "box": [
+       388,
+       196,
+       604,
+       704
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_a~honey@full~light.png",
+      "box": [
+       356,
+       200,
+       248,
+       304
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_a~honey~deep.png",
+      "box": [
+       388,
+       196,
+       604,
+       704
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_a~honey@full~deep.png",
+      "box": [
+       356,
+       200,
+       248,
+       304
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_b~chestnut",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_b~chestnut.png",
+   "box": [
+    548,
+    144,
+    444,
+    392
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.84,
+    "driftOutside_p99DE": 9.49,
+    "editShiftPx": [
+     -1.43,
+     2.02
+    ],
+    "layerPx": 74109
+   },
+   "full": {
+    "src": "layers/m_head_hair_b~chestnut@full.png",
+    "box": [
+     412,
+     180,
+     192,
+     168
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_b~chestnut~light.png",
+      "box": [
+       548,
+       144,
+       444,
+       392
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_b~chestnut@full~light.png",
+      "box": [
+       412,
+       180,
+       192,
+       168
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_b~chestnut~deep.png",
+      "box": [
+       548,
+       144,
+       444,
+       392
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_b~chestnut@full~deep.png",
+      "box": [
+       412,
+       180,
+       192,
+       168
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_b~honey",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_b~honey.png",
+   "box": [
+    544,
+    144,
+    448,
+    404
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.83,
+    "driftOutside_p99DE": 9.49,
+    "editShiftPx": [
+     -1.41,
+     2.05
+    ],
+    "layerPx": 74170
+   },
+   "full": {
+    "src": "layers/m_head_hair_b~honey@full.png",
+    "box": [
+     412,
+     180,
+     192,
+     172
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_b~honey~light.png",
+      "box": [
+       544,
+       144,
+       448,
+       404
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_b~honey@full~light.png",
+      "box": [
+       412,
+       180,
+       192,
+       172
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_b~honey~deep.png",
+      "box": [
+       544,
+       144,
+       448,
+       404
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_b~honey@full~deep.png",
+      "box": [
+       412,
+       180,
+       192,
+       172
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_c~chestnut",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_c~chestnut.png",
+   "box": [
+    472,
+    120,
+    616,
+    640
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.18,
+    "driftOutside_p99DE": 9.0,
+    "editShiftPx": [
+     -0.24,
+     -0.31
+    ],
+    "layerPx": 132193
+   },
+   "full": {
+    "src": "layers/m_head_hair_c~chestnut@full.png",
+    "box": [
+     380,
+     168,
+     268,
+     276
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_c~chestnut~light.png",
+      "box": [
+       472,
+       120,
+       616,
+       640
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_c~chestnut@full~light.png",
+      "box": [
+       380,
+       168,
+       268,
+       276
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_c~chestnut~deep.png",
+      "box": [
+       472,
+       120,
+       616,
+       640
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_c~chestnut@full~deep.png",
+      "box": [
+       380,
+       168,
+       268,
+       276
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_c~honey",
+   "g": "m",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/m_head_hair_c~honey.png",
+   "box": [
+    472,
+    120,
+    616,
+    640
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.1,
+    "driftOutside_p99DE": 9.32,
+    "editShiftPx": [
+     0.0,
+     0.0
+    ],
+    "layerPx": 136555
+   },
+   "full": {
+    "src": "layers/m_head_hair_c~honey@full.png",
+    "box": [
+     380,
+     168,
+     268,
+     276
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_head_hair_c~honey~light.png",
+      "box": [
+       472,
+       120,
+       616,
+       640
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_c~honey@full~light.png",
+      "box": [
+       380,
+       168,
+       268,
+       276
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_head_hair_c~honey~deep.png",
+      "box": [
+       472,
+       120,
+       616,
+       640
+      ]
+     },
+     "full": {
+      "src": "layers/m_head_hair_c~honey@full~deep.png",
+      "box": [
+       380,
+       168,
+       268,
+       276
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_a~chestnut",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_a~chestnut.png",
+   "box": [
+    544,
+    152,
+    464,
+    484
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.02,
+    "driftOutside_p99DE": 15.7,
+    "editShiftPx": [
+     0.17,
+     2.26
+    ],
+    "layerPx": 92481
+   },
+   "full": {
+    "src": "layers/f_head_hair_a~chestnut@full.png",
+    "box": [
+     432,
+     336,
+     160,
+     148
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_a~chestnut~light.png",
+      "box": [
+       544,
+       152,
+       464,
+       484
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_a~chestnut@full~light.png",
+      "box": [
+       432,
+       336,
+       160,
+       148
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_a~chestnut~deep.png",
+      "box": [
+       544,
+       152,
+       464,
+       484
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_a~chestnut@full~deep.png",
+      "box": [
+       432,
+       336,
+       160,
+       148
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_a~honey",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_a~honey.png",
+   "box": [
+    540,
+    152,
+    468,
+    628
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.13,
+    "driftOutside_p99DE": 16.34,
+    "editShiftPx": [
+     -0.01,
+     2.33
+    ],
+    "layerPx": 99197
+   },
+   "full": {
+    "src": "layers/f_head_hair_a~honey@full.png",
+    "box": [
+     432,
+     336,
+     160,
+     200
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_a~honey~light.png",
+      "box": [
+       540,
+       152,
+       468,
+       628
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_a~honey@full~light.png",
+      "box": [
+       432,
+       336,
+       160,
+       200
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_a~honey~deep.png",
+      "box": [
+       540,
+       152,
+       468,
+       628
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_a~honey@full~deep.png",
+      "box": [
+       432,
+       336,
+       160,
+       200
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_b~chestnut",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_b~chestnut.png",
+   "box": [
+    440,
+    148,
+    700,
+    684
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.4,
+    "driftOutside_p99DE": 9.73,
+    "editShiftPx": [
+     -1.02,
+     0.44
+    ],
+    "layerPx": 169949
+   },
+   "full": {
+    "src": "layers/f_head_hair_b~chestnut@full.png",
+    "box": [
+     396,
+     336,
+     240,
+     232
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_b~chestnut~light.png",
+      "box": [
+       440,
+       148,
+       700,
+       684
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_b~chestnut@full~light.png",
+      "box": [
+       396,
+       336,
+       240,
+       232
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_b~chestnut~deep.png",
+      "box": [
+       440,
+       148,
+       700,
+       684
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_b~chestnut@full~deep.png",
+      "box": [
+       396,
+       336,
+       240,
+       232
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_b~honey",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_b~honey.png",
+   "box": [
+    432,
+    148,
+    704,
+    684
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.31,
+    "driftOutside_p99DE": 10.27,
+    "editShiftPx": [
+     -1.05,
+     0.45
+    ],
+    "layerPx": 176592
+   },
+   "full": {
+    "src": "layers/f_head_hair_b~honey@full.png",
+    "box": [
+     396,
+     336,
+     240,
+     232
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_b~honey~light.png",
+      "box": [
+       432,
+       148,
+       704,
+       684
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_b~honey@full~light.png",
+      "box": [
+       396,
+       336,
+       240,
+       232
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_b~honey~deep.png",
+      "box": [
+       432,
+       148,
+       704,
+       684
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_b~honey@full~deep.png",
+      "box": [
+       396,
+       336,
+       240,
+       232
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_c~chestnut",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_c~chestnut.png",
+   "box": [
+    492,
+    148,
+    568,
+    632
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.77,
+    "driftOutside_p99DE": 10.91,
+    "editShiftPx": [
+     0.0,
+     1.65
+    ],
+    "layerPx": 137023
+   },
+   "full": {
+    "src": "layers/f_head_hair_c~chestnut@full.png",
+    "box": [
+     416,
+     336,
+     192,
+     216
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_c~chestnut~light.png",
+      "box": [
+       492,
+       148,
+       568,
+       632
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_c~chestnut@full~light.png",
+      "box": [
+       416,
+       336,
+       192,
+       216
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_c~chestnut~deep.png",
+      "box": [
+       492,
+       148,
+       568,
+       632
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_c~chestnut@full~deep.png",
+      "box": [
+       416,
+       336,
+       192,
+       216
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "hair_c~honey",
+   "g": "f",
+   "slot": "hairFront",
+   "space": "wbust",
+   "build": null,
+   "src": "layers/f_head_hair_c~honey.png",
+   "box": [
+    492,
+    148,
+    568,
+    636
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.69,
+    "driftOutside_p99DE": 11.52,
+    "editShiftPx": [
+     0.05,
+     1.71
+    ],
+    "layerPx": 139890
+   },
+   "full": {
+    "src": "layers/f_head_hair_c~honey@full.png",
+    "box": [
+     416,
+     336,
+     192,
+     216
+    ]
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_head_hair_c~honey~light.png",
+      "box": [
+       492,
+       148,
+       568,
+       636
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_c~honey@full~light.png",
+      "box": [
+       416,
+       336,
+       192,
+       216
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_head_hair_c~honey~deep.png",
+      "box": [
+       492,
+       148,
+       568,
+       636
+      ]
+     },
+     "full": {
+      "src": "layers/f_head_hair_c~honey@full~deep.png",
+      "box": [
+       416,
+       336,
+       192,
+       216
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "m",
+   "slot": "top",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/m_full_top_white@very-slim.png",
+   "box": [
+    212,
+    436,
+    572,
+    816
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.6,
+    "driftOutside_p99DE": 14.96,
+    "editShiftPx": [
+     0.53,
+     -1.78
+    ],
+    "layerPx": 188814
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_top_white@very-slim~light.png",
+      "box": [
+       212,
+       436,
+       572,
+       816
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_top_white@very-slim~deep.png",
+      "box": [
+       212,
+       436,
+       572,
+       816
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "m",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-slim",
+   "src": "layers/m_wbust_top_white@very-slim.png",
+   "box": [
+    164,
+    740,
+    1216,
+    576
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.32,
+    "driftOutside_p99DE": 15.6,
+    "editShiftPx": [
+     2.26,
+     1.64
+    ],
+    "layerPx": 477277
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_wbust_top_white@very-slim~light.png",
+      "box": [
+       164,
+       740,
+       1216,
+       576
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_wbust_top_white@very-slim~deep.png",
+      "box": [
+       164,
+       740,
+       1216,
+       576
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "m",
+   "slot": "top",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/m_full_top_olive@very-slim.png",
+   "box": [
+    224,
+    436,
+    536,
+    800
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.59,
+    "driftOutside_p99DE": 16.95,
+    "editShiftPx": [
+     0.23,
+     -4.86
+    ],
+    "layerPx": 183942
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_top_olive@very-slim~light.png",
+      "box": [
+       224,
+       436,
+       536,
+       800
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_top_olive@very-slim~deep.png",
+      "box": [
+       224,
+       436,
+       536,
+       800
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "m",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-slim",
+   "src": "layers/m_wbust_top_olive@very-slim.png",
+   "box": [
+    164,
+    744,
+    1216,
+    568
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.01,
+    "driftOutside_p99DE": 13.77,
+    "editShiftPx": [
+     0.43,
+     3.89
+    ],
+    "layerPx": 474847
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_wbust_top_olive@very-slim~light.png",
+      "box": [
+       164,
+       744,
+       1216,
+       568
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_wbust_top_olive@very-slim~deep.png",
+      "box": [
+       164,
+       744,
+       1216,
+       568
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bottom_jeans",
+   "g": "m",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/m_full_bottom_jeans@very-slim.png",
+   "box": [
+    192,
+    728,
+    640,
+    1228
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.64,
+    "driftOutside_p99DE": 18.76,
+    "editShiftPx": [
+     -3.65,
+     -5.11
+    ],
+    "layerPx": 227252
+   }
+  },
+  {
+   "id": "bottom_joggers",
+   "g": "m",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/m_full_bottom_joggers@very-slim.png",
+   "box": [
+    192,
+    728,
+    640,
+    1228
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.48,
+    "driftOutside_p99DE": 24.32,
+    "editShiftPx": [
+     -4.35,
+     -3.82
+    ],
+    "layerPx": 203577
+   }
+  },
+  {
+   "id": "shoes_white",
+   "g": "m",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/m_full_shoes_white@very-slim.png",
+   "box": [
+    228,
+    1716,
+    576,
+    292
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.56,
+    "driftOutside_p99DE": 17.21,
+    "editShiftPx": [
+     0.28,
+     -6.68
+    ],
+    "layerPx": 24247
+   }
+  },
+  {
+   "id": "shoes_run",
+   "g": "m",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/m_full_shoes_run@very-slim.png",
+   "box": [
+    200,
+    1716,
+    628,
+    300
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.67,
+    "driftOutside_p99DE": 22.56,
+    "editShiftPx": [
+     -1.79,
+     -6.3
+    ],
+    "layerPx": 40520
+   }
+  },
+  {
+   "id": "watch",
+   "g": "m",
+   "slot": "bodyAcc",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/m_full_watch@very-slim.png",
+   "box": [
+    184,
+    676,
+    612,
+    412
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.37,
+    "driftOutside_p99DE": 13.47,
+    "editShiftPx": [
+     0.34,
+     0.65
+    ],
+    "layerPx": 9260
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_watch@very-slim~light.png",
+      "box": [
+       184,
+       676,
+       612,
+       412
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_watch@very-slim~deep.png",
+      "box": [
+       184,
+       676,
+       612,
+       412
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "m",
+   "slot": "top",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/m_full_top_white@very-full.png",
+   "box": [
+    108,
+    436,
+    804,
+    736
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.61,
+    "driftOutside_p99DE": 18.1,
+    "editShiftPx": [
+     0.57,
+     5.51
+    ],
+    "layerPx": 293652
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_top_white@very-full~light.png",
+      "box": [
+       108,
+       436,
+       804,
+       736
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_top_white@very-full~deep.png",
+      "box": [
+       108,
+       436,
+       804,
+       736
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "m",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-full",
+   "src": "layers/m_wbust_top_white@very-full.png",
+   "box": [
+    148,
+    740,
+    1248,
+    732
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.57,
+    "driftOutside_p99DE": 19.66,
+    "editShiftPx": [
+     1.36,
+     -6.55
+    ],
+    "layerPx": 642559
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_wbust_top_white@very-full~light.png",
+      "box": [
+       148,
+       740,
+       1248,
+       732
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_wbust_top_white@very-full~deep.png",
+      "box": [
+       148,
+       740,
+       1248,
+       732
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "m",
+   "slot": "top",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/m_full_top_olive@very-full.png",
+   "box": [
+    104,
+    432,
+    808,
+    760
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.49,
+    "driftOutside_p99DE": 15.76,
+    "editShiftPx": [
+     0.42,
+     4.85
+    ],
+    "layerPx": 295275
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_top_olive@very-full~light.png",
+      "box": [
+       104,
+       432,
+       808,
+       760
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_top_olive@very-full~deep.png",
+      "box": [
+       104,
+       432,
+       808,
+       760
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "m",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-full",
+   "src": "layers/m_wbust_top_olive@very-full.png",
+   "box": [
+    148,
+    740,
+    1248,
+    728
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.71,
+    "driftOutside_p99DE": 16.67,
+    "editShiftPx": [
+     1.43,
+     -3.35
+    ],
+    "layerPx": 642022
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_wbust_top_olive@very-full~light.png",
+      "box": [
+       148,
+       740,
+       1248,
+       728
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_wbust_top_olive@very-full~deep.png",
+      "box": [
+       148,
+       740,
+       1248,
+       728
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bottom_jeans",
+   "g": "m",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/m_full_bottom_jeans@very-full.png",
+   "box": [
+    104,
+    792,
+    808,
+    1216
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.94,
+    "driftOutside_p99DE": 18.51,
+    "editShiftPx": [
+     0.62,
+     -3.88
+    ],
+    "layerPx": 236458
+   }
+  },
+  {
+   "id": "bottom_joggers",
+   "g": "m",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/m_full_bottom_joggers@very-full.png",
+   "box": [
+    260,
+    728,
+    632,
+    1276
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.8,
+    "driftOutside_p99DE": 21.9,
+    "editShiftPx": [
+     -1.52,
+     0.8
+    ],
+    "layerPx": 228583
+   }
+  },
+  {
+   "id": "shoes_white",
+   "g": "m",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/m_full_shoes_white@very-full.png",
+   "box": [
+    216,
+    1716,
+    592,
+    296
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.39,
+    "driftOutside_p99DE": 16.69,
+    "editShiftPx": [
+     0.45,
+     -7.3
+    ],
+    "layerPx": 24787
+   }
+  },
+  {
+   "id": "shoes_run",
+   "g": "m",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/m_full_shoes_run@very-full.png",
+   "box": [
+    196,
+    1716,
+    628,
+    300
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.54,
+    "driftOutside_p99DE": 18.72,
+    "editShiftPx": [
+     0.15,
+     -5.15
+    ],
+    "layerPx": 42499
+   }
+  },
+  {
+   "id": "watch",
+   "g": "m",
+   "slot": "bodyAcc",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/m_full_watch@very-full.png",
+   "box": [
+    108,
+    676,
+    804,
+    492
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 5.46,
+    "driftOutside_p99DE": 13.45,
+    "editShiftPx": [
+     0.45,
+     3.79
+    ],
+    "layerPx": 5863
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/m_full_watch@very-full~light.png",
+      "box": [
+       108,
+       676,
+       804,
+       492
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/m_full_watch@very-full~deep.png",
+      "box": [
+       108,
+       676,
+       804,
+       492
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "f",
+   "slot": "top",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/f_full_top_white@very-slim.png",
+   "box": [
+    256,
+    568,
+    500,
+    704
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.69,
+    "driftOutside_p99DE": 14.34,
+    "editShiftPx": [
+     -0.04,
+     -2.18
+    ],
+    "layerPx": 167124
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_top_white@very-slim~light.png",
+      "box": [
+       256,
+       568,
+       500,
+       704
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_top_white@very-slim~deep.png",
+      "box": [
+       256,
+       568,
+       500,
+       704
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "f",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-slim",
+   "src": "layers/f_wbust_top_white@very-slim.png",
+   "box": [
+    220,
+    824,
+    1108,
+    480
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.33,
+    "driftOutside_p99DE": 14.54,
+    "editShiftPx": [
+     -0.92,
+     -0.5
+    ],
+    "layerPx": 369201
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_wbust_top_white@very-slim~light.png",
+      "box": [
+       220,
+       824,
+       1108,
+       480
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_wbust_top_white@very-slim~deep.png",
+      "box": [
+       220,
+       824,
+       1108,
+       480
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "f",
+   "slot": "top",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/f_full_top_olive@very-slim.png",
+   "box": [
+    256,
+    560,
+    504,
+    764
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.5,
+    "driftOutside_p99DE": 14.31,
+    "editShiftPx": [
+     -0.11,
+     -1.09
+    ],
+    "layerPx": 180912
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_top_olive@very-slim~light.png",
+      "box": [
+       256,
+       560,
+       504,
+       764
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_top_olive@very-slim~deep.png",
+      "box": [
+       256,
+       560,
+       504,
+       764
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "f",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-slim",
+   "src": "layers/f_wbust_top_olive@very-slim.png",
+   "box": [
+    204,
+    824,
+    1140,
+    476
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.95,
+    "driftOutside_p99DE": 12.09,
+    "editShiftPx": [
+     -1.79,
+     0.68
+    ],
+    "layerPx": 379587
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_wbust_top_olive@very-slim~light.png",
+      "box": [
+       204,
+       824,
+       1140,
+       476
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_wbust_top_olive@very-slim~deep.png",
+      "box": [
+       204,
+       824,
+       1140,
+       476
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bottom_jeans",
+   "g": "f",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/f_full_bottom_jeans@very-slim.png",
+   "box": [
+    252,
+    876,
+    488,
+    1128
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.79,
+    "driftOutside_p99DE": 15.46,
+    "editShiftPx": [
+     -0.92,
+     -7.2
+    ],
+    "layerPx": 184180
+   }
+  },
+  {
+   "id": "bottom_joggers",
+   "g": "f",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/f_full_bottom_joggers@very-slim.png",
+   "box": [
+    256,
+    780,
+    504,
+    1224
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.35,
+    "driftOutside_p99DE": 22.14,
+    "editShiftPx": [
+     -1.38,
+     -8.18
+    ],
+    "layerPx": 170523
+   }
+  },
+  {
+   "id": "shoes_white",
+   "g": "f",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/f_full_shoes_white@very-slim.png",
+   "box": [
+    292,
+    1720,
+    440,
+    272
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.6,
+    "driftOutside_p99DE": 17.7,
+    "editShiftPx": [
+     0.74,
+     -9.04
+    ],
+    "layerPx": 19074
+   }
+  },
+  {
+   "id": "shoes_run",
+   "g": "f",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/f_full_shoes_run@very-slim.png",
+   "box": [
+    256,
+    1720,
+    508,
+    276
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.84,
+    "driftOutside_p99DE": 18.28,
+    "editShiftPx": [
+     0.19,
+     -7.17
+    ],
+    "layerPx": 31960
+   }
+  },
+  {
+   "id": "watch",
+   "g": "f",
+   "slot": "bodyAcc",
+   "space": "full",
+   "build": "very-slim",
+   "src": "layers/f_full_watch@very-slim.png",
+   "box": [
+    252,
+    744,
+    504,
+    488
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.55,
+    "driftOutside_p99DE": 14.43,
+    "editShiftPx": [
+     -0.77,
+     -1.88
+    ],
+    "layerPx": 7182
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_watch@very-slim~light.png",
+      "box": [
+       252,
+       744,
+       504,
+       488
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_watch@very-slim~deep.png",
+      "box": [
+       252,
+       744,
+       504,
+       488
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "f",
+   "slot": "top",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/f_full_top_white@very-full.png",
+   "box": [
+    252,
+    580,
+    560,
+    580
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.17,
+    "driftOutside_p99DE": 14.14,
+    "editShiftPx": [
+     0.6,
+     -0.06
+    ],
+    "layerPx": 186946
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_top_white@very-full~light.png",
+      "box": [
+       252,
+       580,
+       560,
+       580
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_top_white@very-full~deep.png",
+      "box": [
+       252,
+       580,
+       560,
+       580
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_white",
+   "g": "f",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-full",
+   "src": "layers/f_wbust_top_white@very-full.png",
+   "box": [
+    164,
+    824,
+    1228,
+    488
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.55,
+    "driftOutside_p99DE": 19.22,
+    "editShiftPx": [
+     1.93,
+     0.06
+    ],
+    "layerPx": 448479
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_wbust_top_white@very-full~light.png",
+      "box": [
+       164,
+       824,
+       1228,
+       488
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_wbust_top_white@very-full~deep.png",
+      "box": [
+       164,
+       824,
+       1228,
+       488
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "f",
+   "slot": "top",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/f_full_top_olive@very-full.png",
+   "box": [
+    212,
+    572,
+    612,
+    572
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.32,
+    "driftOutside_p99DE": 14.86,
+    "editShiftPx": [
+     0.61,
+     3.72
+    ],
+    "layerPx": 198377
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_top_olive@very-full~light.png",
+      "box": [
+       212,
+       572,
+       612,
+       572
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_top_olive@very-full~deep.png",
+      "box": [
+       212,
+       572,
+       612,
+       572
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "top_olive",
+   "g": "f",
+   "slot": "top",
+   "space": "wbust",
+   "build": "very-full",
+   "src": "layers/f_wbust_top_olive@very-full.png",
+   "box": [
+    164,
+    824,
+    1228,
+    484
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.7,
+    "driftOutside_p99DE": 13.12,
+    "editShiftPx": [
+     -0.34,
+     1.51
+    ],
+    "layerPx": 451409
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_wbust_top_olive@very-full~light.png",
+      "box": [
+       164,
+       824,
+       1228,
+       484
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_wbust_top_olive@very-full~deep.png",
+      "box": [
+       164,
+       824,
+       1228,
+       484
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "bottom_jeans",
+   "g": "f",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/f_full_bottom_jeans@very-full.png",
+   "box": [
+    284,
+    956,
+    448,
+    996
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.79,
+    "driftOutside_p99DE": 13.15,
+    "editShiftPx": [
+     1.54,
+     -7.14
+    ],
+    "layerPx": 247372
+   }
+  },
+  {
+   "id": "bottom_joggers",
+   "g": "f",
+   "slot": "bottom",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/f_full_bottom_joggers@very-full.png",
+   "box": [
+    180,
+    888,
+    608,
+    1064
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.22,
+    "driftOutside_p99DE": 21.0,
+    "editShiftPx": [
+     3.26,
+     -7.25
+    ],
+    "layerPx": 240457
+   }
+  },
+  {
+   "id": "shoes_white",
+   "g": "f",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/f_full_shoes_white@very-full.png",
+   "box": [
+    280,
+    1812,
+    452,
+    164
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.67,
+    "driftOutside_p99DE": 15.58,
+    "editShiftPx": [
+     1.11,
+     -10.02
+    ],
+    "layerPx": 13662
+   }
+  },
+  {
+   "id": "shoes_run",
+   "g": "f",
+   "slot": "shoes",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/f_full_shoes_run@very-full.png",
+   "box": [
+    260,
+    1716,
+    500,
+    256
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.71,
+    "driftOutside_p99DE": 15.22,
+    "editShiftPx": [
+     0.81,
+     -8.76
+    ],
+    "layerPx": 28205
+   }
+  },
+  {
+   "id": "watch",
+   "g": "f",
+   "slot": "bodyAcc",
+   "space": "full",
+   "build": "very-full",
+   "src": "layers/f_full_watch@very-full.png",
+   "box": [
+    220,
+    748,
+    620,
+    456
+   ],
+   "metrics": {
+    "driftOutside_meanDE": 4.47,
+    "driftOutside_p99DE": 17.31,
+    "editShiftPx": [
+     0.8,
+     6.1
+    ],
+    "layerPx": 10718
+   },
+   "tones": {
+    "light": {
+     "main": {
+      "src": "layers/f_full_watch@very-full~light.png",
+      "box": [
+       220,
+       748,
+       620,
+       456
+      ]
+     }
+    },
+    "deep": {
+     "main": {
+      "src": "layers/f_full_watch@very-full~deep.png",
+      "box": [
+       220,
+       748,
+       620,
+       456
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "eyes_green",
+   "g": "m",
+   "slot": "eyes",
+   "space": "wbust",
+   "build": null,
+   "src": "eyes/m_green@wbust.png",
+   "box": [
+    684,
+    432,
+    184,
+    24
+   ],
+   "full": {
+    "src": "eyes/m_green@full.png",
+    "box": [
+     472,
+     300,
+     80,
+     16
+    ]
+   }
+  },
+  {
+   "id": "eyes_blue",
+   "g": "m",
+   "slot": "eyes",
+   "space": "wbust",
+   "build": null,
+   "src": "eyes/m_blue@wbust.png",
+   "box": [
+    684,
+    432,
+    184,
+    24
+   ],
+   "full": {
+    "src": "eyes/m_blue@full.png",
+    "box": [
+     472,
+     300,
+     80,
+     16
+    ]
+   }
+  },
+  {
+   "id": "eyes_green",
+   "g": "f",
+   "slot": "eyes",
+   "space": "wbust",
+   "build": null,
+   "src": "eyes/f_green@wbust.png",
+   "box": [
+    680,
+    488,
+    200,
+    28
+   ],
+   "full": {
+    "src": "eyes/f_green@full.png",
+    "box": [
+     480,
+     452,
+     68,
+     12
+    ]
+   }
+  },
+  {
+   "id": "eyes_blue",
+   "g": "f",
+   "slot": "eyes",
+   "space": "wbust",
+   "build": null,
+   "src": "eyes/f_blue@wbust.png",
+   "box": [
+    680,
+    488,
+    200,
+    28
+   ],
+   "full": {
+    "src": "eyes/f_blue@full.png",
+    "box": [
+     480,
+     452,
+     68,
+     12
+    ]
+   }
+  }
+ ],
+ "eyes": [],
+ "tones": {
+  "f_full_athletic": {
+   "deep": "tones/f_full_athletic~deep.png",
+   "light": "tones/f_full_athletic~light.png"
+  },
+  "f_full_curvy": {
+   "deep": "tones/f_full_curvy~deep.png",
+   "light": "tones/f_full_curvy~light.png"
+  },
+  "f_full_full": {
+   "deep": "tones/f_full_full~deep.png",
+   "light": "tones/f_full_full~light.png"
+  },
+  "f_full_medium": {
+   "deep": "tones/f_full_medium~deep.png",
+   "light": "tones/f_full_medium~light.png"
+  },
+  "f_full_muscular": {
+   "deep": "tones/f_full_muscular~deep.png",
+   "light": "tones/f_full_muscular~light.png"
+  },
+  "f_full_slim": {
+   "deep": "tones/f_full_slim~deep.png",
+   "light": "tones/f_full_slim~light.png"
+  },
+  "f_full_very-full": {
+   "deep": "tones/f_full_very-full~deep.png",
+   "light": "tones/f_full_very-full~light.png"
+  },
+  "f_full_very-slim": {
+   "deep": "tones/f_full_very-slim~deep.png",
+   "light": "tones/f_full_very-slim~light.png"
+  },
+  "f_wbust_athletic": {
+   "deep": "tones/f_wbust_athletic~deep.png",
+   "light": "tones/f_wbust_athletic~light.png"
+  },
+  "f_wbust_curvy": {
+   "deep": "tones/f_wbust_curvy~deep.png",
+   "light": "tones/f_wbust_curvy~light.png"
+  },
+  "f_wbust_full": {
+   "deep": "tones/f_wbust_full~deep.png",
+   "light": "tones/f_wbust_full~light.png"
+  },
+  "f_wbust_medium": {
+   "deep": "tones/f_wbust_medium~deep.png",
+   "light": "tones/f_wbust_medium~light.png"
+  },
+  "f_wbust_muscular": {
+   "deep": "tones/f_wbust_muscular~deep.png",
+   "light": "tones/f_wbust_muscular~light.png"
+  },
+  "f_wbust_slim": {
+   "deep": "tones/f_wbust_slim~deep.png",
+   "light": "tones/f_wbust_slim~light.png"
+  },
+  "f_wbust_very-full": {
+   "deep": "tones/f_wbust_very-full~deep.png",
+   "light": "tones/f_wbust_very-full~light.png"
+  },
+  "f_wbust_very-slim": {
+   "deep": "tones/f_wbust_very-slim~deep.png",
+   "light": "tones/f_wbust_very-slim~light.png"
+  },
+  "m_full_athletic": {
+   "deep": "tones/m_full_athletic~deep.png",
+   "light": "tones/m_full_athletic~light.png"
+  },
+  "m_full_full": {
+   "deep": "tones/m_full_full~deep.png",
+   "light": "tones/m_full_full~light.png"
+  },
+  "m_full_medium": {
+   "deep": "tones/m_full_medium~deep.png",
+   "light": "tones/m_full_medium~light.png"
+  },
+  "m_full_muscular": {
+   "deep": "tones/m_full_muscular~deep.png",
+   "light": "tones/m_full_muscular~light.png"
+  },
+  "m_full_slim": {
+   "deep": "tones/m_full_slim~deep.png",
+   "light": "tones/m_full_slim~light.png"
+  },
+  "m_full_stocky": {
+   "deep": "tones/m_full_stocky~deep.png",
+   "light": "tones/m_full_stocky~light.png"
+  },
+  "m_full_very-full": {
+   "deep": "tones/m_full_very-full~deep.png",
+   "light": "tones/m_full_very-full~light.png"
+  },
+  "m_full_very-slim": {
+   "deep": "tones/m_full_very-slim~deep.png",
+   "light": "tones/m_full_very-slim~light.png"
+  },
+  "m_wbust_athletic": {
+   "deep": "tones/m_wbust_athletic~deep.png",
+   "light": "tones/m_wbust_athletic~light.png"
+  },
+  "m_wbust_full": {
+   "deep": "tones/m_wbust_full~deep.png",
+   "light": "tones/m_wbust_full~light.png"
+  },
+  "m_wbust_medium": {
+   "deep": "tones/m_wbust_medium~deep.png",
+   "light": "tones/m_wbust_medium~light.png"
+  },
+  "m_wbust_muscular": {
+   "deep": "tones/m_wbust_muscular~deep.png",
+   "light": "tones/m_wbust_muscular~light.png"
+  },
+  "m_wbust_slim": {
+   "deep": "tones/m_wbust_slim~deep.png",
+   "light": "tones/m_wbust_slim~light.png"
+  },
+  "m_wbust_stocky": {
+   "deep": "tones/m_wbust_stocky~deep.png",
+   "light": "tones/m_wbust_stocky~light.png"
+  },
+  "m_wbust_very-full": {
+   "deep": "tones/m_wbust_very-full~deep.png",
+   "light": "tones/m_wbust_very-full~light.png"
+  },
+  "m_wbust_very-slim": {
+   "deep": "tones/m_wbust_very-slim~deep.png",
+   "light": "tones/m_wbust_very-slim~light.png"
+  }
+ },
+ "_doc": "bases include the master head (exact pixels). split rows: above rampTop the base equals the master; a head layer fades rampTop->rampBottom, the body keeps alpha from rampTop down. headAffine: master px -> canvas px [a,b,c,d,e,f] (x' = a x + c y + e, y' = b x + d y + f). Head-group layers are authored on the bust canvas (space 'wbust'); 'full' copies are placed with headAffine(full) o headAffine(wbust)^-1. box = [x,y,w,h]."
+}

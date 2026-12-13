@@ -1,0 +1,32 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 12.5,
+  "blotchPct": 0.0,
+  "blotchPct_v5": 0.0,
+  "blotchWorstDE": 13.2,
+  "blotchWorstR": 3.3,
+  "chromaNoise": 0.62,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.6307,
+  "offHuePct": 0.0,
+  "seamDE": 2.0,
+  "seamLine": 0.7,
+  "skinDE": 2.67,
+  "v5": {
+   "edgeHalo": 0.001,
+   "regionDE_neck": 0.77
+  },
+  "widths": {
+   "chest": 1155,
+   "lower": 0,
+   "neck": 567,
+   "shoulder": 1055
+  }
+ },
+ "name": "m_wbust_stocky",
+ "qaVersion": 6,
+ "reviews": [],
+ "status": "pass"
+}

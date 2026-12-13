@@ -1,0 +1,82 @@
+{
+ "m_wbust~light": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.94
+  },
+  "new": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.96
+  }
+ },
+ "m_wbust~deep": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.8
+  },
+  "new": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.77
+  }
+ },
+ "m_full~light": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.96
+  },
+  "new": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.98
+  }
+ },
+ "m_full~deep": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.89
+  },
+  "new": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.92
+  }
+ },
+ "f_wbust~light": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.94
+  },
+  "new": {
+   "untonedPct": 0.47,
+   "p10shift/median": 0.94
+  }
+ },
+ "f_wbust~deep": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.78
+  },
+  "new": {
+   "untonedPct": 0.62,
+   "p10shift/median": 0.76
+  }
+ },
+ "f_full~light": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.94
+  },
+  "new": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.95
+  }
+ },
+ "f_full~deep": {
+  "old": {
+   "untonedPct": 0.0,
+   "p10shift/median": 0.9
+  },
+  "new": {
+   "untonedPct": 0.01,
+   "p10shift/median": 0.92
+  }
+ }
+}

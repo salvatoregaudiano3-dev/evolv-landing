@@ -1,0 +1,73 @@
+{
+ "global": [
+  "Volto: pixel esatti del master (nucleo identità invariato, NCC 0,996 sul viso intero); collo rigenerato da klein in una banda sotto il mento.",
+  "Colore pelle del corpo klein riportato al master con le funzioni V6 (skin_match, chroma_to_model, level_legs).",
+  "Le QA seamDE/seamLine sono misurate sulla maschera di edit V7.1 (dove il taglio è davvero), non su quella V6.",
+  "Le proporzioni testa/corpo seguono il render klein registrato sulla figura V6: su alcune corporature la testa appare leggermente grande.",
+  "Layer modulari: campione su corporatura medium; su altre corporature i capi non sono stati generati."
+ ],
+ "items": {
+  "f_wbust_athletic": [
+   "QA V6 (review, sotto la soglia di fail): seamDE 5.4"
+  ],
+  "f_full_slim": [
+   "QA V6 (review, sotto la soglia di fail): armsVisibleL 0.762, armsVisibleR 0.762, handsVisibleR 0.395",
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ],
+  "f_wbust_very-slim": [
+   "QA V6 (review, sotto la soglia di fail): seamDE 6.5"
+  ],
+  "m_full_full": [
+   "QA V6 (review, sotto la soglia di fail): regionDE_neck 4.97"
+  ],
+  "f_full_very-slim": [
+   "QA V6 (review, sotto la soglia di fail): armsVisibleL 0.762, handsVisibleL 0.399, regionDE_neck 4.27",
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ],
+  "m_full_very-slim": [
+   "QA V6 (review, sotto la soglia di fail): regionDE_neck 5.16"
+  ],
+  "m_full_muscular": [
+   "QA V6 (review, sotto la soglia di fail): seamLine 3.1"
+  ],
+  "f_wbust_medium": [
+   "QA V6 (review, sotto la soglia di fail): seamDE 5.8"
+  ],
+  "m_full_athletic": [
+   "QA V6 (review, sotto la soglia di fail): seamLine 4.3"
+  ],
+  "f_wbust_slim": [
+   "QA V6 (review, sotto la soglia di fail): seamDE 6.3"
+  ],
+  "m_full_very-full": [
+   "QA V6 (review, sotto la soglia di fail): seamLine 3.3"
+  ],
+  "m_wbust_athletic": [
+   "klein ha aggiunto una collanina sottile al collo (non richiesta)"
+  ],
+  "m_wbust_muscular": [
+   "klein ha aggiunto una collanina sottile al collo (non richiesta)"
+  ],
+  "m_wbust_very-full": [
+   "klein ha aggiunto una collanina sottile al collo (non richiesta)"
+  ],
+  "f_full_medium": [
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ],
+  "f_full_athletic": [
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ],
+  "f_full_muscular": [
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ],
+  "f_full_curvy": [
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ],
+  "f_full_full": [
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ],
+  "f_full_very-full": [
+   "testa del render klein 1,12-1,15x il master: contorno mascella-collo ricostruito con un raccordo rettilineo; sottile linea chiara lungo il bordo della mascella del master visibile a zoom"
+  ]
+ }
+}

@@ -1,0 +1,362 @@
+[
+ {
+  "id": "m_head_hair_b",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the hairstyle to a short textured crop with a slightly longer, messy fringe, dark brown hair. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_b.png"
+ },
+ {
+  "id": "m_head_hair_c",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the hairstyle to medium-length wavy dark brown hair swept back, reaching the ears. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_hair_c.png"
+ },
+ {
+  "id": "m_head_beard_1",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a short, neat three-day stubble beard on the jaw, chin and upper lip, dark brown. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_beard_1.png"
+ },
+ {
+  "id": "m_head_beard_2",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a short, full, neatly trimmed dark brown boxed beard with a moustache. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_beard_2.png"
+ },
+ {
+  "id": "m_head_glasses",
+  "type": "gen",
+  "prompt": "Edit image 1: add only thin black rectangular eyeglasses with clear lenses. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_head_glasses.png"
+ },
+ {
+  "id": "m_full_top_white",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_top_white.png"
+ },
+ {
+  "id": "m_wbust_top_white",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_wbust.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_wbust_top_white.png"
+ },
+ {
+  "id": "m_full_top_olive",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_top_olive.png"
+ },
+ {
+  "id": "m_wbust_top_olive",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_wbust.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/m_wbust_top_olive.png"
+ },
+ {
+  "id": "m_full_bottom_jeans",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length slim mid-blue denim jeans, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_bottom_jeans.png"
+ },
+ {
+  "id": "m_full_bottom_joggers",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length light grey cotton jogger trousers, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_bottom_joggers.png"
+ },
+ {
+  "id": "m_full_shoes_white",
+  "type": "gen",
+  "prompt": "Edit image 1: add only plain white low-top leather sneakers on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_shoes_white.png"
+ },
+ {
+  "id": "m_full_shoes_run",
+  "type": "gen",
+  "prompt": "Edit image 1: add only black running shoes with white soles on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_shoes_run.png"
+ },
+ {
+  "id": "m_full_watch",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a black sports wristwatch on the left wrist. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_watch.png"
+ },
+ {
+  "id": "m_full_tone_light",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the skin tone of the whole body, face, neck, arms and legs to a light fair skin tone, with natural realistic skin shading. Keep the hair, clothes, pose, body, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_tone_light.png"
+ },
+ {
+  "id": "m_full_tone_deep",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the skin tone of the whole body, face, neck, arms and legs to a deep dark brown skin tone, with natural realistic skin shading. Keep the hair, clothes, pose, body, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/m_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/m_full_tone_deep.png"
+ },
+ {
+  "id": "f_head_hair_b",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the hairstyle to shoulder-length loose wavy dark brown hair. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_b.png"
+ },
+ {
+  "id": "f_head_hair_c",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the hairstyle to a sleek chin-length dark brown bob with a side part. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_hair_c.png"
+ },
+ {
+  "id": "f_head_glasses",
+  "type": "gen",
+  "prompt": "Edit image 1: add only thin round tortoiseshell eyeglasses with clear lenses. Keep the face, eyes, eyebrows, nose, mouth, skin, expression, ears, neck, clothes, body, pose, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_head.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_head_glasses.png"
+ },
+ {
+  "id": "f_full_top_white",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_top_white.png"
+ },
+ {
+  "id": "f_wbust_top_white",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain white crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_wbust.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_wbust_top_white.png"
+ },
+ {
+  "id": "f_full_top_olive",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_top_olive.png"
+ },
+ {
+  "id": "f_wbust_top_olive",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black t-shirt with a fitted plain olive green crew-neck t-shirt without logos. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_wbust.png"
+  ],
+  "w": 1024,
+  "h": 1024,
+  "seed": 7,
+  "out": "edits/f_wbust_top_olive.png"
+ },
+ {
+  "id": "f_full_bottom_jeans",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length slim mid-blue denim jeans, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_bottom_jeans.png"
+ },
+ {
+  "id": "f_full_bottom_joggers",
+  "type": "gen",
+  "prompt": "Edit image 1: replace only the black shorts with full-length light grey cotton jogger trousers, feet still bare. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_bottom_joggers.png"
+ },
+ {
+  "id": "f_full_shoes_white",
+  "type": "gen",
+  "prompt": "Edit image 1: add only plain white low-top leather sneakers on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_shoes_white.png"
+ },
+ {
+  "id": "f_full_shoes_run",
+  "type": "gen",
+  "prompt": "Edit image 1: add only black running shoes with white soles on both feet. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_shoes_run.png"
+ },
+ {
+  "id": "f_full_watch",
+  "type": "gen",
+  "prompt": "Edit image 1: add only a black sports wristwatch on the left wrist. Keep the face, hair, skin, body, pose, framing, lighting, other clothes and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_watch.png"
+ },
+ {
+  "id": "f_full_tone_light",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the skin tone of the whole body, face, neck, arms and legs to a light fair skin tone, with natural realistic skin shading. Keep the hair, clothes, pose, body, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_tone_light.png"
+ },
+ {
+  "id": "f_full_tone_deep",
+  "type": "gen",
+  "prompt": "Edit image 1: change only the skin tone of the whole body, face, neck, arms and legs to a deep dark brown skin tone, with natural realistic skin shading. Keep the hair, clothes, pose, body, framing, lighting and plain light grey background exactly identical.",
+  "refs": [
+   "edit_in/f_full.png"
+  ],
+  "w": 768,
+  "h": 1536,
+  "seed": 7,
+  "out": "edits/f_full_tone_deep.png"
+ }
+]

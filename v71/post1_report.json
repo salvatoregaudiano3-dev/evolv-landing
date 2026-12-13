@@ -1,0 +1,946 @@
+{
+ "m_full_very-slim": {
+  "register": {
+   "scale": 1.3187,
+   "silhouetteIoU_vs_layout": 0.9226,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.782,
+   "renderFaceScaleVsMaster": 0.9302,
+   "eyeOffsetPx": [
+    0.5,
+    -6.9
+   ],
+   "box": [
+    340,
+    306,
+    684,
+    560
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    418.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_very-slim": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.893,
+   "renderToCanvasScale": 1.4085,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "m_full_slim": {
+  "register": {
+   "scale": 1.3177,
+   "silhouetteIoU_vs_layout": 0.9448,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.821,
+   "renderFaceScaleVsMaster": 0.9535,
+   "eyeOffsetPx": [
+    0.3,
+    -5.0
+   ],
+   "box": [
+    340,
+    306,
+    684,
+    560
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    418.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_slim": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.911,
+   "renderToCanvasScale": 1.4286,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "m_full_medium": {
+  "register": {
+   "scale": 1.3047,
+   "silhouetteIoU_vs_layout": 0.9261,
+   "headTopErrPx": 0
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.819,
+   "renderFaceScaleVsMaster": 0.9535,
+   "eyeOffsetPx": [
+    1.3,
+    -7.0
+   ],
+   "box": [
+    340,
+    306,
+    684,
+    560
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    418.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_medium": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.911,
+   "renderToCanvasScale": 1.4286,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "m_full_athletic": {
+  "register": {
+   "scale": 1.3146,
+   "silhouetteIoU_vs_layout": 0.941,
+   "headTopErrPx": 0
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.822,
+   "renderFaceScaleVsMaster": 0.9535,
+   "eyeOffsetPx": [
+    1.3,
+    -7.0
+   ],
+   "box": [
+    340,
+    306,
+    684,
+    560
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    418.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_athletic": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.891,
+   "renderToCanvasScale": 1.6129,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "m_full_muscular": {
+  "register": {
+   "scale": 1.3078,
+   "silhouetteIoU_vs_layout": 0.9247,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.815,
+   "renderFaceScaleVsMaster": 0.9535,
+   "eyeOffsetPx": [
+    -0.7,
+    -5.0
+   ],
+   "box": [
+    340,
+    306,
+    684,
+    560
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    418.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_muscular": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.856,
+   "renderToCanvasScale": 1.5873,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "m_full_stocky": {
+  "register": {
+   "scale": 1.3028,
+   "silhouetteIoU_vs_layout": 0.9196,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.839,
+   "renderFaceScaleVsMaster": 0.9535,
+   "eyeOffsetPx": [
+    1.3,
+    -5.0
+   ],
+   "box": [
+    340,
+    306,
+    684,
+    560
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    418.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_stocky": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.911,
+   "renderToCanvasScale": 1.4286,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "m_full_full": {
+  "register": {
+   "scale": 1.3162,
+   "silhouetteIoU_vs_layout": 0.9367,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.763,
+   "renderFaceScaleVsMaster": 0.9535,
+   "eyeOffsetPx": [
+    0.3,
+    -5.0
+   ],
+   "box": [
+    340,
+    306,
+    684,
+    560
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    418.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_full": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.912,
+   "renderToCanvasScale": 1.4286,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "m_full_very-full": {
+  "register": {
+   "scale": 1.3069,
+   "silhouetteIoU_vs_layout": 0.922,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.99,
+   "renderCoreMatch": 0.78,
+   "renderFaceScaleVsMaster": 0.9767,
+   "eyeOffsetPx": [
+    0.2,
+    -2.0
+   ],
+   "box": [
+    340,
+    305,
+    684,
+    559
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.005,
+   "io": 74.8,
+   "chin": [
+    513.1,
+    417.4
+   ],
+   "g": "m",
+   "mode": "layout"
+  }
+ },
+ "m_wbust_very-full": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.87,
+   "renderToCanvasScale": 1.5873,
+   "box": [
+    376,
+    439,
+    1177,
+    1030
+   ],
+   "cropSize": [
+    800,
+    592
+   ],
+   "upscale": 1.0,
+   "io": 174.0,
+   "chin": [
+    778.0,
+    700.0
+   ],
+   "g": "m",
+   "mode": "face"
+  }
+ },
+ "f_full_very-slim": {
+  "register": {
+   "scale": 1.2019,
+   "silhouetteIoU_vs_layout": 0.7279,
+   "headTopErrPx": 0
+  },
+  "graft": {
+   "baseCoreMatch": 0.989,
+   "renderCoreMatch": 0.897,
+   "renderFaceScaleVsMaster": 1.1176,
+   "eyeOffsetPx": [
+    -1.1,
+    20.9
+   ],
+   "box": [
+    385,
+    467,
+    640,
+    655
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    550.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_very-slim": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.913,
+   "renderToCanvasScale": 1.4286,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ },
+ "f_full_slim": {
+  "register": {
+   "scale": 1.265,
+   "silhouetteIoU_vs_layout": 0.8663,
+   "headTopErrPx": 0
+  },
+  "graft": {
+   "baseCoreMatch": 0.991,
+   "renderCoreMatch": 0.853,
+   "renderFaceScaleVsMaster": 1.0588,
+   "eyeOffsetPx": [
+    1.4,
+    -3.0
+   ],
+   "box": [
+    385,
+    469,
+    640,
+    657
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    552.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_slim": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.952,
+   "renderToCanvasScale": 1.4493,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ },
+ "f_full_medium": {
+  "register": {
+   "scale": 1.2449,
+   "silhouetteIoU_vs_layout": 0.81,
+   "headTopErrPx": 2
+  },
+  "graft": {
+   "baseCoreMatch": 0.997,
+   "renderCoreMatch": 0.908,
+   "renderFaceScaleVsMaster": 1.1176,
+   "eyeOffsetPx": [
+    0.9,
+    13.9
+   ],
+   "box": [
+    385,
+    470,
+    640,
+    658
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    553.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_medium": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.953,
+   "renderToCanvasScale": 1.4493,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ },
+ "f_full_athletic": {
+  "register": {
+   "scale": 1.2151,
+   "silhouetteIoU_vs_layout": 0.7897,
+   "headTopErrPx": 0
+  },
+  "graft": {
+   "baseCoreMatch": 0.997,
+   "renderCoreMatch": 0.921,
+   "renderFaceScaleVsMaster": 1.0882,
+   "eyeOffsetPx": [
+    0.1,
+    10.9
+   ],
+   "box": [
+    385,
+    465,
+    640,
+    653
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    548.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_athletic": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.949,
+   "renderToCanvasScale": 1.4493,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ },
+ "f_full_muscular": {
+  "register": {
+   "scale": 1.2384,
+   "silhouetteIoU_vs_layout": 0.787,
+   "headTopErrPx": 0
+  },
+  "graft": {
+   "baseCoreMatch": 0.997,
+   "renderCoreMatch": 0.927,
+   "renderFaceScaleVsMaster": 1.1176,
+   "eyeOffsetPx": [
+    0.9,
+    15.9
+   ],
+   "box": [
+    385,
+    464,
+    640,
+    652
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    547.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_muscular": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.889,
+   "renderToCanvasScale": 1.4706,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ },
+ "f_full_curvy": {
+  "register": {
+   "scale": 1.2359,
+   "silhouetteIoU_vs_layout": 0.7927,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.991,
+   "renderCoreMatch": 0.905,
+   "renderFaceScaleVsMaster": 1.1471,
+   "eyeOffsetPx": [
+    0.6,
+    17.9
+   ],
+   "box": [
+    385,
+    472,
+    640,
+    660
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    555.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_curvy": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.932,
+   "renderToCanvasScale": 1.4493,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ },
+ "f_full_full": {
+  "register": {
+   "scale": 1.2364,
+   "silhouetteIoU_vs_layout": 0.7788,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.991,
+   "renderCoreMatch": 0.897,
+   "renderFaceScaleVsMaster": 1.1471,
+   "eyeOffsetPx": [
+    1.6,
+    16.9
+   ],
+   "box": [
+    385,
+    473,
+    640,
+    661
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    556.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_full": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.877,
+   "renderToCanvasScale": 1.4493,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ },
+ "f_full_very-full": {
+  "register": {
+   "scale": 1.2093,
+   "silhouetteIoU_vs_layout": 0.7805,
+   "headTopErrPx": 1
+  },
+  "graft": {
+   "baseCoreMatch": 0.991,
+   "renderCoreMatch": 0.872,
+   "renderFaceScaleVsMaster": 1.1471,
+   "eyeOffsetPx": [
+    2.6,
+    15.9
+   ],
+   "box": [
+    385,
+    476,
+    640,
+    664
+   ],
+   "cropSize": [
+    688,
+    512
+   ],
+   "upscale": 2.707,
+   "io": 55.4,
+   "chin": [
+    513.5,
+    559.6
+   ],
+   "g": "f",
+   "mode": "layout"
+  }
+ },
+ "f_wbust_very-full": {
+  "graft": {
+   "baseCoreMatch": 1.0,
+   "renderCoreMatch": 0.792,
+   "renderToCanvasScale": 1.4493,
+   "box": [
+    404,
+    543,
+    1154,
+    1097
+   ],
+   "cropSize": [
+    752,
+    560
+   ],
+   "upscale": 1.0,
+   "io": 163.0,
+   "chin": [
+    780.0,
+    788.0
+   ],
+   "g": "f",
+   "mode": "face"
+  }
+ }
+}
