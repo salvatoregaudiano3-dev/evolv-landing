@@ -142,7 +142,12 @@ def region(slot, shape, an, s=1.0, ox=0.0, oy=0.0):
         eyes = yy < ey + 0.45 * io
         return ~eyes & (yy < ch[1] + 0.7 * io) & (np.abs(xx - cx) < 1.35 * io)
     if slot == "headAcc":
-        return (np.abs(yy - ey) < 0.55 * io) & (np.abs(xx - cx) < 1.55 * io)
+        # the irises stay the base's (and the eye-colour layer's): klein's clear lenses re-drew the eyes, and a
+        # glasses layer that carries them hid any eye colour under it
+        iris = np.zeros((H, W), bool)
+        for e in (el, er):
+            iris |= ((xx - e[0]) / (0.20 * io)) ** 2 + ((yy - e[1]) / (0.11 * io)) ** 2 < 1
+        return (np.abs(yy - ey) < 0.55 * io) & (np.abs(xx - cx) < 1.55 * io) & ~iris
     below = yy > ch[1] + 0.25 * io
     if slot == "top":
         return below

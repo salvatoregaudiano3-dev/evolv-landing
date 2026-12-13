@@ -216,6 +216,16 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
   - tempi su Mac non misurati.
 - **Prossimo passo:** gate identità con 16 busti, poi base neutra. Nessuna produzione massiva avviata.
 
+## 2026-12-13 — Avatar V7.1: validazione della pipeline completa (non produzione)
+- **Documentazione:** dettagli in `AVATAR_V71.md`; tavole, QA e report in `scripts/avatar/reports/v71/`; motore sperimentale su `claude/evolv-avatar-engine-v71-exp`.
+- **Identità:** testa del master con pixel esatti e collo rigenerato da klein; NCC del viso 0,996.
+- **32 basi:** QA V6 a soglie invariate: 21 pass, 11 review, 0 fail. Revisione visiva su 3 sfondi.
+- **Modulare:** campione completo per uomo e donna; toni pelle **non validati**; difetti nelle combinazioni dichiarati.
+- **Motore (copia sperimentale):** import con 0 errori; 2000 cambi senza errori; memoria entro i budget. Resta aperta la testa della vista intera.
+- **Anteprima iPhone:** 47/49 test.
+- **Batch:** ripresa verificata; stima di 66 h per 850 immagini su CPU.
+- **Prossimo passo:** decidere il metodo per i toni pelle, poi l'approvazione della produzione massiva (non avviata).
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

@@ -1,0 +1,762 @@
+{
+ "m_head_hair_b": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_b.png",
+  "box": [
+   552,
+   148,
+   440,
+   500
+  ],
+  "editShiftPx": [
+   -0.94,
+   1.55
+  ],
+  "layerPx": 70803,
+  "driftOutside_meanDE": 4.88,
+  "driftOutside_p99DE": 16.2,
+  "coreUntouched": true
+ },
+ "m_head_hair_c": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_c.png",
+  "box": [
+   476,
+   124,
+   604,
+   704
+  ],
+  "editShiftPx": [
+   0.0,
+   0.0
+  ],
+  "layerPx": 158893,
+  "driftOutside_meanDE": 5.96,
+  "driftOutside_p99DE": 30.83,
+  "coreUntouched": true
+ },
+ "m_head_beard_1": {
+  "slot": "beard",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_beard_1.png",
+  "box": [
+   580,
+   516,
+   380,
+   280
+  ],
+  "editShiftPx": [
+   0.39,
+   -0.78
+  ],
+  "layerPx": 56980,
+  "driftOutside_meanDE": 5.34,
+  "driftOutside_p99DE": 10.89,
+  "coreUntouched": true
+ },
+ "m_head_beard_2": {
+  "slot": "beard",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_beard_2.png",
+  "box": [
+   580,
+   516,
+   408,
+   276
+  ],
+  "editShiftPx": [
+   0.99,
+   -0.4
+  ],
+  "layerPx": 63093,
+  "driftOutside_meanDE": 5.11,
+  "driftOutside_p99DE": 10.82,
+  "coreUntouched": true
+ },
+ "m_head_glasses": {
+  "slot": "headAcc",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_glasses.png",
+  "box": [
+   564,
+   372,
+   420,
+   164
+  ],
+  "editShiftPx": [
+   -0.95,
+   -0.79
+  ],
+  "layerPx": 29607,
+  "driftOutside_meanDE": 5.04,
+  "driftOutside_p99DE": 12.47,
+  "coreUntouched": true
+ },
+ "m_full_top_white": {
+  "slot": "top",
+  "view": "full",
+  "g": "m",
+  "src": "layers/m_full_top_white.png",
+  "box": [
+   176,
+   432,
+   656,
+   840
+  ],
+  "editShiftPx": [
+   1.1,
+   1.98
+  ],
+  "layerPx": 240608,
+  "driftOutside_meanDE": 5.69,
+  "driftOutside_p99DE": 14.95,
+  "coreUntouched": true
+ },
+ "m_wbust_top_white": {
+  "slot": "top",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_wbust_top_white.png",
+  "box": [
+   180,
+   740,
+   1168,
+   580
+  ],
+  "editShiftPx": [
+   2.38,
+   1.37
+  ],
+  "layerPx": 472229,
+  "driftOutside_meanDE": 4.32,
+  "driftOutside_p99DE": 15.03,
+  "coreUntouched": true
+ },
+ "m_full_top_olive": {
+  "slot": "top",
+  "view": "full",
+  "g": "m",
+  "src": "layers/m_full_top_olive.png",
+  "box": [
+   176,
+   432,
+   600,
+   824
+  ],
+  "editShiftPx": [
+   1.1,
+   1.84
+  ],
+  "layerPx": 237489,
+  "driftOutside_meanDE": 5.67,
+  "driftOutside_p99DE": 13.48,
+  "coreUntouched": true
+ },
+ "m_wbust_top_olive": {
+  "slot": "top",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_wbust_top_olive.png",
+  "box": [
+   180,
+   744,
+   1168,
+   584
+  ],
+  "editShiftPx": [
+   2.13,
+   1.49
+  ],
+  "layerPx": 480111,
+  "driftOutside_meanDE": 4.99,
+  "driftOutside_p99DE": 13.77,
+  "coreUntouched": true
+ },
+ "m_full_bottom_jeans": {
+  "slot": "bottom",
+  "view": "full",
+  "g": "m",
+  "src": "layers/m_full_bottom_jeans.png",
+  "box": [
+   180,
+   728,
+   664,
+   1272
+  ],
+  "editShiftPx": [
+   -2.49,
+   -1.93
+  ],
+  "layerPx": 225859,
+  "driftOutside_meanDE": 5.87,
+  "driftOutside_p99DE": 15.37,
+  "coreUntouched": true
+ },
+ "m_full_bottom_joggers": {
+  "slot": "bottom",
+  "view": "full",
+  "g": "m",
+  "src": "layers/m_full_bottom_joggers.png",
+  "box": [
+   176,
+   732,
+   668,
+   1268
+  ],
+  "editShiftPx": [
+   -1.61,
+   -1.62
+  ],
+  "layerPx": 211433,
+  "driftOutside_meanDE": 5.79,
+  "driftOutside_p99DE": 23.17,
+  "coreUntouched": true
+ },
+ "m_full_shoes_white": {
+  "slot": "shoes",
+  "view": "full",
+  "g": "m",
+  "src": "layers/m_full_shoes_white.png",
+  "box": [
+   204,
+   1716,
+   620,
+   288
+  ],
+  "editShiftPx": [
+   -0.62,
+   -4.8
+  ],
+  "layerPx": 23298,
+  "driftOutside_meanDE": 5.54,
+  "driftOutside_p99DE": 17.38,
+  "coreUntouched": true
+ },
+ "m_full_shoes_run": {
+  "slot": "shoes",
+  "view": "full",
+  "g": "m",
+  "src": "layers/m_full_shoes_run.png",
+  "box": [
+   188,
+   1720,
+   648,
+   284
+  ],
+  "editShiftPx": [
+   0.18,
+   -2.2
+  ],
+  "layerPx": 39527,
+  "driftOutside_meanDE": 5.57,
+  "driftOutside_p99DE": 18.66,
+  "coreUntouched": true
+ },
+ "m_full_watch": {
+  "slot": "bodyAcc",
+  "view": "full",
+  "g": "m",
+  "src": "layers/m_full_watch.png",
+  "box": [
+   168,
+   676,
+   656,
+   556
+  ],
+  "editShiftPx": [
+   1.62,
+   3.73
+  ],
+  "layerPx": 9258,
+  "driftOutside_meanDE": 5.7,
+  "driftOutside_p99DE": 16.63,
+  "coreUntouched": true
+ },
+ "f_head_hair_b": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_b.png",
+  "box": [
+   432,
+   152,
+   708,
+   872
+  ],
+  "editShiftPx": [
+   -1.27,
+   0.64
+  ],
+  "layerPx": 209032,
+  "driftOutside_meanDE": 5.63,
+  "driftOutside_p99DE": 33.4,
+  "coreUntouched": true
+ },
+ "f_head_hair_c": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_c.png",
+  "box": [
+   496,
+   152,
+   560,
+   872
+  ],
+  "editShiftPx": [
+   0.24,
+   2.26
+  ],
+  "layerPx": 165797,
+  "driftOutside_meanDE": 5.07,
+  "driftOutside_p99DE": 23.75,
+  "coreUntouched": true
+ },
+ "f_head_glasses": {
+  "slot": "headAcc",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_glasses.png",
+  "box": [
+   548,
+   408,
+   460,
+   184
+  ],
+  "editShiftPx": [
+   -0.0,
+   1.38
+  ],
+  "layerPx": 32758,
+  "driftOutside_meanDE": 4.69,
+  "driftOutside_p99DE": 18.34,
+  "coreUntouched": true
+ },
+ "f_full_top_white": {
+  "slot": "top",
+  "view": "full",
+  "g": "f",
+  "src": "layers/f_full_top_white.png",
+  "box": [
+   260,
+   588,
+   508,
+   676
+  ],
+  "editShiftPx": [
+   0.55,
+   -2.41
+  ],
+  "layerPx": 193315,
+  "driftOutside_meanDE": 4.54,
+  "driftOutside_p99DE": 15.18,
+  "coreUntouched": true
+ },
+ "f_wbust_top_white": {
+  "slot": "top",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_wbust_top_white.png",
+  "box": [
+   224,
+   824,
+   1104,
+   488
+  ],
+  "editShiftPx": [
+   -1.44,
+   -1.52
+  ],
+  "layerPx": 390261,
+  "driftOutside_meanDE": 4.3,
+  "driftOutside_p99DE": 15.3,
+  "coreUntouched": true
+ },
+ "f_full_top_olive": {
+  "slot": "top",
+  "view": "full",
+  "g": "f",
+  "src": "layers/f_full_top_olive.png",
+  "box": [
+   256,
+   572,
+   512,
+   760
+  ],
+  "editShiftPx": [
+   0.85,
+   -1.21
+  ],
+  "layerPx": 191974,
+  "driftOutside_meanDE": 4.65,
+  "driftOutside_p99DE": 14.3,
+  "coreUntouched": true
+ },
+ "f_wbust_top_olive": {
+  "slot": "top",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_wbust_top_olive.png",
+  "box": [
+   196,
+   824,
+   1148,
+   484
+  ],
+  "editShiftPx": [
+   -1.59,
+   0.28
+  ],
+  "layerPx": 403214,
+  "driftOutside_meanDE": 4.59,
+  "driftOutside_p99DE": 11.73,
+  "coreUntouched": true
+ },
+ "f_full_bottom_jeans": {
+  "slot": "bottom",
+  "view": "full",
+  "g": "f",
+  "src": "layers/f_full_bottom_jeans.png",
+  "box": [
+   248,
+   856,
+   520,
+   1076
+  ],
+  "editShiftPx": [
+   0.99,
+   -7.26
+  ],
+  "layerPx": 192969,
+  "driftOutside_meanDE": 4.92,
+  "driftOutside_p99DE": 14.89,
+  "coreUntouched": true
+ },
+ "f_full_bottom_joggers": {
+  "slot": "bottom",
+  "view": "full",
+  "g": "f",
+  "src": "layers/f_full_bottom_joggers.png",
+  "box": [
+   248,
+   864,
+   520,
+   1140
+  ],
+  "editShiftPx": [
+   1.87,
+   -8.34
+  ],
+  "layerPx": 173235,
+  "driftOutside_meanDE": 4.56,
+  "driftOutside_p99DE": 24.36,
+  "coreUntouched": true
+ },
+ "f_full_shoes_white": {
+  "slot": "shoes",
+  "view": "full",
+  "g": "f",
+  "src": "layers/f_full_shoes_white.png",
+  "box": [
+   288,
+   1716,
+   460,
+   288
+  ],
+  "editShiftPx": [
+   0.97,
+   -10.87
+  ],
+  "layerPx": 18677,
+  "driftOutside_meanDE": 4.71,
+  "driftOutside_p99DE": 16.31,
+  "coreUntouched": true
+ },
+ "f_full_shoes_run": {
+  "slot": "shoes",
+  "view": "full",
+  "g": "f",
+  "src": "layers/f_full_shoes_run.png",
+  "box": [
+   240,
+   1716,
+   540,
+   292
+  ],
+  "editShiftPx": [
+   0.61,
+   -8.82
+  ],
+  "layerPx": 31736,
+  "driftOutside_meanDE": 4.88,
+  "driftOutside_p99DE": 17.16,
+  "coreUntouched": true
+ },
+ "f_full_watch": {
+  "slot": "bodyAcc",
+  "view": "full",
+  "g": "f",
+  "src": "layers/f_full_watch.png",
+  "box": [
+   240,
+   776,
+   532,
+   456
+  ],
+  "editShiftPx": [
+   1.55,
+   -2.87
+  ],
+  "layerPx": 9322,
+  "driftOutside_meanDE": 4.73,
+  "driftOutside_p99DE": 15.78,
+  "coreUntouched": true
+ },
+ "m_head_hair_a~chestnut": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_a~chestnut.png",
+  "box": [
+   392,
+   196,
+   596,
+   704
+  ],
+  "editShiftPx": [
+   -1.39,
+   0.73
+  ],
+  "layerPx": 41413,
+  "driftOutside_meanDE": 5.45,
+  "driftOutside_p99DE": 10.34,
+  "coreUntouched": true
+ },
+ "m_head_hair_a~honey": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_a~honey.png",
+  "box": [
+   388,
+   196,
+   604,
+   704
+  ],
+  "editShiftPx": [
+   -1.55,
+   0.8
+  ],
+  "layerPx": 50729,
+  "driftOutside_meanDE": 5.35,
+  "driftOutside_p99DE": 10.59,
+  "coreUntouched": true
+ },
+ "m_head_hair_b~chestnut": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_b~chestnut.png",
+  "box": [
+   548,
+   144,
+   444,
+   392
+  ],
+  "editShiftPx": [
+   -1.43,
+   2.02
+  ],
+  "layerPx": 74109,
+  "driftOutside_meanDE": 4.84,
+  "driftOutside_p99DE": 9.49,
+  "coreUntouched": true
+ },
+ "m_head_hair_b~honey": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_b~honey.png",
+  "box": [
+   544,
+   144,
+   448,
+   404
+  ],
+  "editShiftPx": [
+   -1.41,
+   2.05
+  ],
+  "layerPx": 74170,
+  "driftOutside_meanDE": 4.83,
+  "driftOutside_p99DE": 9.49,
+  "coreUntouched": true
+ },
+ "m_head_hair_c~chestnut": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_c~chestnut.png",
+  "box": [
+   472,
+   120,
+   616,
+   640
+  ],
+  "editShiftPx": [
+   -0.24,
+   -0.31
+  ],
+  "layerPx": 132193,
+  "driftOutside_meanDE": 5.18,
+  "driftOutside_p99DE": 9.0,
+  "coreUntouched": true
+ },
+ "m_head_hair_c~honey": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "m",
+  "src": "layers/m_head_hair_c~honey.png",
+  "box": [
+   472,
+   120,
+   616,
+   640
+  ],
+  "editShiftPx": [
+   0.0,
+   0.0
+  ],
+  "layerPx": 136555,
+  "driftOutside_meanDE": 5.1,
+  "driftOutside_p99DE": 9.32,
+  "coreUntouched": true
+ },
+ "f_head_hair_a~chestnut": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_a~chestnut.png",
+  "box": [
+   544,
+   152,
+   464,
+   484
+  ],
+  "editShiftPx": [
+   0.17,
+   2.26
+  ],
+  "layerPx": 92481,
+  "driftOutside_meanDE": 5.02,
+  "driftOutside_p99DE": 15.7,
+  "coreUntouched": true
+ },
+ "f_head_hair_a~honey": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_a~honey.png",
+  "box": [
+   540,
+   152,
+   468,
+   628
+  ],
+  "editShiftPx": [
+   -0.01,
+   2.33
+  ],
+  "layerPx": 99197,
+  "driftOutside_meanDE": 5.13,
+  "driftOutside_p99DE": 16.34,
+  "coreUntouched": true
+ },
+ "f_head_hair_b~chestnut": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_b~chestnut.png",
+  "box": [
+   440,
+   148,
+   700,
+   684
+  ],
+  "editShiftPx": [
+   -1.02,
+   0.44
+  ],
+  "layerPx": 169949,
+  "driftOutside_meanDE": 4.4,
+  "driftOutside_p99DE": 9.73,
+  "coreUntouched": true
+ },
+ "f_head_hair_b~honey": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_b~honey.png",
+  "box": [
+   432,
+   148,
+   704,
+   684
+  ],
+  "editShiftPx": [
+   -1.05,
+   0.45
+  ],
+  "layerPx": 176592,
+  "driftOutside_meanDE": 4.31,
+  "driftOutside_p99DE": 10.27,
+  "coreUntouched": true
+ },
+ "f_head_hair_c~chestnut": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_c~chestnut.png",
+  "box": [
+   492,
+   148,
+   568,
+   632
+  ],
+  "editShiftPx": [
+   0.0,
+   1.65
+  ],
+  "layerPx": 137023,
+  "driftOutside_meanDE": 4.77,
+  "driftOutside_p99DE": 10.91,
+  "coreUntouched": true
+ },
+ "f_head_hair_c~honey": {
+  "slot": "hairFront",
+  "view": "bust",
+  "g": "f",
+  "src": "layers/f_head_hair_c~honey.png",
+  "box": [
+   492,
+   148,
+   568,
+   636
+  ],
+  "editShiftPx": [
+   0.05,
+   1.71
+  ],
+  "layerPx": 139890,
+  "driftOutside_meanDE": 4.69,
+  "driftOutside_p99DE": 11.52,
+  "coreUntouched": true
+ }
+}

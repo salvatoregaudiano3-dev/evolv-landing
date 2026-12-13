@@ -1,0 +1,3113 @@
+{
+ "mapping": {
+  "m:hair_b": "hair:buzz (style id chosen by the importer (check))",
+  "m:hair_c": "hair:slick (style id chosen by the importer (check))",
+  "m:beard_1": "beard:stubble",
+  "m:beard_2": "beard:short",
+  "m:glasses": "accessories:glasses",
+  "m:top_white": "top:tee~ivory (no white in GARMENT_COLORS: imported as tee in ivory)",
+  "m:top_olive": "top:tee~olive",
+  "m:bottom_jeans": "bottom:leggings~navy (no jeans in the catalogue: imported as leggings in navy (placeholder))",
+  "m:bottom_joggers": "bottom:joggers~stone",
+  "m:shoes_white": "shoes:minimal",
+  "m:shoes_run": "shoes:trainers",
+  "m:watch": "accessories:watch",
+  "f:hair_b": "hair:long (style id chosen by the importer (check))",
+  "f:hair_c": "hair:bob (style id chosen by the importer (check))",
+  "f:glasses": "accessories:glasses",
+  "f:top_white": "top:tee~ivory (no white in GARMENT_COLORS: imported as tee in ivory)",
+  "f:top_olive": "top:tee~olive",
+  "f:bottom_jeans": "bottom:leggings~navy (no jeans in the catalogue: imported as leggings in navy (placeholder))",
+  "f:bottom_joggers": "bottom:joggers~stone",
+  "f:shoes_white": "shoes:minimal",
+  "f:shoes_run": "shoes:trainers",
+  "f:watch": "accessories:watch",
+  "m:hair_b~chestnut": "hair:buzz~chestnut (style id chosen by the importer (check))",
+  "m:hair_b~honey": "hair:buzz~honey (style id chosen by the importer (check))",
+  "m:hair_c~chestnut": "hair:slick~chestnut (style id chosen by the importer (check))",
+  "m:hair_c~honey": "hair:slick~honey (style id chosen by the importer (check))",
+  "f:hair_b~chestnut": "hair:long~chestnut (style id chosen by the importer (check))",
+  "f:hair_b~honey": "hair:long~honey (style id chosen by the importer (check))",
+  "f:hair_c~chestnut": "hair:bob~chestnut (style id chosen by the importer (check))",
+  "f:hair_c~honey": "hair:bob~honey (style id chosen by the importer (check))"
+ },
+ "skippedLayers": [
+  "hair_a~chestnut",
+  "hair_a~honey",
+  "hair_a~chestnut",
+  "hair_a~honey"
+ ],
+ "fade": "exact",
+ "fadePx": 16.0,
+ "codec": "lossy",
+ "split": [
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "medium",
+   "tone": "deep",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "medium",
+   "tone": "deep",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 41.51,
+   "meanAbs": 2.122,
+   "p99": 8.0,
+   "bandMaxAbs": 41.51,
+   "pxOver2": 207587,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "medium",
+   "tone": "light",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "medium",
+   "tone": "light",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 38.79,
+   "meanAbs": 2.257,
+   "p99": 9.92,
+   "bandMaxAbs": 28.55,
+   "pxOver2": 223037,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "very-slim",
+   "tone": "warm",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "slim",
+   "tone": "warm",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "medium",
+   "tone": "warm",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "athletic",
+   "tone": "warm",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "muscular",
+   "tone": "warm",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "stocky",
+   "tone": "warm",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "full",
+   "tone": "warm",
+   "cutRow": 346,
+   "rampTop": 354,
+   "rampBottom": 373
+  },
+  {
+   "gender": "m",
+   "view": "full",
+   "build": "very-full",
+   "tone": "warm",
+   "cutRow": 345,
+   "rampTop": 353,
+   "rampBottom": 372
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "very-slim",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 37.55,
+   "meanAbs": 2.273,
+   "p99": 8.89,
+   "bandMaxAbs": 27.67,
+   "pxOver2": 234778,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "slim",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 37.55,
+   "meanAbs": 2.26,
+   "p99": 8.89,
+   "bandMaxAbs": 27.67,
+   "pxOver2": 239644,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "medium",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 37.55,
+   "meanAbs": 2.21,
+   "p99": 8.93,
+   "bandMaxAbs": 27.67,
+   "pxOver2": 224842,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "athletic",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 41.0,
+   "meanAbs": 2.301,
+   "p99": 8.89,
+   "bandMaxAbs": 27.67,
+   "pxOver2": 238986,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "muscular",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0008,
+   "preCodecPxOver2": 0,
+   "maxAbs": 37.55,
+   "meanAbs": 2.277,
+   "p99": 8.01,
+   "bandMaxAbs": 27.78,
+   "pxOver2": 258784,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "stocky",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 37.55,
+   "meanAbs": 2.24,
+   "p99": 8.89,
+   "bandMaxAbs": 26.68,
+   "pxOver2": 234965,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "full",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 37.55,
+   "meanAbs": 2.255,
+   "p99": 8.89,
+   "bandMaxAbs": 25.69,
+   "pxOver2": 236681,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "m",
+   "view": "bust",
+   "build": "very-full",
+   "tone": "warm",
+   "cutRow": 533,
+   "rampTop": 552,
+   "rampBottom": 595,
+   "preCodecMaxAbs": 0.98,
+   "preCodecMeanAbs": 0.0009,
+   "preCodecPxOver2": 0,
+   "maxAbs": 37.55,
+   "meanAbs": 2.17,
+   "p99": 8.89,
+   "bandMaxAbs": 25.69,
+   "pxOver2": 225191,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "very-slim",
+   "tone": "beige",
+   "cutRow": 496,
+   "rampTop": 503,
+   "rampBottom": 517
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "slim",
+   "tone": "beige",
+   "cutRow": 498,
+   "rampTop": 505,
+   "rampBottom": 519
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "medium",
+   "tone": "beige",
+   "cutRow": 499,
+   "rampTop": 506,
+   "rampBottom": 520
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "athletic",
+   "tone": "beige",
+   "cutRow": 494,
+   "rampTop": 501,
+   "rampBottom": 515
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "muscular",
+   "tone": "beige",
+   "cutRow": 493,
+   "rampTop": 500,
+   "rampBottom": 514
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "curvy",
+   "tone": "beige",
+   "cutRow": 501,
+   "rampTop": 508,
+   "rampBottom": 522
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "full",
+   "tone": "beige",
+   "cutRow": 502,
+   "rampTop": 509,
+   "rampBottom": 523
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "very-full",
+   "tone": "beige",
+   "cutRow": 505,
+   "rampTop": 512,
+   "rampBottom": 526
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "very-slim",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.0011,
+   "preCodecPxOver2": 0,
+   "maxAbs": 33.0,
+   "meanAbs": 2.469,
+   "p99": 8.93,
+   "bandMaxAbs": 19.84,
+   "pxOver2": 258019,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "slim",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.0011,
+   "preCodecPxOver2": 0,
+   "maxAbs": 28.0,
+   "meanAbs": 2.43,
+   "p99": 8.93,
+   "bandMaxAbs": 21.83,
+   "pxOver2": 254040,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "medium",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.0011,
+   "preCodecPxOver2": 0,
+   "maxAbs": 30.41,
+   "meanAbs": 2.41,
+   "p99": 8.93,
+   "bandMaxAbs": 23.81,
+   "pxOver2": 251897,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "athletic",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.001,
+   "preCodecPxOver2": 0,
+   "maxAbs": 23.0,
+   "meanAbs": 2.412,
+   "p99": 8.93,
+   "bandMaxAbs": 19.84,
+   "pxOver2": 257290,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "muscular",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.001,
+   "preCodecPxOver2": 0,
+   "maxAbs": 24.99,
+   "meanAbs": 2.391,
+   "p99": 8.93,
+   "bandMaxAbs": 19.84,
+   "pxOver2": 270447,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "curvy",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.001,
+   "preCodecPxOver2": 0,
+   "maxAbs": 30.4,
+   "meanAbs": 2.387,
+   "p99": 8.93,
+   "bandMaxAbs": 20.84,
+   "pxOver2": 259764,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "full",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.001,
+   "preCodecPxOver2": 0,
+   "maxAbs": 33.04,
+   "meanAbs": 2.381,
+   "p99": 8.93,
+   "bandMaxAbs": 23.81,
+   "pxOver2": 263504,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "very-full",
+   "tone": "beige",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.001,
+   "preCodecPxOver2": 0,
+   "maxAbs": 27.0,
+   "meanAbs": 2.305,
+   "p99": 8.93,
+   "bandMaxAbs": 19.84,
+   "pxOver2": 258434,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "medium",
+   "tone": "deep",
+   "cutRow": 499,
+   "rampTop": 506,
+   "rampBottom": 520
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "medium",
+   "tone": "deep",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.0011,
+   "preCodecPxOver2": 0,
+   "maxAbs": 27.0,
+   "meanAbs": 2.176,
+   "p99": 8.0,
+   "bandMaxAbs": 19.84,
+   "pxOver2": 212393,
+   "outsideBase": 0.0
+  },
+  {
+   "gender": "f",
+   "view": "full",
+   "build": "medium",
+   "tone": "light",
+   "cutRow": 499,
+   "rampTop": 506,
+   "rampBottom": 520
+  },
+  {
+   "gender": "f",
+   "view": "bust",
+   "build": "medium",
+   "tone": "light",
+   "cutRow": 631,
+   "rampTop": 649,
+   "rampBottom": 690,
+   "preCodecMaxAbs": 0.76,
+   "preCodecMeanAbs": 0.0011,
+   "preCodecPxOver2": 0,
+   "maxAbs": 31.75,
+   "meanAbs": 2.403,
+   "p99": 8.93,
+   "bandMaxAbs": 26.79,
+   "pxOver2": 247725,
+   "outsideBase": 0.0
+  }
+ ],
+ "heads": {
+  "m:p01~deep": {
+   "headSpaceRampTop": 549.64,
+   "headSpaceRampBottom": 593.83,
+   "rampTopSpreadAcrossBases": 2.36,
+   "fade": [
+    533.64,
+    549.64
+   ]
+  },
+  "m:p01~light": {
+   "headSpaceRampTop": 549.64,
+   "headSpaceRampBottom": 593.83,
+   "rampTopSpreadAcrossBases": 2.36,
+   "fade": [
+    533.64,
+    549.64
+   ]
+  },
+  "m:p01~warm": {
+   "headSpaceRampTop": 549.64,
+   "headSpaceRampBottom": 593.83,
+   "rampTopSpreadAcrossBases": 2.36,
+   "fade": [
+    533.64,
+    549.64
+   ]
+  },
+  "f:p01~beige": {
+   "headSpaceRampTop": 647.15,
+   "headSpaceRampBottom": 688.32,
+   "rampTopSpreadAcrossBases": 1.85,
+   "fade": [
+    631.15,
+    647.15
+   ]
+  },
+  "f:p01~deep": {
+   "headSpaceRampTop": 647.15,
+   "headSpaceRampBottom": 688.32,
+   "rampTopSpreadAcrossBases": 1.85,
+   "fade": [
+    631.15,
+    647.15
+   ]
+  },
+  "f:p01~light": {
+   "headSpaceRampTop": 647.15,
+   "headSpaceRampBottom": 688.32,
+   "rampTopSpreadAcrossBases": 1.85,
+   "fade": [
+    631.15,
+    647.15
+   ]
+  }
+ },
+ "warnings": [],
+ "validator": {
+  "errors": [],
+  "warningsCount": 86,
+  "warningKinds": [
+   "[anchor]"
+  ],
+  "stats": {
+   "parts": 86,
+   "blinks": 0,
+   "thumbs": 18,
+   "files": 294,
+   "bytes": {
+    "full": 6687840,
+    "md": 4904926,
+    "thumb": 175820
+   },
+   "heads": 6,
+   "bodies": 40
+  }
+ },
+ "files": [
+  {
+   "url": "/avatar/raster/m/v71/head_p01_deep.webp",
+   "kind": "head",
+   "box": [
+    244,
+    8,
+    912,
+    556
+   ],
+   "bytes": 36098,
+   "bytesMd": 21104,
+   "decoded": 2028288,
+   "decodedMd": 1140912,
+   "cropDiff": {
+    "full": 41,
+    "md": 45
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_medium_deep.webp",
+   "kind": "body",
+   "box": [
+    164,
+    332,
+    688,
+    1676
+   ],
+   "bytes": 86606,
+   "bytesMd": 61498,
+   "decoded": 4612352,
+   "decodedMd": 2594448,
+   "cropDiff": {
+    "full": 39,
+    "md": 37
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_medium_deep.webp",
+   "kind": "body",
+   "box": [
+    168,
+    516,
+    1192,
+    816
+   ],
+   "bytes": 37642,
+   "bytesMd": 26398,
+   "decoded": 3890688,
+   "decodedMd": 2188512,
+   "cropDiff": {
+    "full": 42,
+    "md": 40
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/head_p01_light.webp",
+   "kind": "head",
+   "box": [
+    244,
+    8,
+    912,
+    556
+   ],
+   "bytes": 38908,
+   "bytesMd": 22572,
+   "decoded": 2028288,
+   "decodedMd": 1140912,
+   "cropDiff": {
+    "full": 33,
+    "md": 33
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_medium_light.webp",
+   "kind": "body",
+   "box": [
+    164,
+    332,
+    688,
+    1676
+   ],
+   "bytes": 95248,
+   "bytesMd": 67110,
+   "decoded": 4612352,
+   "decodedMd": 2594448,
+   "cropDiff": {
+    "full": 32,
+    "md": 35
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_medium_light.webp",
+   "kind": "body",
+   "box": [
+    168,
+    516,
+    1192,
+    816
+   ],
+   "bytes": 39924,
+   "bytesMd": 27212,
+   "decoded": 3890688,
+   "decodedMd": 2188512,
+   "cropDiff": {
+    "full": 39,
+    "md": 37
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/head_p01_warm.webp",
+   "kind": "head",
+   "box": [
+    244,
+    8,
+    912,
+    556
+   ],
+   "bytes": 40442,
+   "bytesMd": 23484,
+   "decoded": 2028288,
+   "decodedMd": 1140912,
+   "cropDiff": {
+    "full": 37,
+    "md": 40
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_very-slim_warm.webp",
+   "kind": "body",
+   "box": [
+    180,
+    332,
+    664,
+    1688
+   ],
+   "bytes": 94734,
+   "bytesMd": 67666,
+   "decoded": 4483328,
+   "decodedMd": 2521872,
+   "cropDiff": {
+    "full": 29,
+    "md": 32
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_slim_warm.webp",
+   "kind": "body",
+   "box": [
+    160,
+    332,
+    700,
+    1688
+   ],
+   "bytes": 94612,
+   "bytesMd": 66818,
+   "decoded": 4726400,
+   "decodedMd": 2658600,
+   "cropDiff": {
+    "full": 27,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_medium_warm.webp",
+   "kind": "body",
+   "box": [
+    164,
+    332,
+    688,
+    1676
+   ],
+   "bytes": 96582,
+   "bytesMd": 67220,
+   "decoded": 4612352,
+   "decodedMd": 2594448,
+   "cropDiff": {
+    "full": 32,
+    "md": 31
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_athletic_warm.webp",
+   "kind": "body",
+   "box": [
+    136,
+    332,
+    752,
+    1684
+   ],
+   "bytes": 96732,
+   "bytesMd": 69022,
+   "decoded": 5065472,
+   "decodedMd": 2849328,
+   "cropDiff": {
+    "full": 30,
+    "md": 32
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_muscular_warm.webp",
+   "kind": "body",
+   "box": [
+    112,
+    332,
+    796,
+    1680
+   ],
+   "bytes": 97668,
+   "bytesMd": 68798,
+   "decoded": 5349120,
+   "decodedMd": 3008880,
+   "cropDiff": {
+    "full": 30,
+    "md": 32
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_stocky_warm.webp",
+   "kind": "body",
+   "box": [
+    128,
+    332,
+    768,
+    1680
+   ],
+   "bytes": 96964,
+   "bytesMd": 66730,
+   "decoded": 5160960,
+   "decodedMd": 2903040,
+   "cropDiff": {
+    "full": 27,
+    "md": 35
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_full_warm.webp",
+   "kind": "body",
+   "box": [
+    108,
+    332,
+    804,
+    1680
+   ],
+   "bytes": 96558,
+   "bytesMd": 65874,
+   "decoded": 5402880,
+   "decodedMd": 3039120,
+   "cropDiff": {
+    "full": 29,
+    "md": 35
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_body_very-full_warm.webp",
+   "kind": "body",
+   "box": [
+    96,
+    328,
+    832,
+    1688
+   ],
+   "bytes": 94504,
+   "bytesMd": 66956,
+   "decoded": 5617664,
+   "decodedMd": 3159936,
+   "cropDiff": {
+    "full": 37,
+    "md": 41
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_very-slim_warm.webp",
+   "kind": "body",
+   "box": [
+    156,
+    516,
+    1232,
+    808
+   ],
+   "bytes": 43016,
+   "bytesMd": 28176,
+   "decoded": 3981824,
+   "decodedMd": 2239776,
+   "cropDiff": {
+    "full": 37,
+    "md": 34
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_slim_warm.webp",
+   "kind": "body",
+   "box": [
+    156,
+    516,
+    1228,
+    816
+   ],
+   "bytes": 44636,
+   "bytesMd": 29380,
+   "decoded": 4008192,
+   "decodedMd": 2254608,
+   "cropDiff": {
+    "full": 37,
+    "md": 35
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_medium_warm.webp",
+   "kind": "body",
+   "box": [
+    168,
+    516,
+    1192,
+    816
+   ],
+   "bytes": 41760,
+   "bytesMd": 28388,
+   "decoded": 3890688,
+   "decodedMd": 2188512,
+   "cropDiff": {
+    "full": 37,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_athletic_warm.webp",
+   "kind": "body",
+   "box": [
+    156,
+    516,
+    1216,
+    816
+   ],
+   "bytes": 42642,
+   "bytesMd": 28780,
+   "decoded": 3969024,
+   "decodedMd": 2232576,
+   "cropDiff": {
+    "full": 41,
+    "md": 38
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_muscular_warm.webp",
+   "kind": "body",
+   "box": [
+    112,
+    516,
+    1308,
+    816
+   ],
+   "bytes": 46512,
+   "bytesMd": 30466,
+   "decoded": 4269312,
+   "decodedMd": 2401488,
+   "cropDiff": {
+    "full": 38,
+    "md": 31
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_stocky_warm.webp",
+   "kind": "body",
+   "box": [
+    148,
+    516,
+    1248,
+    816
+   ],
+   "bytes": 43342,
+   "bytesMd": 28866,
+   "decoded": 4073472,
+   "decodedMd": 2291328,
+   "cropDiff": {
+    "full": 35,
+    "md": 34
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_full_warm.webp",
+   "kind": "body",
+   "box": [
+    156,
+    516,
+    1236,
+    816
+   ],
+   "bytes": 42348,
+   "bytesMd": 28532,
+   "decoded": 4034304,
+   "decodedMd": 2269296,
+   "cropDiff": {
+    "full": 37,
+    "md": 38
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_body_very-full_warm.webp",
+   "kind": "body",
+   "box": [
+    156,
+    516,
+    1232,
+    816
+   ],
+   "bytes": 42800,
+   "bytesMd": 29272,
+   "decoded": 4021248,
+   "decodedMd": 2261952,
+   "cropDiff": {
+    "full": 37,
+    "md": 36
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/head_p01_beige.webp",
+   "kind": "head",
+   "box": [
+    244,
+    0,
+    1028,
+    660
+   ],
+   "bytes": 60558,
+   "bytesMd": 36288,
+   "decoded": 2713920,
+   "decodedMd": 1526580,
+   "cropDiff": {
+    "full": 21,
+    "md": 24
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_very-slim_beige.webp",
+   "kind": "body",
+   "box": [
+    248,
+    480,
+    520,
+    1524
+   ],
+   "bytes": 65910,
+   "bytesMd": 54656,
+   "decoded": 3169920,
+   "decodedMd": 1783080,
+   "cropDiff": {
+    "full": 26,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_slim_beige.webp",
+   "kind": "body",
+   "box": [
+    256,
+    484,
+    516,
+    1520
+   ],
+   "bytes": 67982,
+   "bytesMd": 55050,
+   "decoded": 3137280,
+   "decodedMd": 1764720,
+   "cropDiff": {
+    "full": 22,
+    "md": 24
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_medium_beige.webp",
+   "kind": "body",
+   "box": [
+    240,
+    484,
+    540,
+    1524
+   ],
+   "bytes": 69806,
+   "bytesMd": 54388,
+   "decoded": 3291840,
+   "decodedMd": 1851660,
+   "cropDiff": {
+    "full": 23,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_athletic_beige.webp",
+   "kind": "body",
+   "box": [
+    228,
+    480,
+    576,
+    1500
+   ],
+   "bytes": 71844,
+   "bytesMd": 55448,
+   "decoded": 3456000,
+   "decodedMd": 1944000,
+   "cropDiff": {
+    "full": 24,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_muscular_beige.webp",
+   "kind": "body",
+   "box": [
+    208,
+    480,
+    624,
+    1524
+   ],
+   "bytes": 74486,
+   "bytesMd": 56076,
+   "decoded": 3803904,
+   "decodedMd": 2139696,
+   "cropDiff": {
+    "full": 30,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_curvy_beige.webp",
+   "kind": "body",
+   "box": [
+    212,
+    488,
+    612,
+    1516
+   ],
+   "bytes": 77780,
+   "bytesMd": 56820,
+   "decoded": 3711168,
+   "decodedMd": 2087532,
+   "cropDiff": {
+    "full": 22,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_full_beige.webp",
+   "kind": "body",
+   "box": [
+    184,
+    488,
+    664,
+    1504
+   ],
+   "bytes": 75426,
+   "bytesMd": 55780,
+   "decoded": 3994624,
+   "decodedMd": 2246976,
+   "cropDiff": {
+    "full": 24,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_very-full_beige.webp",
+   "kind": "body",
+   "box": [
+    172,
+    492,
+    684,
+    1460
+   ],
+   "bytes": 73644,
+   "bytesMd": 53300,
+   "decoded": 3994560,
+   "decodedMd": 2246940,
+   "cropDiff": {
+    "full": 22,
+    "md": 24
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_very-slim_beige.webp",
+   "kind": "body",
+   "box": [
+    216,
+    616,
+    1120,
+    692
+   ],
+   "bytes": 35306,
+   "bytesMd": 23428,
+   "decoded": 3100160,
+   "decodedMd": 1743840,
+   "cropDiff": {
+    "full": 33,
+    "md": 26
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_slim_beige.webp",
+   "kind": "body",
+   "box": [
+    216,
+    616,
+    1116,
+    700
+   ],
+   "bytes": 33228,
+   "bytesMd": 23060,
+   "decoded": 3124800,
+   "decodedMd": 1757700,
+   "cropDiff": {
+    "full": 28,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_medium_beige.webp",
+   "kind": "body",
+   "box": [
+    212,
+    616,
+    1124,
+    700
+   ],
+   "bytes": 32456,
+   "bytesMd": 22984,
+   "decoded": 3147200,
+   "decodedMd": 1770300,
+   "cropDiff": {
+    "full": 31,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_athletic_beige.webp",
+   "kind": "body",
+   "box": [
+    200,
+    616,
+    1140,
+    700
+   ],
+   "bytes": 33648,
+   "bytesMd": 23562,
+   "decoded": 3192000,
+   "decodedMd": 1795500,
+   "cropDiff": {
+    "full": 23,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_muscular_beige.webp",
+   "kind": "body",
+   "box": [
+    184,
+    616,
+    1172,
+    712
+   ],
+   "bytes": 33732,
+   "bytesMd": 24130,
+   "decoded": 3337856,
+   "decodedMd": 1877544,
+   "cropDiff": {
+    "full": 25,
+    "md": 28
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_curvy_beige.webp",
+   "kind": "body",
+   "box": [
+    188,
+    616,
+    1156,
+    700
+   ],
+   "bytes": 34072,
+   "bytesMd": 24262,
+   "decoded": 3236800,
+   "decodedMd": 1820700,
+   "cropDiff": {
+    "full": 30,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_full_beige.webp",
+   "kind": "body",
+   "box": [
+    164,
+    616,
+    1200,
+    700
+   ],
+   "bytes": 35564,
+   "bytesMd": 24754,
+   "decoded": 3360000,
+   "decodedMd": 1890000,
+   "cropDiff": {
+    "full": 33,
+    "md": 28
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_very-full_beige.webp",
+   "kind": "body",
+   "box": [
+    152,
+    616,
+    1248,
+    704
+   ],
+   "bytes": 33016,
+   "bytesMd": 24178,
+   "decoded": 3514368,
+   "decodedMd": 1976832,
+   "cropDiff": {
+    "full": 27,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/head_p01_deep.webp",
+   "kind": "head",
+   "box": [
+    244,
+    0,
+    1028,
+    660
+   ],
+   "bytes": 53780,
+   "bytesMd": 32632,
+   "decoded": 2713920,
+   "decodedMd": 1526580,
+   "cropDiff": {
+    "full": 24,
+    "md": 28
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_medium_deep.webp",
+   "kind": "body",
+   "box": [
+    240,
+    484,
+    540,
+    1524
+   ],
+   "bytes": 61450,
+   "bytesMd": 50432,
+   "decoded": 3291840,
+   "decodedMd": 1851660,
+   "cropDiff": {
+    "full": 20,
+    "md": 26
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_medium_deep.webp",
+   "kind": "body",
+   "box": [
+    212,
+    616,
+    1124,
+    700
+   ],
+   "bytes": 27948,
+   "bytesMd": 20322,
+   "decoded": 3147200,
+   "decodedMd": 1770300,
+   "cropDiff": {
+    "full": 27,
+    "md": 24
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/head_p01_light.webp",
+   "kind": "head",
+   "box": [
+    244,
+    0,
+    1028,
+    660
+   ],
+   "bytes": 60070,
+   "bytesMd": 35760,
+   "decoded": 2713920,
+   "decodedMd": 1526580,
+   "cropDiff": {
+    "full": 31,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_body_medium_light.webp",
+   "kind": "body",
+   "box": [
+    240,
+    484,
+    540,
+    1524
+   ],
+   "bytes": 69668,
+   "bytesMd": 54696,
+   "decoded": 3291840,
+   "decodedMd": 1851660,
+   "cropDiff": {
+    "full": 30,
+    "md": 30
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_body_medium_light.webp",
+   "kind": "body",
+   "box": [
+    212,
+    616,
+    1124,
+    700
+   ],
+   "bytes": 31490,
+   "bytesMd": 22376,
+   "decoded": 3147200,
+   "decodedMd": 1770300,
+   "cropDiff": {
+    "full": 28,
+    "md": 31
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz.webp",
+   "kind": "part",
+   "box": [
+    536,
+    132,
+    468,
+    528
+   ],
+   "bytes": 37090,
+   "bytesMd": 33020,
+   "decoded": 988416,
+   "decodedMd": 555984,
+   "cropDiff": {
+    "full": 32,
+    "md": 26
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz_light.webp",
+   "kind": "part",
+   "box": [
+    536,
+    132,
+    468,
+    528
+   ],
+   "bytes": 38104,
+   "bytesMd": 33312,
+   "decoded": 988416,
+   "decodedMd": 555984,
+   "cropDiff": {
+    "full": 37,
+    "md": 35
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz_deep.webp",
+   "kind": "part",
+   "box": [
+    536,
+    132,
+    468,
+    528
+   ],
+   "bytes": 36084,
+   "bytesMd": 32182,
+   "decoded": 988416,
+   "decodedMd": 555984,
+   "cropDiff": {
+    "full": 30,
+    "md": 30
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick.webp",
+   "kind": "part",
+   "box": [
+    460,
+    108,
+    632,
+    732
+   ],
+   "bytes": 47616,
+   "bytesMd": 43654,
+   "decoded": 1850496,
+   "decodedMd": 1040904,
+   "cropDiff": {
+    "full": 50,
+    "md": 30
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick_light.webp",
+   "kind": "part",
+   "box": [
+    460,
+    108,
+    632,
+    732
+   ],
+   "bytes": 48728,
+   "bytesMd": 44004,
+   "decoded": 1850496,
+   "decodedMd": 1040904,
+   "cropDiff": {
+    "full": 59,
+    "md": 37
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick_deep.webp",
+   "kind": "part",
+   "box": [
+    460,
+    108,
+    632,
+    732
+   ],
+   "bytes": 46152,
+   "bytesMd": 42480,
+   "decoded": 1850496,
+   "decodedMd": 1040904,
+   "cropDiff": {
+    "full": 54,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_beard_stubble.webp",
+   "kind": "part",
+   "box": [
+    568,
+    500,
+    404,
+    308
+   ],
+   "bytes": 23514,
+   "bytesMd": 17232,
+   "decoded": 497728,
+   "decodedMd": 279972,
+   "cropDiff": {
+    "full": 27,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_beard_stubble_light.webp",
+   "kind": "part",
+   "box": [
+    568,
+    500,
+    404,
+    308
+   ],
+   "bytes": 23850,
+   "bytesMd": 16784,
+   "decoded": 497728,
+   "decodedMd": 279972,
+   "cropDiff": {
+    "full": 32,
+    "md": 41
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_beard_stubble_deep.webp",
+   "kind": "part",
+   "box": [
+    568,
+    500,
+    404,
+    308
+   ],
+   "bytes": 21776,
+   "bytesMd": 16026,
+   "decoded": 497728,
+   "decodedMd": 279972,
+   "cropDiff": {
+    "full": 29,
+    "md": 30
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_beard_short.webp",
+   "kind": "part",
+   "box": [
+    568,
+    500,
+    436,
+    304
+   ],
+   "bytes": 24490,
+   "bytesMd": 17678,
+   "decoded": 530176,
+   "decodedMd": 298224,
+   "cropDiff": {
+    "full": 36,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_beard_short_light.webp",
+   "kind": "part",
+   "box": [
+    568,
+    500,
+    436,
+    304
+   ],
+   "bytes": 25044,
+   "bytesMd": 17634,
+   "decoded": 530176,
+   "decodedMd": 298224,
+   "cropDiff": {
+    "full": 40,
+    "md": 37
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_beard_short_deep.webp",
+   "kind": "part",
+   "box": [
+    568,
+    500,
+    436,
+    304
+   ],
+   "bytes": 23770,
+   "bytesMd": 16874,
+   "decoded": 530176,
+   "decodedMd": 298224,
+   "cropDiff": {
+    "full": 40,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_accessories_glasses.webp",
+   "kind": "part",
+   "box": [
+    548,
+    360,
+    452,
+    192
+   ],
+   "bytes": 18602,
+   "bytesMd": 16816,
+   "decoded": 347136,
+   "decodedMd": 195264,
+   "cropDiff": {
+    "full": 31,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_accessories_glasses_light.webp",
+   "kind": "part",
+   "box": [
+    548,
+    360,
+    452,
+    192
+   ],
+   "bytes": 19376,
+   "bytesMd": 17150,
+   "decoded": 347136,
+   "decodedMd": 195264,
+   "cropDiff": {
+    "full": 33,
+    "md": 37
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_accessories_glasses_deep.webp",
+   "kind": "part",
+   "box": [
+    548,
+    360,
+    452,
+    192
+   ],
+   "bytes": 18996,
+   "bytesMd": 16848,
+   "decoded": 347136,
+   "decodedMd": 195264,
+   "cropDiff": {
+    "full": 31,
+    "md": 26
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_top_tee-ivory@medium.webp",
+   "kind": "part",
+   "box": [
+    164,
+    420,
+    680,
+    864
+   ],
+   "bytes": 52088,
+   "bytesMd": 40558,
+   "decoded": 2350080,
+   "decodedMd": 1321920,
+   "cropDiff": {
+    "full": 18,
+    "md": 19
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_top_tee-ivory@medium_light.webp",
+   "kind": "part",
+   "box": [
+    164,
+    420,
+    680,
+    864
+   ],
+   "bytes": 52618,
+   "bytesMd": 40748,
+   "decoded": 2350080,
+   "decodedMd": 1321920,
+   "cropDiff": {
+    "full": 18,
+    "md": 19
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_top_tee-ivory@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    164,
+    420,
+    680,
+    864
+   ],
+   "bytes": 52552,
+   "bytesMd": 40652,
+   "decoded": 2350080,
+   "decodedMd": 1321920,
+   "cropDiff": {
+    "full": 17,
+    "md": 19
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_top_tee-ivory@medium.webp",
+   "kind": "part",
+   "box": [
+    168,
+    728,
+    1192,
+    608
+   ],
+   "bytes": 42132,
+   "bytesMd": 31750,
+   "decoded": 2898944,
+   "decodedMd": 1630656,
+   "cropDiff": {
+    "full": 26,
+    "md": 22
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_top_tee-ivory@medium_light.webp",
+   "kind": "part",
+   "box": [
+    168,
+    728,
+    1192,
+    608
+   ],
+   "bytes": 42262,
+   "bytesMd": 31786,
+   "decoded": 2898944,
+   "decodedMd": 1630656,
+   "cropDiff": {
+    "full": 26,
+    "md": 22
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_top_tee-ivory@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    168,
+    728,
+    1192,
+    608
+   ],
+   "bytes": 42414,
+   "bytesMd": 31746,
+   "decoded": 2898944,
+   "decodedMd": 1630656,
+   "cropDiff": {
+    "full": 26,
+    "md": 22
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_top_tee-olive@medium.webp",
+   "kind": "part",
+   "box": [
+    164,
+    420,
+    628,
+    848
+   ],
+   "bytes": 49560,
+   "bytesMd": 36046,
+   "decoded": 2130176,
+   "decodedMd": 1198224,
+   "cropDiff": {
+    "full": 19,
+    "md": 26
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_top_tee-olive@medium_light.webp",
+   "kind": "part",
+   "box": [
+    164,
+    420,
+    628,
+    848
+   ],
+   "bytes": 49576,
+   "bytesMd": 35994,
+   "decoded": 2130176,
+   "decodedMd": 1198224,
+   "cropDiff": {
+    "full": 19,
+    "md": 20
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_top_tee-olive@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    164,
+    420,
+    628,
+    848
+   ],
+   "bytes": 49700,
+   "bytesMd": 36070,
+   "decoded": 2130176,
+   "decodedMd": 1198224,
+   "cropDiff": {
+    "full": 19,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_top_tee-olive@medium.webp",
+   "kind": "part",
+   "box": [
+    168,
+    732,
+    1192,
+    608
+   ],
+   "bytes": 63138,
+   "bytesMd": 41044,
+   "decoded": 2898944,
+   "decodedMd": 1630656,
+   "cropDiff": {
+    "full": 25,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_top_tee-olive@medium_light.webp",
+   "kind": "part",
+   "box": [
+    168,
+    732,
+    1192,
+    608
+   ],
+   "bytes": 63184,
+   "bytesMd": 41048,
+   "decoded": 2898944,
+   "decodedMd": 1630656,
+   "cropDiff": {
+    "full": 25,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_top_tee-olive@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    168,
+    732,
+    1192,
+    608
+   ],
+   "bytes": 63332,
+   "bytesMd": 41018,
+   "decoded": 2898944,
+   "decodedMd": 1630656,
+   "cropDiff": {
+    "full": 25,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_bottom_leggings-navy@medium.webp",
+   "kind": "part",
+   "box": [
+    164,
+    716,
+    692,
+    1296
+   ],
+   "bytes": 94326,
+   "bytesMd": 66442,
+   "decoded": 3587328,
+   "decodedMd": 2017872,
+   "cropDiff": {
+    "full": 26,
+    "md": 30
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_bottom_joggers-stone@medium.webp",
+   "kind": "part",
+   "box": [
+    164,
+    720,
+    692,
+    1296
+   ],
+   "bytes": 80488,
+   "bytesMd": 60464,
+   "decoded": 3587328,
+   "decodedMd": 2017872,
+   "cropDiff": {
+    "full": 16,
+    "md": 21
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_shoes_minimal@medium.webp",
+   "kind": "part",
+   "box": [
+    192,
+    1704,
+    644,
+    312
+   ],
+   "bytes": 13496,
+   "bytesMd": 11200,
+   "decoded": 803712,
+   "decodedMd": 452088,
+   "cropDiff": {
+    "full": 16,
+    "md": 18
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_shoes_trainers@medium.webp",
+   "kind": "part",
+   "box": [
+    176,
+    1708,
+    672,
+    308
+   ],
+   "bytes": 22226,
+   "bytesMd": 16286,
+   "decoded": 827904,
+   "decodedMd": 465696,
+   "cropDiff": {
+    "full": 17,
+    "md": 18
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_accessories_watch@medium.webp",
+   "kind": "part",
+   "box": [
+    156,
+    664,
+    684,
+    580
+   ],
+   "bytes": 27414,
+   "bytesMd": 21092,
+   "decoded": 1586880,
+   "decodedMd": 892620,
+   "cropDiff": {
+    "full": 18,
+    "md": 21
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_accessories_watch@medium_light.webp",
+   "kind": "part",
+   "box": [
+    156,
+    664,
+    684,
+    580
+   ],
+   "bytes": 27490,
+   "bytesMd": 21122,
+   "decoded": 1586880,
+   "decodedMd": 892620,
+   "cropDiff": {
+    "full": 19,
+    "md": 22
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/full_accessories_watch@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    156,
+    664,
+    684,
+    580
+   ],
+   "bytes": 27460,
+   "bytesMd": 21082,
+   "decoded": 1586880,
+   "decodedMd": 892620,
+   "cropDiff": {
+    "full": 20,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long.webp",
+   "kind": "part",
+   "box": [
+    420,
+    136,
+    732,
+    900
+   ],
+   "bytes": 59402,
+   "bytesMd": 56864,
+   "decoded": 2635200,
+   "decodedMd": 1482300,
+   "cropDiff": {
+    "full": 31,
+    "md": 32
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long_light.webp",
+   "kind": "part",
+   "box": [
+    420,
+    136,
+    732,
+    900
+   ],
+   "bytes": 60804,
+   "bytesMd": 57252,
+   "decoded": 2635200,
+   "decodedMd": 1482300,
+   "cropDiff": {
+    "full": 39,
+    "md": 42
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long_deep.webp",
+   "kind": "part",
+   "box": [
+    420,
+    136,
+    732,
+    900
+   ],
+   "bytes": 58044,
+   "bytesMd": 55148,
+   "decoded": 2635200,
+   "decodedMd": 1482300,
+   "cropDiff": {
+    "full": 31,
+    "md": 37
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob.webp",
+   "kind": "part",
+   "box": [
+    480,
+    136,
+    592,
+    900
+   ],
+   "bytes": 47290,
+   "bytesMd": 40726,
+   "decoded": 2131200,
+   "decodedMd": 1198800,
+   "cropDiff": {
+    "full": 39,
+    "md": 23
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob_light.webp",
+   "kind": "part",
+   "box": [
+    480,
+    136,
+    592,
+    900
+   ],
+   "bytes": 48864,
+   "bytesMd": 41130,
+   "decoded": 2131200,
+   "decodedMd": 1198800,
+   "cropDiff": {
+    "full": 39,
+    "md": 34
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob_deep.webp",
+   "kind": "part",
+   "box": [
+    480,
+    136,
+    592,
+    900
+   ],
+   "bytes": 47214,
+   "bytesMd": 39716,
+   "decoded": 2131200,
+   "decodedMd": 1198800,
+   "cropDiff": {
+    "full": 39,
+    "md": 28
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_accessories_glasses.webp",
+   "kind": "part",
+   "box": [
+    536,
+    392,
+    488,
+    212
+   ],
+   "bytes": 19750,
+   "bytesMd": 17940,
+   "decoded": 413824,
+   "decodedMd": 232776,
+   "cropDiff": {
+    "full": 24,
+    "md": 23
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_accessories_glasses_light.webp",
+   "kind": "part",
+   "box": [
+    536,
+    392,
+    488,
+    212
+   ],
+   "bytes": 20398,
+   "bytesMd": 18016,
+   "decoded": 413824,
+   "decodedMd": 232776,
+   "cropDiff": {
+    "full": 29,
+    "md": 30
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_accessories_glasses_deep.webp",
+   "kind": "part",
+   "box": [
+    536,
+    392,
+    488,
+    212
+   ],
+   "bytes": 19638,
+   "bytesMd": 17436,
+   "decoded": 413824,
+   "decodedMd": 232776,
+   "cropDiff": {
+    "full": 29,
+    "md": 24
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_top_tee-ivory@medium.webp",
+   "kind": "part",
+   "box": [
+    248,
+    576,
+    532,
+    700
+   ],
+   "bytes": 33516,
+   "bytesMd": 26150,
+   "decoded": 1489600,
+   "decodedMd": 837900,
+   "cropDiff": {
+    "full": 17,
+    "md": 20
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_top_tee-ivory@medium_light.webp",
+   "kind": "part",
+   "box": [
+    248,
+    576,
+    532,
+    700
+   ],
+   "bytes": 33236,
+   "bytesMd": 26164,
+   "decoded": 1489600,
+   "decodedMd": 837900,
+   "cropDiff": {
+    "full": 18,
+    "md": 19
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_top_tee-ivory@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    248,
+    576,
+    532,
+    700
+   ],
+   "bytes": 33648,
+   "bytesMd": 26258,
+   "decoded": 1489600,
+   "decodedMd": 837900,
+   "cropDiff": {
+    "full": 16,
+    "md": 20
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_top_tee-ivory@medium.webp",
+   "kind": "part",
+   "box": [
+    208,
+    812,
+    1136,
+    512
+   ],
+   "bytes": 33606,
+   "bytesMd": 25950,
+   "decoded": 2326528,
+   "decodedMd": 1308672,
+   "cropDiff": {
+    "full": 18,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_top_tee-ivory@medium_light.webp",
+   "kind": "part",
+   "box": [
+    208,
+    812,
+    1136,
+    512
+   ],
+   "bytes": 33932,
+   "bytesMd": 26090,
+   "decoded": 2326528,
+   "decodedMd": 1308672,
+   "cropDiff": {
+    "full": 22,
+    "md": 25
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_top_tee-ivory@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    208,
+    812,
+    1136,
+    512
+   ],
+   "bytes": 33088,
+   "bytesMd": 26148,
+   "decoded": 2326528,
+   "decodedMd": 1308672,
+   "cropDiff": {
+    "full": 18,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_top_tee-olive@medium.webp",
+   "kind": "part",
+   "box": [
+    244,
+    560,
+    536,
+    784
+   ],
+   "bytes": 42498,
+   "bytesMd": 31978,
+   "decoded": 1680896,
+   "decodedMd": 945504,
+   "cropDiff": {
+    "full": 19,
+    "md": 23
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_top_tee-olive@medium_light.webp",
+   "kind": "part",
+   "box": [
+    244,
+    560,
+    536,
+    784
+   ],
+   "bytes": 42892,
+   "bytesMd": 32182,
+   "decoded": 1680896,
+   "decodedMd": 945504,
+   "cropDiff": {
+    "full": 17,
+    "md": 22
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_top_tee-olive@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    244,
+    560,
+    536,
+    784
+   ],
+   "bytes": 43404,
+   "bytesMd": 32226,
+   "decoded": 1680896,
+   "decodedMd": 945504,
+   "cropDiff": {
+    "full": 20,
+    "md": 19
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_top_tee-olive@medium.webp",
+   "kind": "part",
+   "box": [
+    184,
+    812,
+    1172,
+    508
+   ],
+   "bytes": 49736,
+   "bytesMd": 34028,
+   "decoded": 2381504,
+   "decodedMd": 1339596,
+   "cropDiff": {
+    "full": 29,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_top_tee-olive@medium_light.webp",
+   "kind": "part",
+   "box": [
+    184,
+    812,
+    1172,
+    508
+   ],
+   "bytes": 49982,
+   "bytesMd": 34026,
+   "decoded": 2381504,
+   "decodedMd": 1339596,
+   "cropDiff": {
+    "full": 29,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_top_tee-olive@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    184,
+    812,
+    1172,
+    508
+   ],
+   "bytes": 50122,
+   "bytesMd": 33628,
+   "decoded": 2381504,
+   "decodedMd": 1339596,
+   "cropDiff": {
+    "full": 29,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_bottom_leggings-navy@medium.webp",
+   "kind": "part",
+   "box": [
+    236,
+    844,
+    544,
+    1100
+   ],
+   "bytes": 70490,
+   "bytesMd": 50346,
+   "decoded": 2393600,
+   "decodedMd": 1346400,
+   "cropDiff": {
+    "full": 29,
+    "md": 29
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_bottom_joggers-stone@medium.webp",
+   "kind": "part",
+   "box": [
+    236,
+    852,
+    544,
+    1164
+   ],
+   "bytes": 60182,
+   "bytesMd": 48488,
+   "decoded": 2532864,
+   "decodedMd": 1424736,
+   "cropDiff": {
+    "full": 16,
+    "md": 27
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_shoes_minimal@medium.webp",
+   "kind": "part",
+   "box": [
+    276,
+    1704,
+    484,
+    312
+   ],
+   "bytes": 13540,
+   "bytesMd": 12128,
+   "decoded": 604032,
+   "decodedMd": 339768,
+   "cropDiff": {
+    "full": 14,
+    "md": 18
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_shoes_trainers@medium.webp",
+   "kind": "part",
+   "box": [
+    228,
+    1704,
+    564,
+    316
+   ],
+   "bytes": 20886,
+   "bytesMd": 15888,
+   "decoded": 712896,
+   "decodedMd": 401004,
+   "cropDiff": {
+    "full": 14,
+    "md": 21
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_accessories_watch@medium.webp",
+   "kind": "part",
+   "box": [
+    228,
+    764,
+    556,
+    484
+   ],
+   "bytes": 22228,
+   "bytesMd": 18352,
+   "decoded": 1076416,
+   "decodedMd": 605484,
+   "cropDiff": {
+    "full": 19,
+    "md": 18
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_accessories_watch@medium_light.webp",
+   "kind": "part",
+   "box": [
+    228,
+    764,
+    556,
+    484
+   ],
+   "bytes": 22342,
+   "bytesMd": 18430,
+   "decoded": 1076416,
+   "decodedMd": 605484,
+   "cropDiff": {
+    "full": 19,
+    "md": 22
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/full_accessories_watch@medium_deep.webp",
+   "kind": "part",
+   "box": [
+    228,
+    764,
+    556,
+    484
+   ],
+   "bytes": 22484,
+   "bytesMd": 18424,
+   "decoded": 1076416,
+   "decodedMd": 605484,
+   "cropDiff": {
+    "full": 16,
+    "md": 19
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz-chestnut.webp",
+   "kind": "part",
+   "box": [
+    532,
+    132,
+    472,
+    420
+   ],
+   "bytes": 33400,
+   "bytesMd": 24422,
+   "decoded": 792960,
+   "decodedMd": 446040,
+   "cropDiff": {
+    "full": 38,
+    "md": 32
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz-chestnut_light.webp",
+   "kind": "part",
+   "box": [
+    532,
+    132,
+    472,
+    420
+   ],
+   "bytes": 33168,
+   "bytesMd": 23938,
+   "decoded": 792960,
+   "decodedMd": 446040,
+   "cropDiff": {
+    "full": 50,
+    "md": 49
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz-chestnut_deep.webp",
+   "kind": "part",
+   "box": [
+    532,
+    132,
+    472,
+    420
+   ],
+   "bytes": 30424,
+   "bytesMd": 22204,
+   "decoded": 792960,
+   "decodedMd": 446040,
+   "cropDiff": {
+    "full": 37,
+    "md": 38
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz-honey.webp",
+   "kind": "part",
+   "box": [
+    532,
+    128,
+    472,
+    432
+   ],
+   "bytes": 36110,
+   "bytesMd": 25560,
+   "decoded": 815616,
+   "decodedMd": 458784,
+   "cropDiff": {
+    "full": 37,
+    "md": 39
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz-honey_light.webp",
+   "kind": "part",
+   "box": [
+    532,
+    128,
+    472,
+    432
+   ],
+   "bytes": 35402,
+   "bytesMd": 24648,
+   "decoded": 815616,
+   "decodedMd": 458784,
+   "cropDiff": {
+    "full": 46,
+    "md": 55
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_buzz-honey_deep.webp",
+   "kind": "part",
+   "box": [
+    532,
+    128,
+    472,
+    432
+   ],
+   "bytes": 32354,
+   "bytesMd": 23000,
+   "decoded": 815616,
+   "decodedMd": 458784,
+   "cropDiff": {
+    "full": 41,
+    "md": 37
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick-chestnut.webp",
+   "kind": "part",
+   "box": [
+    456,
+    104,
+    648,
+    668
+   ],
+   "bytes": 53890,
+   "bytesMd": 39102,
+   "decoded": 1731456,
+   "decodedMd": 973944,
+   "cropDiff": {
+    "full": 43,
+    "md": 39
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick-chestnut_light.webp",
+   "kind": "part",
+   "box": [
+    456,
+    104,
+    648,
+    668
+   ],
+   "bytes": 54634,
+   "bytesMd": 38796,
+   "decoded": 1731456,
+   "decodedMd": 973944,
+   "cropDiff": {
+    "full": 48,
+    "md": 47
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick-chestnut_deep.webp",
+   "kind": "part",
+   "box": [
+    456,
+    104,
+    648,
+    668
+   ],
+   "bytes": 47832,
+   "bytesMd": 35240,
+   "decoded": 1731456,
+   "decodedMd": 973944,
+   "cropDiff": {
+    "full": 56,
+    "md": 31
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick-honey.webp",
+   "kind": "part",
+   "box": [
+    456,
+    104,
+    648,
+    668
+   ],
+   "bytes": 56652,
+   "bytesMd": 39798,
+   "decoded": 1731456,
+   "decodedMd": 973944,
+   "cropDiff": {
+    "full": 55,
+    "md": 30
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick-honey_light.webp",
+   "kind": "part",
+   "box": [
+    456,
+    104,
+    648,
+    668
+   ],
+   "bytes": 56694,
+   "bytesMd": 38764,
+   "decoded": 1731456,
+   "decodedMd": 973944,
+   "cropDiff": {
+    "full": 51,
+    "md": 42
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/bust_hair_slick-honey_deep.webp",
+   "kind": "part",
+   "box": [
+    456,
+    104,
+    648,
+    668
+   ],
+   "bytes": 51366,
+   "bytesMd": 36028,
+   "decoded": 1731456,
+   "decodedMd": 973944,
+   "cropDiff": {
+    "full": 48,
+    "md": 41
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long-chestnut.webp",
+   "kind": "part",
+   "box": [
+    428,
+    136,
+    724,
+    708
+   ],
+   "bytes": 67268,
+   "bytesMd": 47628,
+   "decoded": 2050368,
+   "decodedMd": 1153332,
+   "cropDiff": {
+    "full": 45,
+    "md": 41
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long-chestnut_light.webp",
+   "kind": "part",
+   "box": [
+    428,
+    136,
+    724,
+    708
+   ],
+   "bytes": 68102,
+   "bytesMd": 47952,
+   "decoded": 2050368,
+   "decodedMd": 1153332,
+   "cropDiff": {
+    "full": 52,
+    "md": 51
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long-chestnut_deep.webp",
+   "kind": "part",
+   "box": [
+    428,
+    136,
+    724,
+    708
+   ],
+   "bytes": 59442,
+   "bytesMd": 41810,
+   "decoded": 2050368,
+   "decodedMd": 1153332,
+   "cropDiff": {
+    "full": 45,
+    "md": 40
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long-honey.webp",
+   "kind": "part",
+   "box": [
+    420,
+    132,
+    728,
+    712
+   ],
+   "bytes": 71512,
+   "bytesMd": 49940,
+   "decoded": 2073344,
+   "decodedMd": 1166256,
+   "cropDiff": {
+    "full": 53,
+    "md": 44
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long-honey_light.webp",
+   "kind": "part",
+   "box": [
+    420,
+    132,
+    728,
+    712
+   ],
+   "bytes": 72448,
+   "bytesMd": 49714,
+   "decoded": 2073344,
+   "decodedMd": 1166256,
+   "cropDiff": {
+    "full": 60,
+    "md": 53
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_long-honey_deep.webp",
+   "kind": "part",
+   "box": [
+    420,
+    132,
+    728,
+    712
+   ],
+   "bytes": 62960,
+   "bytesMd": 44184,
+   "decoded": 2073344,
+   "decodedMd": 1166256,
+   "cropDiff": {
+    "full": 57,
+    "md": 42
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob-chestnut.webp",
+   "kind": "part",
+   "box": [
+    476,
+    132,
+    596,
+    664
+   ],
+   "bytes": 48856,
+   "bytesMd": 35522,
+   "decoded": 1582976,
+   "decodedMd": 890424,
+   "cropDiff": {
+    "full": 53,
+    "md": 32
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob-chestnut_light.webp",
+   "kind": "part",
+   "box": [
+    476,
+    132,
+    596,
+    664
+   ],
+   "bytes": 48810,
+   "bytesMd": 35376,
+   "decoded": 1582976,
+   "decodedMd": 890424,
+   "cropDiff": {
+    "full": 61,
+    "md": 40
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob-chestnut_deep.webp",
+   "kind": "part",
+   "box": [
+    476,
+    132,
+    596,
+    664
+   ],
+   "bytes": 41274,
+   "bytesMd": 30492,
+   "decoded": 1582976,
+   "decodedMd": 890424,
+   "cropDiff": {
+    "full": 56,
+    "md": 35
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob-honey.webp",
+   "kind": "part",
+   "box": [
+    476,
+    132,
+    596,
+    664
+   ],
+   "bytes": 51538,
+   "bytesMd": 37168,
+   "decoded": 1582976,
+   "decodedMd": 890424,
+   "cropDiff": {
+    "full": 50,
+    "md": 34
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob-honey_light.webp",
+   "kind": "part",
+   "box": [
+    476,
+    132,
+    596,
+    664
+   ],
+   "bytes": 51438,
+   "bytesMd": 35922,
+   "decoded": 1582976,
+   "decodedMd": 890424,
+   "cropDiff": {
+    "full": 55,
+    "md": 41
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/bust_hair_bob-honey_deep.webp",
+   "kind": "part",
+   "box": [
+    476,
+    132,
+    596,
+    664
+   ],
+   "bytes": 43654,
+   "bytesMd": 32062,
+   "decoded": 1582976,
+   "decodedMd": 890424,
+   "cropDiff": {
+    "full": 48,
+    "md": 35
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/eye_green.webp",
+   "kind": "derived",
+   "box": [
+    668,
+    416,
+    216,
+    52
+   ],
+   "bytes": 1306,
+   "bytesMd": 1188,
+   "decoded": 44928,
+   "decodedMd": 25272,
+   "cropDiff": {
+    "full": 18,
+    "md": 16
+   }
+  },
+  {
+   "url": "/avatar/raster/m/v71/eye_blue.webp",
+   "kind": "derived",
+   "box": [
+    668,
+    416,
+    216,
+    52
+   ],
+   "bytes": 1412,
+   "bytesMd": 1198,
+   "decoded": 44928,
+   "decodedMd": 25272,
+   "cropDiff": {
+    "full": 17,
+    "md": 18
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/eye_green.webp",
+   "kind": "derived",
+   "box": [
+    664,
+    476,
+    232,
+    56
+   ],
+   "bytes": 1584,
+   "bytesMd": 1340,
+   "decoded": 51968,
+   "decodedMd": 29232,
+   "cropDiff": {
+    "full": 14,
+    "md": 15
+   }
+  },
+  {
+   "url": "/avatar/raster/f/v71/eye_blue.webp",
+   "kind": "derived",
+   "box": [
+    664,
+    476,
+    232,
+    56
+   ],
+   "bytes": 1694,
+   "bytesMd": 1414,
+   "decoded": 51968,
+   "decodedMd": 29232,
+   "cropDiff": {
+    "full": 14,
+    "md": 17
+   }
+  }
+ ],
+ "seconds": 582.9
+}

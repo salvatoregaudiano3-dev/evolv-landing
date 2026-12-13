@@ -1,0 +1,32 @@
+{
+ "fails": [],
+ "metrics": {
+  "_blotchMasterPct": 12.5,
+  "blotchPct": 0.0,
+  "blotchPct_v5": 0.0,
+  "blotchWorstDE": 12.9,
+  "blotchWorstR": 4.1,
+  "chromaNoise": 0.61,
+  "coreMaxDiff": 0.0,
+  "greyResiduePct": 0.0,
+  "guideSilhouetteIoU": 0.6145,
+  "offHuePct": 0.0,
+  "seamDE": 1.8,
+  "seamLine": 0.7,
+  "skinDE": 2.52,
+  "v5": {
+   "edgeHalo": 0.011,
+   "regionDE_neck": 1.33
+  },
+  "widths": {
+   "chest": 1120,
+   "lower": 0,
+   "neck": 519,
+   "shoulder": 1026
+  }
+ },
+ "name": "m_wbust_athletic",
+ "qaVersion": 6,
+ "reviews": [],
+ "status": "pass"
+}
