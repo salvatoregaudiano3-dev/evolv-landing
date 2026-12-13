@@ -90,6 +90,90 @@ def head_rows(base):
     return (base["rampTop"] - f) / d, (base["rampBottom"] - f) / d
 
 
+# ───────────── the production folder format (scripts/avatar/v7/compose_v71.py `assets`, "version": "v7.1") ─────────────
+# Layer ids of that folder → catalogue options. The catalogue has no jeans and no white: they map to the nearest
+# existing id / garment colour (reported in import_report.json `mapping`); --map <json> overrides any entry.
+OPTION_MAP = {
+    "m": {"hair_b": ("hair", "buzz"), "hair_c": ("hair", "slick"), "beard_1": ("beard", "stubble"), "beard_2": ("beard", "short"), "glasses": ("accessories", "glasses")},
+    "f": {"hair_b": ("hair", "long"), "hair_c": ("hair", "bob"), "glasses": ("accessories", "glasses")},
+    "*": {"top_white": ("top", "tee~ivory"), "top_olive": ("top", "tee~olive"), "bottom_joggers": ("bottom", "joggers~stone"),
+          "bottom_jeans": ("bottom", "leggings~navy"), "shoes_white": ("shoes", "minimal"), "shoes_run": ("shoes", "trainers"), "watch": ("accessories", "watch")},
+}
+MAP_NOTES = {"bottom_jeans": "no jeans in the catalogue: imported as leggings in navy (placeholder)", "top_white": "no white in GARMENT_COLORS: imported as tee in ivory",
+             "hair_b": "style id chosen by the importer (check)", "hair_c": "style id chosen by the importer (check)"}
+MASTER_TONE = {"m": "warm", "f": "beige"}
+HEAD_DEPICTS = {"m": {"hair": "crop", "beard": "stubble"}, "f": {"hair": "ponytail"}}
+
+
+def css_of_index(A):
+    """scale+shift affine in index coordinates ([a,0,0,d,e,f] or 2×3) → continuous [a,b,c,d,e,f] (pixel centres at +0.5)."""
+    A = np.asarray(A, np.float64)
+    if A.shape == (6,):
+        A = np.array([[A[0], A[2], A[4]], [A[1], A[3], A[5]]])
+    return V5.to_css(np.vstack([A, [0, 0, 1]]))
+
+
+def compose_css(P, Q):
+    """P after Q, both continuous [a,b,c,d,e,f] with b = c = 0."""
+    return [P[0] * Q[0], 0.0, 0.0, P[3] * Q[3], P[0] * Q[4] + P[4], P[3] * Q[5] + P[5]]
+
+
+def inv_css(P):
+    return [1 / P[0], 0.0, 0.0, 1 / P[3], -P[4] / P[0], -P[5] / P[3]]
+
+
+def from_production(J, user_map=None, master_anchors=None, origin=(256, 0)):
+    """compose_v71.py assets.json → the records this importer reads (heads, bases, parts, derived). The head of each
+    tone is cut from that tone's bust medium base (above rampTop it IS the master head, toned)."""
+    omap = {g: {**OPTION_MAP["*"], **OPTION_MAP[g], **{k: tuple(v) for k, v in (user_map or {}).get(g, {}).items()}} for g in ("m", "f")}
+    out = {"format": "converted from v7.1", "heads": [], "bases": [], "parts": [], "derived": [], "mapping": {}, "skipped": []}
+    view_of = {"wbust": "bust", "full": "full"}
+    for g, views in J["bases"].items():
+        n_ref = f"{g}_wbust_medium"
+        Aw = css_of_index(J["headAffine"][n_ref])  # master px → bust px of the medium bust base (= the head file)
+        tones = {MASTER_TONE[g]: J["bases"][g]["wbust"]["medium"], **J.get("tones", {}).get(n_ref, {})}
+        anchors = None
+        if master_anchors:  # shipped bust anchors are the master's at `origin`: master px → this head file through Aw
+            Mw = V5.from_css(Aw)
+            anchors = {k: [round(float(c), 1) for c in V5.apply(Mw, [[v[0] - origin[0], v[1] - origin[1]]])[0]] for k, v in master_anchors[g].items()}
+        for t, src in tones.items():
+            out["heads"].append({"gender": g, "preset": "p01", "tone": t, "src": src, "depicts": HEAD_DEPICTS[g], "origin": f"cut from {src}",
+                                 **({"anchors": anchors} if anchors else {})})
+        for v, builds in views.items():
+            for b, src in builds.items():
+                n = f"{g}_{v}_{b}"
+                head = compose_css(css_of_index(J["headAffine"][n]), inv_css(Aw))
+                sp = J["split"][n]
+                rec = {"gender": g, "view": view_of[v], "build": b, "tone": MASTER_TONE[g], "src": src, "rampTop": sp["rampTop"], "rampBottom": sp["rampBottom"], "head": head,
+                       "depicts": {"top": "tee"} if v == "wbust" else {"top": "tee", "bottom": "shorts"}}
+                out["bases"].append(rec)
+                for t, ts in J.get("tones", {}).get(n, {}).items():
+                    out["bases"].append({**rec, "tone": t, "src": ts})
+    for r in J["layers"]:
+        g, slot = r["g"], r["slot"]
+        style, _, colour = r["id"].partition("~")
+        if slot == "eyes":
+            cid = style.split("_", 1)[1]
+            out["derived"].append({"gender": g, "slot": "eyeColor", "id": cid, "src": r["src"], "x": r["box"][0], "y": r["box"][1]})
+            continue
+        if style not in omap[g]:
+            out["skipped"].append(r["id"])
+            continue
+        key, value = omap[g][style]
+        if colour:
+            value = f"{value.split('~')[0]}~{colour}"
+        view = "bust" if r["space"] == "wbust" else "full"
+        out["mapping"][f"{g}:{r['id']}"] = f"{key}:{value}" + (f" ({MAP_NOTES[style]})" if style in MAP_NOTES else "")
+        base = {"gender": g, "view": view, "key": key, "value": value, "layer": slot, "box": r["box"]}
+        if r.get("build"):
+            base["build"] = r["build"]
+        out["parts"].append({**base, "src": r["src"]})
+        for t, tv in (r.get("tones") or {}).items():
+            if "main" in tv:
+                out["parts"].append({**base, "tone": t, "src": tv["main"]["src"], "box": tv["main"]["box"]})
+    return out
+
+
 class Writer:
     def __init__(self, out, codec):
         self.out, self.codec = out, codec
@@ -117,6 +201,7 @@ def main(argv=None):
     ap.add_argument("--fade-px", type=float, default=16.0)
     ap.add_argument("--codec", choices=("lossy", "lossless"), default="lossy")
     ap.add_argument("--keep-shipped-parts", action="store_true", help="keep the shipped V4 parts of the manifest")
+    ap.add_argument("--map", help="json {g: {layerId: [key, value]}} overriding OPTION_MAP")
     ap.add_argument("--status", default="ok", help="status of heads/bodies (ok | experimental)")
     a = ap.parse_args(argv)
     t0 = time.time()
@@ -130,13 +215,16 @@ def main(argv=None):
     shipped = json.loads(subprocess.run(["node", "--experimental-strip-types", "--no-warnings", os.path.join(HERE, "v71_shipped.ts")], capture_output=True, text=True, check=True).stdout)
     man = shipped["manifest"]
     origin = tuple(shipped["origin"])
+    if A.get("version") == "v7.1":
+        A = from_production(A, json.load(open(a.map)) if a.map else None,
+                            {g: shipped["manifest"]["masters"][g]["views"]["bust"]["anchors"] for g in ("m", "f")}, origin)
     hexof = {k: {s["id"]: s["hex"] for s in v} for k, v in shipped["swatches"].items()}
     if not a.keep_shipped_parts:
         man["parts"], man["thumbs"], man["blinks"] = [], {"m": {}, "f": {}}, []
     man.pop("files", None)
     man.pop("assetVersion", None)
     man["derived"] = []
-    report = {"fade": a.fade, "fadePx": a.fade_px, "codec": a.codec, "split": [], "heads": {}, "warnings": []}
+    report = {"mapping": A.get("mapping"), "skippedLayers": A.get("skipped"), "fade": a.fade, "fadePx": a.fade_px, "codec": a.codec, "split": [], "heads": {}, "warnings": []}
 
     # the shipped V4 bust masters stay the V4 fallback of the manifest: copy both tiers next to the V7.1 files
     for g in ("m", "f"):
@@ -254,17 +342,19 @@ def main(argv=None):
         if p["layer"] in HEAD_GROUP and view != "bust":
             raise SystemExit(f"{p['src']}: head-group layers are registered on the bust view (contract §1)")
         arr = on_canvas(rgba(path(p["src"])), view, box=p.get("box"), origin=origin)
-        name = f"{p['key']}_{p['value'].replace('~', '-')}" + (f"@{p['build']}" if p.get("build") else "")
+        name = f"{p['key']}_{p['value'].replace('~', '-')}" + (f"@{p['build']}" if p.get("build") else "") + (f"_{p['tone']}" if p.get("tone") else "")
         url = f"/avatar/raster/{g}/v71/{view}_{name}.webp"
         box = W.put(arr, url, "part")
         rec = {"gender": g, "key": p["key"], "value": p["value"], "view": view, "layer": p["layer"], "src": url, "box": box, "qa": {"status": "ok", "failures": []}}
         if p.get("build"):
             rec["build"] = p["build"]
+        if p.get("tone"):
+            rec["tone"] = p["tone"]
         man["parts"].append(rec)
         # thumbnail: the part over the master-look composite of its view
         tkey = THUMB_KIND.get(p["key"]) or ("hair" if p["layer"] in HEAD_GROUP else "top")
         opt = f"{p['key']}:{p['value']}"
-        if "~" not in p["value"] and opt not in man["thumbs"].setdefault(g, {}) and (g, view) in composed:
+        if "~" not in p["value"] and not p.get("tone") and opt not in man["thumbs"].setdefault(g, {}) and (g, view) in composed:
             base, Mh, anc = composed[(g, view)]
             dec = on_canvas(rgba(os.path.join(out, "public" + url)), view, box=box)
             if view == "full" and p["layer"] in HEAD_GROUP:
