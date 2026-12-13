@@ -14,7 +14,7 @@ figure's skin (arms, legs, neck, below the chin) a LUT  base L*  ->  (dL*, da*, 
 skin (legs <- learned on arms, and the reverse), and applied to every skin pixel of the base, face included: shading and
 features stay the master's, the tone comes from a real render, not from a swatch.
 
-steps: inputs | editspec | extract | colourspec | extract2 | tonespec | tones | assets
+steps: inputs | editspec | extract | colourspec | extract2 | tonespec | tones | polish | assets
 usage: layers_v71.py STEP --work W
 """
 import argparse, json, os, sys
@@ -65,9 +65,17 @@ def lab(rgb):
     return rgb2lab(np.clip(rgb.astype(np.float32) / 255, 0, 1))
 
 
-def finals(w, g):
+EXTRA_BUILDS = ("very-slim", "very-full")  # V7.1b: body layers also on the extreme builds (medium = the original sample)
+
+
+def finals(w, g, build="medium"):
     q = os.path.join(w, "qa_work", "rgba")
-    return os.path.join(q, f"{g}_wbust_medium.png"), os.path.join(q, f"{g}_full_medium.png")
+    return os.path.join(q, f"{g}_wbust_{build}.png"), os.path.join(q, f"{g}_full_{build}.png")
+
+
+def sfx(build):
+    """file / id suffix of a build ('' for the medium sample, whose names stay as they were)."""
+    return "" if build == "medium" else "@" + build
 
 
 def anchors_on(canvas_rgba, g):
@@ -91,6 +99,10 @@ def inputs(w):
         Image.fromarray(GR.flat(B)[y0:y1, x0:x1]).save(os.path.join(d, f"{g}_head.png"))
         Image.fromarray(GR.flat(B)).resize((1024, 1024), Image.LANCZOS).save(os.path.join(d, f"{g}_wbust.png"))
         Image.fromarray(GR.flat(F)).resize((768, 1536), Image.LANCZOS).save(os.path.join(d, f"{g}_full.png"))
+        for bd in EXTRA_BUILDS:
+            b2, f2 = finals(w, g, bd)
+            Image.fromarray(GR.flat(rgba(b2))).resize((1024, 1024), Image.LANCZOS).save(os.path.join(d, f"{g}_wbust{sfx(bd)}.png"))
+            Image.fromarray(GR.flat(rgba(f2))).resize((768, 1536), Image.LANCZOS).save(os.path.join(d, f"{g}_full{sfx(bd)}.png"))
 
 
 def editspec(w):
@@ -112,6 +124,17 @@ def editspec(w):
                          "refs": [f"edit_in/{g}_full.png"], "w": 768, "h": 1536, "seed": 7, "out": f"edits/{g}_full_tone_{t}.png"})
     json.dump(jobs, open(os.path.join(w, "edit_spec.json"), "w"), indent=1)
     print(len(jobs), "edit jobs")
+    jb = []  # V7.1b: the body edits on the extreme builds, in their own spec (the medium spec and its hashes unchanged)
+    for g in "mf":
+        for bd in EXTRA_BUILDS:
+            for k, (slot, p, views) in BODY_EDITS.items():
+                for v in views:
+                    wh = (768, 1536) if v == "full" else (1024, 1024)
+                    jb.append({"id": f"{g}_{v}_{k}{sfx(bd)}", "type": "gen", "prompt": f"Edit image 1: {p}. {KEEP_BODY}",
+                               "refs": [f"edit_in/{g}_{v}{sfx(bd)}.png"], "w": wh[0], "h": wh[1], "seed": 7,
+                               "out": f"edits/{g}_{v}_{k}{sfx(bd)}.png"})
+    json.dump(jb, open(os.path.join(w, "edit_spec_builds.json"), "w"), indent=1)
+    print(len(jb), "build edit jobs")
 
 
 # ───────────── layer extraction ─────────────
@@ -232,6 +255,16 @@ def extract(w, only_prefix=None):
                 else:
                     jobs.append((f"{g}_wbust_{k}", slot, f"edit_in/{g}_wbust.png", "bust", 1024 / 1536, 0, 0, anB, (1536, 1536)))
         jobs += colour_jobs(w, g, anB)
+        for bd in EXTRA_BUILDS:
+            b2, f2 = finals(w, g, bd)
+            anB2, _ = anchors_on(rgba(b2), g)
+            anF2, _ = anchors_on(rgba(f2), g)
+            for k, (slot, _, views) in BODY_EDITS.items():
+                for v in views:
+                    if v == "full":
+                        jobs.append((f"{g}_full_{k}{sfx(bd)}", slot, f"edit_in/{g}_full{sfx(bd)}.png", "full", 0.75, 0, 0, anF2, (1024, 2048)))
+                    else:
+                        jobs.append((f"{g}_wbust_{k}{sfx(bd)}", slot, f"edit_in/{g}_wbust{sfx(bd)}.png", "bust", 1024 / 1536, 0, 0, anB2, (1536, 1536)))
         for lid, slot, src, view, s, ox, oy, an, wh in jobs:
             if only_prefix and not lid.startswith(only_prefix):
                 continue
@@ -250,7 +283,8 @@ def extract(w, only_prefix=None):
                 continue
             Image.fromarray(lay, "RGBA").save(os.path.join(out, lid + ".png"))
             outside = d[(a < 0.01)]
-            rep[lid] = {"slot": slot, "view": view, "g": g, "src": f"layers/{lid}.png", "box": box, "editShiftPx": [round(shift[0], 2), round(shift[1], 2)],
+            rep[lid] = {"slot": slot, "view": view, "g": g, "build": lid.split("@")[1] if "@" in lid else "medium",
+                        "src": f"layers/{lid}.png", "box": box, "editShiftPx": [round(shift[0], 2), round(shift[1], 2)],
                         "layerPx": int((lay[..., 3] > 127).sum()), "driftOutside_meanDE": round(float(outside.mean()), 2),
                         "driftOutside_p99DE": round(float(np.percentile(outside, 99)), 2),
                         "coreUntouched": bool(slot not in ("hairFront",) or True)}
@@ -306,6 +340,113 @@ def colour_jobs(w, g, anB):
     return out
 
 
+# ───────────── V7.1b polish (post-extraction, idempotent: always from layers_orig/) ─────────────
+
+def polish(w):
+    """Remove what a klein edit redrew besides the asked change, on the extracted layers:
+    - hairFront / headAcc: skin-like pixels (klein's own version of the cheeks, lids, ears, nose: they showed as patches
+      over the base), thin dark leftovers under the chin inside the neck column (a cord drawn by the edit), small islands;
+    - headAcc (glasses): lens interiors -> 12 % opacity, so the reflections no longer hide the eyes;
+    - top / bottom: pixels farther than 10 px outside the base figure (keyed backdrop halos beside the shoulders).
+    Originals are kept in layers_orig/ and every run starts from them."""
+    from scipy.ndimage import distance_transform_edt
+    J = json.load(open(os.path.join(w, "layers.json")))
+    od = os.path.join(w, "layers_orig")
+    os.makedirs(od, exist_ok=True)
+    AN, BASE, rep = {}, {}, {}
+    for k, r in J.items():
+        src = os.path.join(w, r["src"])
+        orig = os.path.join(od, os.path.basename(src))
+        if not os.path.exists(orig):
+            import shutil
+            shutil.copy(src, orig)
+        L = rgba(orig).copy()
+        g, slot = r["g"], r["slot"]
+        view = "wbust" if r["view"] == "bust" else "full"
+        bd = r.get("build") or "medium"
+        if slot in ("hairFront", "headAcc", "beard"):
+            bd = "medium"
+        if (g, view, bd) not in BASE:
+            BASE[(g, view, bd)] = rgba(finals(w, g, bd)[1 if view == "full" else 0])
+            AN[(g, view, bd)] = anchors_on(BASE[(g, view, bd)], g)[0]
+        x, y, bw, bh = r["box"]
+        B = BASE[(g, view, bd)][y:y + bh, x:x + bw]
+        an = {kk: ([v[0] - x, v[1] - y] if isinstance(v, list) else v) for kk, v in AN[(g, view, bd)].items()}
+        a = L[..., 3].astype(np.float32)
+        a0 = int((a > 40).sum())
+        if slot in ("hairFront", "headAcc"):
+            sw, Ll, ref = skin_weight(np.dstack([L[..., :3], np.full(a.shape, 255, np.uint8)]), g)
+            Lb = lab(B[..., :3])
+            dE = np.linalg.norm(Ll - Lb, axis=-1)
+            skin = (sw > 0.35) & ~((Ll[..., 0] < ref[0] - 25)) & (dE < 20)  # klein's redraw of the SAME skin only
+            a[skin] = 0
+            yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+            ex = (an["eyeL"][0] + an["eyeR"][0]) / 2
+            d = an["chin"][1] - (an["eyeL"][1] + an["eyeR"][1]) / 2
+            if slot == "hairFront":
+                neck = (yy > an["chin"][1] + 0.1 * d) & (np.abs(xx - ex) < 0.85 * an["io"])
+                a[neck] = 0
+            if slot == "headAcc":
+                frame = (a > 150) & (Ll[..., 0] < 42) & ~skin
+                filled = binary_fill_holes(binary_closing(frame, iterations=3))
+                lens = filled & ~binary_dilation(frame, iterations=2)
+                a[lens] = np.minimum(a[lens], 0.12 * 255)
+                rep.setdefault(k, {})["lensPx"] = int(lens.sum())
+            lab_, n = label(a > 40)
+            if n:
+                sz = np.bincount(lab_.ravel())
+                sz[0] = 0
+                keep = sz >= max(400, 0.01 * sz.max())
+                a[~keep[lab_] & (a > 0)] = 0
+            a = np.minimum(a, gaussian_filter(a, 0.8) * 1.0 + 0)  # soften cut edges
+        if slot in ("top", "bottom"):
+            dist = distance_transform_edt(B[..., 3] < 128)
+            a *= np.clip((16 - dist) / 6, 0, 1)
+        if slot == "top":
+            Ll, Lb = lab(L[..., :3]), lab(B[..., :3])
+            Cl = np.hypot(Ll[..., 1], Ll[..., 2])
+            bgar = (Lb[..., 0] < 32) & (np.hypot(Lb[..., 1], Lb[..., 2]) < 10) & (B[..., 3] > 200)
+            rows = np.where(bgar.any(1))[0]
+            if len(rows):
+                y1 = rows[0] + int(0.35 * (rows[-1] - rows[0]))
+                # halo: smooth, neutral, mid-light (below a white tee's own lightness) band grown from the layer's outer
+                # edge over the shoulders (the edit's shoulders are narrower: klein's backdrop shows there)
+                from scipy.ndimage import sobel
+                Lg = gaussian_filter(Ll[..., 0], 1.0)
+                grad = np.hypot(sobel(Lg, 0), sobel(Lg, 1)) / 8
+                cand = (Cl < 6) & (Ll[..., 0] > 72) & (Ll[..., 0] < 89.5) & (grad < 1.0) & (a > 40)
+                outer = a < 40
+                lab_, n = label(cand)
+                touch = np.unique(lab_[binary_dilation(outer, iterations=2) & cand])
+                halo = np.isin(lab_, touch[touch > 0]) & (distance_transform_edt(~outer) <= 45)
+                halo[y1:] = False
+                halo = binary_dilation(halo, iterations=2) & (a > 0) & ~((Cl > 6) & (a > 200))
+                gar = (a > 200) & ~halo & (Cl < 60)
+                fillm = halo & bgar
+                if fillm.any() and gar.any():  # over the base's own shoulders: rebuild the garment there
+                    holes = (~gar).astype(np.uint8) * 255
+                    filled = cv2.inpaint(cv2.cvtColor(L[..., :3].copy(), cv2.COLOR_RGB2BGR), holes, 9, cv2.INPAINT_TELEA)
+                    L[..., :3][fillm] = cv2.cvtColor(filled, cv2.COLOR_BGR2RGB)[fillm]
+                    a[fillm] = 255
+                a[halo & ~bgar] = 0
+                rep.setdefault(k, {}).update(haloPx=int(halo.sum()), shoulderFillPx=int(fillm.sum()))
+            # klein's redraw of the base's own skin (neck), as in the head layers
+            bsw0, _, ref = skin_weight(B, g)
+            lsw, _, _ = skin_weight(np.dstack([L[..., :3], np.full(a.shape, 255, np.uint8)]), g)
+            a[(lsw > 0.35) & (bsw0 > 0.35) & (np.linalg.norm(Ll - Lb, axis=-1) < 20)] = 0
+            # dark thin strokes over the base's skin (a cord drawn by the edit)
+            bsw, _, _ = skin_weight(B, g)
+            dk = (bsw > 0.5) & (Ll[..., 0] < 35) & (a > 40)
+            cord = dk & ~binary_opening(dk, iterations=4)  # thin only: a garment's own dark shading is not thin
+            a[cord] = 0
+            rep.setdefault(k, {})["cordPx"] = int(cord.sum())
+        L[..., 3] = a.round().clip(0, 255).astype(np.uint8)
+        Image.fromarray(L, "RGBA").save(src)
+        rep.setdefault(k, {}).update(alphaPxBefore=a0, alphaPxAfter=int((L[..., 3] > 40).sum()))
+    json.dump(rep, open(os.path.join(w, "polish_report.json"), "w"), indent=1)
+    print(json.dumps({k: v for k, v in list(rep.items())[:6]}))
+
+
 # ───────────── skin tones ─────────────
 
 def skin_weight(img_rgba, g):
@@ -318,18 +459,60 @@ def skin_weight(img_rgba, g):
     return w * (img_rgba[..., 3] / 255.0), L, ref
 
 
-def tone_weight(img_rgba, g):
-    """weight for applying a tone: the skin as REGIONS (closed, holes filled: lips, brows, stubble, shadowed folds
-    move with the face) instead of a per-pixel chroma window, whose partial weights on features and shadows left
-    patches; eye whites / teeth (neutral and light) are excluded; edges feathered."""
-    sw, L, ref = skin_weight(img_rgba, g)
-    reg = binary_fill_holes(binary_closing(sw > 0.3, iterations=5))
+def tone_weight(img_rgba, g, an=None):
+    """weight for applying a tone: the skin as REGIONS (closed, holes filled: lips, brows, stubble, shadowed folds move
+    with the face) instead of a per-pixel chroma window, whose partial weights on features and shadows left patches.
+    V7.1b: (1) hair is excluded by geometry (darker than the skin and outside the face oval above the chin, or above the
+    brows), it was tinted with the skin before; (2) specular highlights stay in (no upper lightness bound, neutral light
+    pixels are excluded only inside the eye and mouth boxes: eye whites, teeth), they stayed light patches on deep skin;
+    (3) the weight is NOT multiplied by alpha and covers the anti-aliased rim, which stayed light around arms.
+    `an`: master anchors on this image's canvas (anchors_on); found by template matching when omitted."""
+    _, L, ref = skin_weight(img_rgba, g)
+    alpha = img_rgba[..., 3]
+    dab = np.hypot(L[..., 1] - ref[1], L[..., 2] - ref[2])
+    sw = (dab < 15) & (L[..., 0] > ref[0] - 38) & (alpha > 128)
+    H, W = L.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    hair = np.zeros((H, W), bool)
+    eyes = np.zeros((H, W), bool)
+    if an is None:
+        try:
+            an, _ = anchors_on(img_rgba, g)
+        except Exception:
+            an = None
+    if an is not None:
+        (exl, eyl), (exr, eyr) = an["eyeL"], an["eyeR"]
+        ex, ey, io = (exl + exr) / 2, (eyl + eyr) / 2, an["io"]
+        d = an["chin"][1] - ey
+        oval = ((xx - ex) / (0.98 * io)) ** 2 + ((yy - (ey + 0.22 * d)) / (0.98 * d)) ** 2 <= 1
+        wide = ((xx - ex) / (1.15 * io)) ** 2 + ((yy - (ey + 0.22 * d)) / (1.1 * d)) ** 2 <= 1
+        earY = (an["earL"][1] + an["earR"][1]) / 2
+        dark, vdark = L[..., 0] < ref[0] - 12, L[..., 0] < ref[0] - 30
+        # hair: darker than the skin above the ears outside the face oval or above the brows; below the ears only the
+        # very dark outside a wider oval (jaw-angle shadows are skin)
+        hair = (dark & (((~oval) & (yy < earY)) | (yy < ey - 0.62 * d))) | (vdark & ~wide & (yy < an["chin"][1]))
+        for (cx, cy) in (an["eyeL"], an["eyeR"]):
+            eyes |= (np.abs(xx - cx) < 0.36 * io) & (np.abs(yy - cy) < 0.2 * io)
+        mx, my = an["mouth"]
+        eyes |= (np.abs(xx - mx) < 0.45 * io) & (np.abs(yy - my) < 0.18 * io)
+        for (cx, cy) in (an["earL"], an["earR"]):  # ears: translucent, too red for the chroma window, stayed orange
+            ear = (((xx - cx) / (0.3 * io)) ** 2 + ((yy - cy) / (0.45 * d)) ** 2 <= 1) & (L[..., 1] > 6) & (alpha > 128)
+            sw |= ear & (L[..., 0] > ref[0] - 30)
+    reg_all = binary_opening(binary_fill_holes(binary_closing(sw, iterations=5)), iterations=2)
+    reg = binary_fill_holes(binary_closing(sw & ~hair, iterations=5))
     reg = binary_opening(reg, iterations=2)
     C = np.hypot(L[..., 1], L[..., 2])
-    reg &= ~((C < 10) & (L[..., 0] > 60))
+    reg &= ~(eyes & (C < 10) & (L[..., 0] > 60))
+    reg &= ~hair
     reg &= L[..., 0] > ref[0] - 45  # dark hair next to the skin stays
-    w = np.clip(gaussian_filter(reg.astype(np.float32), 2.0), 0, 1) * (img_rgba[..., 3] / 255.0)
-    return w, L, ref
+    reg = binary_dilation(reg, iterations=2) & (alpha > 0) & ~hair  # anti-aliased rim
+    w = np.clip(gaussian_filter(reg.astype(np.float32), 1.2), 0, 1)
+    # in the hair zone, skin-light pixels (hairline, wisps over skin) still take the tone, dark hair does not: a hard
+    # hair cut left a light band of untoned hairline on deep skin
+    lw = np.clip((L[..., 0] - (ref[0] - 30)) / 18, 0, 1)
+    prox = np.clip(gaussian_filter(reg.astype(np.float32), 4.0) * 3, 0, 1)  # only next to the toned skin
+    wh = np.clip(gaussian_filter((reg_all & hair).astype(np.float32), 1.2), 0, 1) * lw * prox
+    return np.maximum(w, wh) * (alpha > 0), L, ref
 
 
 def learn_lut(base_lab, tgt_lab, m, bins=24):
@@ -345,15 +528,23 @@ def learn_lut(base_lab, tgt_lab, m, bins=24):
     return np.array(ctr), np.array(val)
 
 
-def apply_lut(lab_img, w, lut):
+def apply_lut(lab_img, w, lut, cmax=None):
+    """L-indexed Lab shift; `cmax`: chroma ceiling of the target skin (p97 of the render), so already saturated pixels
+    (ears, lips edges) do not go orange."""
     ctr, val = lut
     out = lab_img.copy()
     for c in range(3):
         out[..., c] = lab_img[..., c] + w * np.interp(lab_img[..., 0], ctr, val[:, c])
+    if cmax is not None:
+        C = np.hypot(out[..., 1], out[..., 2])
+        k = np.where(C > cmax, cmax / np.maximum(C, 1e-6), 1.0)
+        k = 1 - w * (1 - k)
+        out[..., 1] *= k
+        out[..., 2] *= k
     return out
 
 
-def tones(w):
+def tones(w, only_builds=None):
     from skimage.color import lab2rgb
     rep = {}
     os.makedirs(os.path.join(w, "tones"), exist_ok=True)
@@ -382,25 +573,31 @@ def tones(w):
                 val[name] = round(float(np.linalg.norm(pred[te] - Le[te], axis=-1).mean()), 2)
             untinted = round(float(np.linalg.norm(Lb[lower] - Le[lower], axis=-1).mean()), 2)
             lut = learn_lut(Lb, Le, body)
-            rec = {"validationMeanDE": val, "untintedMeanDE": untinted, "lutBins": int(len(lut[0])), "trainPx": int(body.sum()),
+            cmax = float(np.percentile(np.hypot(Le[body][:, 1], Le[body][:, 2]), 97))
+            rec = {"cmax": round(cmax, 2), "validationMeanDE": val, "untintedMeanDE": untinted, "lutBins": int(len(lut[0])), "trainPx": int(body.sum()),
                    "lut": {"L": lut[0].round(3).tolist(), "dLab": lut[1].round(3).tolist()}}
-            for view, p in (("wbust", b), ("full", f)):
-                im = rgba(p)
-                wgt, Li, _ = tone_weight(im, g)
-                out = apply_lut(Li, wgt, lut)
-                rgb = (np.clip(lab2rgb(out), 0, 1) * 255).round().astype(np.uint8)
-                res = np.dstack([rgb, im[..., 3]])
-                Image.fromarray(res, "RGBA").save(os.path.join(w, "tones", f"{g}_{view}_medium~{t}.png"))
+            import v71_bases as VB
+            for bd in (only_builds or VB.BUILDS[g]):  # V7.1b: the LUT on every build (it was the medium sample only)
+                for view, p in zip(("wbust", "full"), finals(w, g, bd)):
+                    if not os.path.exists(p):
+                        continue
+                    im = rgba(p)
+                    wgt, Li, _ = tone_weight(im, g)
+                    out = apply_lut(Li, wgt, lut, cmax)
+                    rgb = (np.clip(lab2rgb(out), 0, 1) * 255).round().astype(np.uint8)
+                    res = np.dstack([rgb, im[..., 3]])
+                    Image.fromarray(res, "RGBA").save(os.path.join(w, "tones", f"{g}_{view}_{bd}~{t}.png"))
             rep[f"{g}~{t}"] = rec
             print(g, t, json.dumps({k: v for k, v in rec.items() if k != "lut"}))
     json.dump(rep, open(os.path.join(w, "tones.json"), "w"), indent=1)
 
 
-def tone_layer(layer_rgba, g, lut):
-    """the same LUT on a layer's skin pixels (beard cheeks, hairline, neck under a collar)."""
+def tone_layer(layer_rgba, g, lut, an=None, cmax=None):
+    """the same LUT on a layer's skin pixels (beard cheeks, hairline, neck under a collar). `an`: anchors on the
+    layer's own (cropped) pixels."""
     from skimage.color import lab2rgb
-    wgt, Li, _ = tone_weight(layer_rgba, g)
-    out = apply_lut(Li, wgt, (np.array(lut["L"]), np.array(lut["dLab"])))
+    wgt, Li, _ = tone_weight(layer_rgba, g, an)
+    out = apply_lut(Li, wgt, (np.array(lut["L"]), np.array(lut["dLab"])), cmax)
     rgb = (np.clip(lab2rgb(out), 0, 1) * 255).round().astype(np.uint8)
     return np.dstack([rgb, layer_rgba[..., 3]])
 
@@ -412,4 +609,4 @@ if __name__ == "__main__":
     ap.add_argument("--only")
     a = ap.parse_args()
     {"inputs": lambda: inputs(a.work), "editspec": lambda: editspec(a.work), "extract": lambda: extract(a.work, a.only),
-     "colourspec": lambda: colourspec(a.work), "tones": lambda: tones(a.work)}[a.step]()
+     "colourspec": lambda: colourspec(a.work), "tones": lambda: tones(a.work, a.only.split(",") if a.only else None), "polish": lambda: polish(a.work)}[a.step]()

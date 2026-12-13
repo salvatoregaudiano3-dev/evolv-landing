@@ -30,10 +30,11 @@ def head_affine(w, g, view, build):
     return A
 
 
-def assets(w):
-    out = os.path.join(w, "assets")
+def assets(w, out=None):
+    out = out or os.path.join(w, "assets")
     for sub in ("bases", "layers", "eyes"):
         os.makedirs(os.path.join(out, sub), exist_ok=True)
+    AN = {}
     J = {"version": "v7.1", "canvas": {"full": [1024, 2048], "wbust": [1536, 1536]}, "chestY": 1300,
          "bases": {}, "split": {}, "headAffine": {}, "layers": [], "eyes": [], "tones": {},
          "_doc": "bases include the master head (exact pixels). split rows: above rampTop the base equals the master; a head "
@@ -59,9 +60,9 @@ def assets(w):
             continue
         shutil.copy(os.path.join(w, r["src"]), os.path.join(out, "layers", lid + ".png"))
         g = r["g"]
-        kind = lid.split("_", 2)[2]  # e.g. hair_b, hair_b~chestnut, top_white
+        kind = lid.split("@")[0].split("_", 2)[2]  # e.g. hair_b, hair_b~chestnut, top_white (@build: V7.1b extreme builds)
         rec = {"id": kind, "g": g, "slot": r["slot"], "space": "wbust" if r["view"] == "bust" else "full",
-               "build": None if r["slot"] in HEAD_SLOTS else "medium", "src": f"layers/{lid}.png", "box": r["box"],
+               "build": None if r["slot"] in HEAD_SLOTS else r.get("build", "medium"), "src": f"layers/{lid}.png", "box": r["box"],
                "metrics": {k: r[k] for k in ("driftOutside_meanDE", "driftOutside_p99DE", "editShiftPx", "layerPx")}}
         if r["slot"] in HEAD_SLOTS:
             rec["space"] = "wbust"
@@ -95,7 +96,13 @@ def assets(w):
                         continue
                     lay = np.asarray(Image.open(os.path.join(out, s_)).convert("RGBA"))
                     fn = s_.replace(".png", f"~{t}.png")
-                    Image.fromarray(LV.tone_layer(lay, g, tr["lut"]), "RGBA").save(os.path.join(out, fn))
+                    cv_ = "full" if which == "full" or rec.get("space") == "full" else "wbust"
+                    bd = rec.get("build") or "medium"
+                    if (g, cv_, bd) not in AN:  # master anchors on the base of that canvas and build
+                        AN[(g, cv_, bd)] = LV.anchors_on(LV.rgba(LV.finals(w, g, bd)[1 if cv_ == "full" else 0]), g)[0]
+                    a0 = AN[(g, cv_, bd)]
+                    an = {k: ([v[0] - bx[0], v[1] - bx[1]] if isinstance(v, list) else v) for k, v in a0.items()}
+                    Image.fromarray(LV.tone_layer(lay, g, tr["lut"], an, tr.get("cmax")), "RGBA").save(os.path.join(out, fn))
                     rec["tones"][t][which] = {"src": fn, "box": bx}
         J["layers"].append(rec)
     # derived eye colours (colour.py, from the master): master px -> canvas
@@ -180,5 +187,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("step")
     ap.add_argument("--work", required=True)
+    ap.add_argument("--out", help="assets folder (default WORK/assets)")
     a = ap.parse_args()
-    {"assets": lambda: assets(a.work)}[a.step]()
+    {"assets": lambda: assets(a.work, a.out)}[a.step]()
