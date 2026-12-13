@@ -88,6 +88,7 @@ def main():
     ap.add_argument("--v6", default=None, help="folder with V6 RGBA bases {g}_{view}_{build}.png")
     ap.add_argument("--defects", default=None, help="defects.json (default: <assets>/../defects.json if present)")
     ap.add_argument("--quality", type=int, default=88)
+    ap.add_argument("--pack", action="store_true", help="bundle img/ into pack/*.json (base64) and drop img/; for hosts that serve only a few file types")
     a = ap.parse_args()
     A = os.path.abspath(a.assets)
     J = json.load(open(os.path.join(A, "assets.json")))
@@ -163,6 +164,24 @@ def main():
             bts, cnt = look_bytes("m", "full", "medium", typ, tier)
             rep[f"typicalLook_m_full_medium_{nm}_KB"] = round(bts / 1024, 1)
             rep["typicalLook_images"] = cnt
+    if a.pack:
+        import base64, glob, shutil
+        pk = os.path.join(a.out, "pack")
+        shutil.rmtree(pk, ignore_errors=True)
+        os.makedirs(pk)
+        idx = {}
+        for folder in sorted(os.listdir(os.path.join(a.out, "img"))):
+            for tier in ("md", "full"):
+                name, d = f"{folder}.{tier}.json", {}
+                for f in sorted(glob.glob(os.path.join(a.out, "img", folder, f"*.{tier}.webp"))):
+                    u = os.path.relpath(f, a.out).replace(os.sep, "/")
+                    d[u] = base64.b64encode(open(f, "rb").read()).decode()
+                    idx[u] = name
+                if d:
+                    json.dump(d, open(os.path.join(pk, name), "w"), separators=(",", ":"))
+        json.dump(idx, open(os.path.join(pk, "index.json"), "w"), separators=(",", ":"))
+        rep["packFiles"] = len(os.listdir(pk))
+        rep["packMB"] = round(sum(os.path.getsize(os.path.join(pk, f)) for f in os.listdir(pk)) / 2**20, 2)
     print(json.dumps(rep))
 
 

@@ -218,10 +218,18 @@ $("zReset").onclick = () => fitWorld();
 window.addEventListener("resize", () => fitWorld(true));
 
 // ---------- rendering ----------
+// with --pack the images are bundled into a few JSON files (pack/*.json, base64 webp) indexed by pack/index.json;
+// without it (no pack/index.json) the loose img/ files are used
+const PACK = fetch("pack/index.json").then(r => r.ok ? r.json() : {}).catch(() => ({})), BINS = new Map();
+async function packUrl(u){
+  const name = (await PACK)[u]; if (!name) return u;
+  if (!BINS.has(name)) BINS.set(name, fetch("pack/" + name).then(r => r.json()));
+  return "data:image/webp;base64," + (await BINS.get(name))[u];
+}
 const cache = new Map();
 function getImg(url){
   let im = cache.get(url);
-  if (!im){ im = new Image(); im.decoding = "async"; im.src = url; im.ready = im.decode().catch(() => new Promise(r => { if (im.complete) r(); else { im.onload = r; im.onerror = r; } })); cache.set(url, im); }
+  if (!im){ im = new Image(); im.decoding = "async"; im.dataset.u = url; im.ready = packUrl(url).then(u => { im.src = u; return im.decode(); }).catch(() => new Promise(r => { if (im.complete) r(); else { im.onload = r; im.onerror = r; } })); cache.set(url, im); }
   return im;
 }
 const url = (k, tier) => `img/${k}.${tier}.webp`;
