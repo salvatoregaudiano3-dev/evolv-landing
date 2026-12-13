@@ -1,0 +1,521 @@
+{
+ "target": "evolv-app integration/rc3-avatar-v6 (engine snapshot landing 5e83b76), read-only clone, nothing changed in evolv-app",
+ "bases": {
+  "builder": "apps/mobile/scripts/build-avatar-experimental-pack.mjs --from <32 V7.1 RGBA> --measure (v6_kit_measure.py)",
+  "packValid": true,
+  "looks": 32,
+  "fails": 0,
+  "buildsIllustrated": {
+   "m": 8,
+   "f": 8
+  },
+  "maxDecodedMBPerLook": 7.9,
+  "maxPlanMs": 4.61,
+  "createMs": 10.1,
+  "note": "busts are framed at the chest line (1300 px): all m busts and f muscular/very-full have content below it, which the engine cuts (intended V6 framing)",
+  "packReport": {
+   "id": "v71b-validation",
+   "status": "experimental",
+   "synthetic": false,
+   "files": [
+    {
+     "file": "pack-v71b-validation/f_full_athletic.webp",
+     "tier": "full",
+     "width": 548,
+     "height": 1636,
+     "bytes": 59500
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_athletic.webp",
+     "tier": "md",
+     "width": 411,
+     "height": 1227,
+     "bytes": 41876
+    },
+    {
+     "file": "pack-v71b-validation/f_full_curvy.webp",
+     "tier": "full",
+     "width": 580,
+     "height": 1652,
+     "bytes": 62176
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_curvy.webp",
+     "tier": "md",
+     "width": 435,
+     "height": 1239,
+     "bytes": 43428
+    },
+    {
+     "file": "pack-v71b-validation/f_full_full.webp",
+     "tier": "full",
+     "width": 640,
+     "height": 1640,
+     "bytes": 61282
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_full.webp",
+     "tier": "md",
+     "width": 480,
+     "height": 1230,
+     "bytes": 42264
+    },
+    {
+     "file": "pack-v71b-validation/f_full_medium.webp",
+     "tier": "full",
+     "width": 512,
+     "height": 1656,
+     "bytes": 56678
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_medium.webp",
+     "tier": "md",
+     "width": 384,
+     "height": 1242,
+     "bytes": 38966
+    },
+    {
+     "file": "pack-v71b-validation/f_full_muscular.webp",
+     "tier": "full",
+     "width": 596,
+     "height": 1660,
+     "bytes": 61372
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_muscular.webp",
+     "tier": "md",
+     "width": 447,
+     "height": 1245,
+     "bytes": 42830
+    },
+    {
+     "file": "pack-v71b-validation/f_full_slim.webp",
+     "tier": "full",
+     "width": 488,
+     "height": 1656,
+     "bytes": 57176
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_slim.webp",
+     "tier": "md",
+     "width": 366,
+     "height": 1242,
+     "bytes": 40574
+    },
+    {
+     "file": "pack-v71b-validation/f_full_very-full.webp",
+     "tier": "full",
+     "width": 660,
+     "height": 1596,
+     "bytes": 59162
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_very-full.webp",
+     "tier": "md",
+     "width": 495,
+     "height": 1197,
+     "bytes": 40698
+    },
+    {
+     "file": "pack-v71b-validation/f_full_very-slim.webp",
+     "tier": "full",
+     "width": 496,
+     "height": 1656,
+     "bytes": 55522
+    },
+    {
+     "file": "pack-v71b-validation/md/f_full_very-slim.webp",
+     "tier": "md",
+     "width": 372,
+     "height": 1242,
+     "bytes": 39168
+    },
+    {
+     "file": "pack-v71b-validation/f_head.webp",
+     "tier": "full",
+     "width": 360,
+     "height": 632,
+     "bytes": 23560
+    },
+    {
+     "file": "pack-v71b-validation/md/f_head.webp",
+     "tier": "md",
+     "width": 270,
+     "height": 474,
+     "bytes": 14698
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_athletic.webp",
+     "tier": "full",
+     "width": 1116,
+     "height": 1304,
+     "bytes": 63006
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_athletic.webp",
+     "tier": "md",
+     "width": 837,
+     "height": 978,
+     "bytes": 39148
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_curvy.webp",
+     "tier": "full",
+     "width": 1132,
+     "height": 1304,
+     "bytes": 63492
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_curvy.webp",
+     "tier": "md",
+     "width": 849,
+     "height": 978,
+     "bytes": 40524
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_full.webp",
+     "tier": "full",
+     "width": 1172,
+     "height": 1304,
+     "bytes": 63954
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_full.webp",
+     "tier": "md",
+     "width": 879,
+     "height": 978,
+     "bytes": 40234
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_medium.webp",
+     "tier": "full",
+     "width": 1092,
+     "height": 1304,
+     "bytes": 62596
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_medium.webp",
+     "tier": "md",
+     "width": 819,
+     "height": 978,
+     "bytes": 38818
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_muscular.webp",
+     "tier": "full",
+     "width": 1140,
+     "height": 1316,
+     "bytes": 62826
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_muscular.webp",
+     "tier": "md",
+     "width": 855,
+     "height": 987,
+     "bytes": 39468
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_slim.webp",
+     "tier": "full",
+     "width": 1092,
+     "height": 1304,
+     "bytes": 62826
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_slim.webp",
+     "tier": "md",
+     "width": 819,
+     "height": 978,
+     "bytes": 38988
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_very-full.webp",
+     "tier": "full",
+     "width": 1224,
+     "height": 1304,
+     "bytes": 62852
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_very-full.webp",
+     "tier": "md",
+     "width": 918,
+     "height": 978,
+     "bytes": 39006
+    },
+    {
+     "file": "pack-v71b-validation/f_wbust_very-slim.webp",
+     "tier": "full",
+     "width": 1092,
+     "height": 1296,
+     "bytes": 64198
+    },
+    {
+     "file": "pack-v71b-validation/md/f_wbust_very-slim.webp",
+     "tier": "md",
+     "width": 819,
+     "height": 972,
+     "bytes": 39814
+    },
+    {
+     "file": "pack-v71b-validation/m_full_athletic.webp",
+     "tier": "full",
+     "width": 728,
+     "height": 1804,
+     "bytes": 77290
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_athletic.webp",
+     "tier": "md",
+     "width": 546,
+     "height": 1353,
+     "bytes": 53106
+    },
+    {
+     "file": "pack-v71b-validation/m_full_full.webp",
+     "tier": "full",
+     "width": 772,
+     "height": 1800,
+     "bytes": 75346
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_full.webp",
+     "tier": "md",
+     "width": 579,
+     "height": 1350,
+     "bytes": 51032
+    },
+    {
+     "file": "pack-v71b-validation/m_full_medium.webp",
+     "tier": "full",
+     "width": 660,
+     "height": 1796,
+     "bytes": 75758
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_medium.webp",
+     "tier": "md",
+     "width": 495,
+     "height": 1347,
+     "bytes": 52506
+    },
+    {
+     "file": "pack-v71b-validation/m_full_muscular.webp",
+     "tier": "full",
+     "width": 768,
+     "height": 1800,
+     "bytes": 76498
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_muscular.webp",
+     "tier": "md",
+     "width": 576,
+     "height": 1350,
+     "bytes": 52266
+    },
+    {
+     "file": "pack-v71b-validation/m_full_slim.webp",
+     "tier": "full",
+     "width": 676,
+     "height": 1808,
+     "bytes": 75630
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_slim.webp",
+     "tier": "md",
+     "width": 507,
+     "height": 1356,
+     "bytes": 51474
+    },
+    {
+     "file": "pack-v71b-validation/m_full_stocky.webp",
+     "tier": "full",
+     "width": 744,
+     "height": 1796,
+     "bytes": 75976
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_stocky.webp",
+     "tier": "md",
+     "width": 558,
+     "height": 1347,
+     "bytes": 51618
+    },
+    {
+     "file": "pack-v71b-validation/m_full_very-full.webp",
+     "tier": "full",
+     "width": 804,
+     "height": 1804,
+     "bytes": 74876
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_very-full.webp",
+     "tier": "md",
+     "width": 603,
+     "height": 1353,
+     "bytes": 51300
+    },
+    {
+     "file": "pack-v71b-validation/m_full_very-slim.webp",
+     "tier": "full",
+     "width": 636,
+     "height": 1808,
+     "bytes": 75994
+    },
+    {
+     "file": "pack-v71b-validation/md/m_full_very-slim.webp",
+     "tier": "md",
+     "width": 477,
+     "height": 1356,
+     "bytes": 52442
+    },
+    {
+     "file": "pack-v71b-validation/m_head.webp",
+     "tier": "full",
+     "width": 372,
+     "height": 520,
+     "bytes": 25854
+    },
+    {
+     "file": "pack-v71b-validation/md/m_head.webp",
+     "tier": "md",
+     "width": 279,
+     "height": 390,
+     "bytes": 15280
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_athletic.webp",
+     "tier": "full",
+     "width": 1260,
+     "height": 1460,
+     "bytes": 61970
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_athletic.webp",
+     "tier": "md",
+     "width": 945,
+     "height": 1095,
+     "bytes": 38776
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_full.webp",
+     "tier": "full",
+     "width": 1212,
+     "height": 1300,
+     "bytes": 52932
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_full.webp",
+     "tier": "md",
+     "width": 909,
+     "height": 975,
+     "bytes": 33620
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_medium.webp",
+     "tier": "full",
+     "width": 1164,
+     "height": 1300,
+     "bytes": 53922
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_medium.webp",
+     "tier": "md",
+     "width": 873,
+     "height": 975,
+     "bytes": 33014
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_muscular.webp",
+     "tier": "full",
+     "width": 1292,
+     "height": 1452,
+     "bytes": 61466
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_muscular.webp",
+     "tier": "md",
+     "width": 969,
+     "height": 1089,
+     "bytes": 38208
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_slim.webp",
+     "tier": "full",
+     "width": 1204,
+     "height": 1300,
+     "bytes": 53744
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_slim.webp",
+     "tier": "md",
+     "width": 903,
+     "height": 975,
+     "bytes": 33654
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_stocky.webp",
+     "tier": "full",
+     "width": 1224,
+     "height": 1300,
+     "bytes": 53212
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_stocky.webp",
+     "tier": "md",
+     "width": 918,
+     "height": 975,
+     "bytes": 33862
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_very-full.webp",
+     "tier": "full",
+     "width": 1248,
+     "height": 1444,
+     "bytes": 61324
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_very-full.webp",
+     "tier": "md",
+     "width": 936,
+     "height": 1083,
+     "bytes": 38618
+    },
+    {
+     "file": "pack-v71b-validation/m_wbust_very-slim.webp",
+     "tier": "full",
+     "width": 1208,
+     "height": 1292,
+     "bytes": 53614
+    },
+    {
+     "file": "pack-v71b-validation/md/m_wbust_very-slim.webp",
+     "tier": "md",
+     "width": 906,
+     "height": 969,
+     "bytes": 33166
+    }
+   ],
+   "tiers": {
+    "full": {
+     "bytesOnDisk": 2087584,
+     "decodedBytes": 173670272
+    },
+    "md": {
+     "bytesOnDisk": 1374444,
+     "decodedBytes": 97689528
+    }
+   }
+  }
+ },
+ "layers": {
+  "path": "v71_import.py (experimental landing branch) -> manifest.v71.json loaded by the RC3 adapter over its vendored engine",
+  "parts": 82,
+  "partsWithTone": 48,
+  "optionPlansTried": 98,
+  "plansChanged": 20,
+  "fails": 0,
+  "drawn": "hairstyles (2 per gender), beard short, eye colours (2), shoes minimal",
+  "notDrawn": "tops and their colours, bottoms, glasses, watch, hair colours, per-tone layers, extreme-build parts",
+  "why": "RC3 vendors the engine at 5e83b76; V7.1 needs the two experimental engine changes (3afd0cf head depicts + hair colour variants, 2b97cba part tone variants + garment colour variants) and catalogue entries for white and jeans"
+ }
+}
