@@ -82,6 +82,21 @@ def assets(w):
                 fn = f"layers/{lid}@full.png"
                 Image.fromarray(full[bx[1]:bx[1] + bx[3], bx[0]:bx[0] + bx[2]], "RGBA").save(os.path.join(out, fn))
                 rec["full"] = {"src": fn, "box": bx}
+        tj = os.path.join(w, "tones.json")
+        if os.path.exists(tj) and r["slot"] in ("beard", "hairFront", "headAcc", "top", "bodyAcc"):
+            import layers_v71 as LV
+            for key, tr in json.load(open(tj)).items():
+                tg, t = key.split("~")
+                if tg != g:
+                    continue
+                rec.setdefault("tones", {})[t] = {}
+                for which, s_, bx in (("main", rec["src"], rec["box"]), ("full", rec.get("full", {}).get("src"), rec.get("full", {}).get("box"))):
+                    if not s_:
+                        continue
+                    lay = np.asarray(Image.open(os.path.join(out, s_)).convert("RGBA"))
+                    fn = s_.replace(".png", f"~{t}.png")
+                    Image.fromarray(LV.tone_layer(lay, g, tr["lut"]), "RGBA").save(os.path.join(out, fn))
+                    rec["tones"][t][which] = {"src": fn, "box": bx}
         J["layers"].append(rec)
     # derived eye colours (colour.py, from the master): master px -> canvas
     D = json.load(open(os.path.join(w, "derived", "derived.json")))["layers"]
@@ -135,12 +150,20 @@ def compose(root, g, view, build, look):
         for r in J["layers"]:
             if r["g"] != g or r["slot"] != slot or r["id"] != want:
                 continue
+            if slot not in HEAD_SLOTS and r["space"] != view:
+                continue
+            tv = r.get("tones", {}).get(look.get("tone"), {})
             if slot in HEAD_SLOTS:
                 s, b = (r["src"], r["box"]) if view == "wbust" else (r["full"]["src"], r["full"]["box"])
+                k = "main" if view == "wbust" else "full"
+                if k in tv:
+                    s, b = tv[k]["src"], tv[k]["box"]
             else:
                 if r["space"] != view or r.get("build") not in (None, build):
                     continue
                 s, b = r["src"], r["box"]
+                if "main" in tv:
+                    s, b = tv["main"]["src"], tv["main"]["box"]
             L = np.asarray(Image.open(os.path.join(root, s)).convert("RGBA")).astype(np.float32)
             x, y, ww, hh = b
             a = L[..., 3:4] / 255

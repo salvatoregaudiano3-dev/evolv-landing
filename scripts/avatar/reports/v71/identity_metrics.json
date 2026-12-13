@@ -1,0 +1,18 @@
+{
+ "V6 (taglio)": {
+  "coreNCC": 1.0,
+  "wholeFaceNCC": 0.956
+ },
+ "V7 (klein)": {
+  "coreNCC": 0.911,
+  "wholeFaceNCC": 0.895
+ },
+ "V7 + core lock": {
+  "coreNCC": 0.949,
+  "wholeFaceNCC": 0.924
+ },
+ "V7.1 innesto + guarigione": {
+  "coreNCC": 1.0,
+  "wholeFaceNCC": 0.996
+ }
+}

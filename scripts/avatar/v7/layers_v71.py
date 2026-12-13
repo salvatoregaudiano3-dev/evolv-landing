@@ -337,7 +337,8 @@ def tones(w):
                 val[name] = round(float(np.linalg.norm(pred[te] - Le[te], axis=-1).mean()), 2)
             untinted = round(float(np.linalg.norm(Lb[lower] - Le[lower], axis=-1).mean()), 2)
             lut = learn_lut(Lb, Le, body)
-            rec = {"validationMeanDE": val, "untintedMeanDE": untinted, "lutBins": int(len(lut[0])), "trainPx": int(body.sum())}
+            rec = {"validationMeanDE": val, "untintedMeanDE": untinted, "lutBins": int(len(lut[0])), "trainPx": int(body.sum()),
+                   "lut": {"L": lut[0].round(3).tolist(), "dLab": lut[1].round(3).tolist()}}
             for view, p in (("wbust", b), ("full", f)):
                 im = rgba(p)
                 wgt, Li, _ = skin_weight(im, g)
@@ -346,8 +347,17 @@ def tones(w):
                 res = np.dstack([rgb, im[..., 3]])
                 Image.fromarray(res, "RGBA").save(os.path.join(w, "tones", f"{g}_{view}_medium~{t}.png"))
             rep[f"{g}~{t}"] = rec
-            print(g, t, json.dumps(rec))
+            print(g, t, json.dumps({k: v for k, v in rec.items() if k != "lut"}))
     json.dump(rep, open(os.path.join(w, "tones.json"), "w"), indent=1)
+
+
+def tone_layer(layer_rgba, g, lut):
+    """the same LUT on a layer's skin pixels (beard cheeks, hairline, neck under a collar)."""
+    from skimage.color import lab2rgb
+    wgt, Li, _ = skin_weight(layer_rgba, g)
+    out = apply_lut(Li, wgt, (np.array(lut["L"]), np.array(lut["dLab"])))
+    rgb = (np.clip(lab2rgb(out), 0, 1) * 255).round().astype(np.uint8)
+    return np.dstack([rgb, layer_rgba[..., 3]])
 
 
 if __name__ == "__main__":

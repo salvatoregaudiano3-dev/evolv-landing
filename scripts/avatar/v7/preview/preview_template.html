@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>EVOLV · Anteprima Avatar V7.1</title>
+<style>
+:root{--bg:#111;--panel:#1b1b1d;--line:#2c2c30;--fg:#eee;--mut:#9a9aa2;--acc:#c8f560;--warn:#ffb547}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{padding:calc(env(safe-area-inset-top) + 6px) 12px 4px;display:flex;align-items:baseline;gap:8px}
+header h1{font-size:16px;margin:0;font-weight:650}header small{color:var(--mut)}
+#stageWrap{position:sticky;top:0;z-index:5;background:var(--bg);padding:0 8px 6px}
+#stage{position:relative;height:min(58vh,58dvh);min-height:300px;border-radius:12px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid var(--line)}
+#stage.bg-nero{background:#000}#stage.bg-grigio{background:#808080}#stage.bg-bianco{background:#fff}
+#stage.bg-scacchiera{background:#fff;background-image:linear-gradient(45deg,#ccc 25%,transparent 25%),linear-gradient(-45deg,#ccc 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#ccc 75%),linear-gradient(-45deg,transparent 75%,#ccc 75%);background-size:20px 20px;background-position:0 0,0 10px,10px -10px,-10px 0}
+.clip{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world img{position:absolute;display:block;pointer-events:none;-webkit-user-drag:none;user-select:none;max-width:none}
+#wipeLine{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--acc);box-shadow:0 0 0 1px #0008;pointer-events:none;display:none}
+.tag{position:absolute;top:8px;padding:2px 7px;border-radius:6px;background:#000a;color:#fff;font-size:12px;pointer-events:none;display:none}
+#tagL{left:8px}#tagR{right:8px}
+#hud{position:absolute;left:8px;bottom:8px;display:flex;gap:6px;pointer-events:none}
+#hud span{background:#000a;color:#fff;font-size:11px;padding:2px 6px;border-radius:6px}
+#busy{display:none}body[data-busy="1"] #busy{display:inline}
+#zoomBar{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px}
+#zoomBar button{width:46px;height:42px;border-radius:10px;border:0;background:#000b;color:#fff;font-size:15px;padding:0}
+#zoomBar #zFace{font-size:11.5px;font-weight:600}
+main{padding:4px 10px calc(env(safe-area-inset-bottom) + 24px)}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 10px 10px;margin:8px 0}
+.grp h2{font-size:13px;margin:0 0 7px;color:var(--mut);font-weight:600;letter-spacing:.02em;text-transform:uppercase}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:40px;padding:6px 11px;border-radius:10px;border:1px solid #3a3a40;background:#26262a;color:var(--fg);font-size:14px}
+.opts button[aria-pressed="true"]{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
+.opts button:disabled{opacity:.38}
+.opts button[aria-pressed="true"]:disabled{opacity:.6;background:#596b2b;color:#ddd}
+.note{color:var(--warn);font-size:12.5px;margin-top:6px}
+.note:empty{display:none}
+input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
+#defects ul{margin:4px 0 0;padding-left:18px}#defects li{margin:3px 0}
+#defects h3{font-size:13px;margin:8px 0 0;color:var(--fg)}
+.mut{color:var(--mut);font-size:12.5px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (min-width:900px){body{display:grid;grid-template-columns:minmax(0,1fr) 420px}header{grid-column:1/3}#stageWrap{height:calc(100vh - 40px)}#stage{height:100%}main{overflow:auto;height:calc(100vh - 40px)}}
+</style>
+</head>
+<body data-busy="0">
+<header><h1>EVOLV · Avatar V7.1</h1><small id="ver"></small></header>
+<div id="stageWrap">
+  <div id="stage" class="bg-grigio" aria-label="Anteprima avatar">
+    <div class="clip" id="clipV7"><div class="world" id="w7"></div></div>
+    <div class="clip" id="clipV6" style="display:none"><div class="world" id="w6"></div></div>
+    <div id="wipeLine"></div>
+    <span class="tag" id="tagL">V6</span><span class="tag" id="tagR">V7.1</span>
+    <div id="hud"><span id="tierTag">md</span><span id="zoomTag">1.0×</span><span id="busy">caricamento…</span></div>
+    <div id="zoomBar">
+      <button id="zFace" data-testid="zoom-face">Volto</button>
+      <button id="zIn" aria-label="Ingrandisci">+</button>
+      <button id="zOut" aria-label="Riduci">−</button>
+      <button id="zReset" aria-label="Adatta">⤢</button>
+    </div>
+  </div>
+</div>
+<main id="controls"></main>
+<script>
+"use strict";
+const DATA = /*__DATA__*/null;
+const ORDER = ["shoes","bottom","top","bodyAcc","eyes","beard","hairFront","headAcc"];
+const HEAD = new Set(["eyes","beard","hairFront","headAcc"]);
+const NOTE_BODY = "capi disponibili solo per la corporatura media in questo campione";
+const NOTE_TONE = "tonalità della pelle disponibili solo per la corporatura media in questo campione";
+const BUILD_IT = {m:{"very-slim":"Molto magro",slim:"Magro",medium:"Medio",athletic:"Atletico",muscular:"Muscoloso",stocky:"Robusto",full:"Pieno","very-full":"Molto pieno"},
+                  f:{"very-slim":"Molto magra",slim:"Magra",medium:"Media",athletic:"Atletica",muscular:"Muscolosa",curvy:"Formosa",full:"Piena","very-full":"Molto piena"}};
+const LABEL = {top_white:"Bianca",top_olive:"Oliva",bottom_jeans:"Jeans",bottom_joggers:"Jogger",shoes_white:"Sneaker bianche",shoes_run:"Running",
+  watch:"Orologio",glasses:"Occhiali",beard_1:"Corta",beard_2:"Piena",eyes_green:"Verdi",eyes_blue:"Azzurri",
+  light:"Chiara",deep:"Scura",chestnut:"Castano",honey:"Miele",a:"A (base)",b:"B",c:"C"};
+const lab = id => LABEL[id] || id.replace(/^[a-z]+_/,"").replace(/[_~-]/g," ");
+
+const S = {g:"m", view:"full", build:"medium", tone:"base", hairStyle:"a", hairColor:"base", eyes:"", beard:"",
+           top:"", bottom:"", shoes:"", bodyAcc:"", headAcc:"", cmp:"v7", wipe:50, bg:"grigio"};
+const Z = {s:1, tx:0, ty:0, fit:1, W:1, H:1};
+const $ = id => document.getElementById(id);
+const stage = $("stage"), w7 = $("w7"), w6 = $("w6");
+const errs = [];
+window.addEventListener("error", e => errs.push(String(e.message)));
+
+// ---------- data helpers ----------
+const nameOf = () => `${S.g}_${S.view}_${S.build}`;
+const effTone = () => (S.tone !== "base" && (DATA.tones[nameOf()] || {})[S.tone]) ? S.tone : "base";
+const canvas = () => DATA.canvas[S.view];
+const layersOf = (g, slot) => DATA.layers.filter(r => r.g === g && r.slot === slot);
+function ids(g, slot){ return [...new Set(layersOf(g, slot).map(r => r.id))]; }
+function resolve(slot, id){
+  // mirrors compose_v71.compose(): returns {k, box} or null
+  if (!id) return null;
+  for (const r of DATA.layers){
+    if (r.g !== S.g || r.slot !== slot || r.id !== id) continue;
+    if (!HEAD.has(slot) && r.space !== S.view) continue;
+    const tv = (r.tones || {})[effTone()] || {};
+    if (HEAD.has(slot)){
+      const k = S.view === "wbust" ? "main" : "full";
+      let p = S.view === "wbust" ? r.main : r.full;
+      if (tv[k]) p = tv[k];
+      return p ? {...p, rec:r} : null;
+    }
+    if (r.build != null && r.build !== S.build) continue;
+    return {...(tv.main || r.main), rec:r};
+  }
+  return null;
+}
+function bodyWhy(slot, id){
+  if (!id) return "";
+  if (resolve(slot, id)) return "";
+  const any = DATA.layers.some(r => r.g === S.g && r.slot === slot && r.id === id && r.space === S.view);
+  if (any) return NOTE_BODY;
+  return S.view === "wbust" ? "non visibile nella vista busto" : "non disponibile in questa vista";
+}
+function hairId(st = S.hairStyle, col = S.hairColor){
+  if (st === "a" && col === "base") return "";
+  return col === "base" ? `hair_${st}` : `hair_${st}~${col}`;
+}
+function hairStyles(){
+  const s = new Set(["a"]);
+  ids(S.g, "hairFront").forEach(i => { const m = /^hair_([a-z0-9]+)/.exec(i); if (m) s.add(m[1]); });
+  return [...s].sort();
+}
+function hairColors(){
+  const s = new Set();
+  ids(S.g, "hairFront").forEach(i => { const m = /~(.+)$/.exec(i); if (m) s.add(m[1]); });
+  return ["base", ...[...s].sort((a,b) => (a === "chestnut" ? -1 : b === "chestnut" ? 1 : a < b ? -1 : 1))];
+}
+function toneNames(){
+  const s = new Set();
+  Object.values(DATA.tones).forEach(o => Object.keys(o).forEach(t => s.add(t)));
+  return ["base", ...["light","deep"].filter(t => s.has(t)), ...[...s].filter(t => t !== "light" && t !== "deep").sort()];
+}
+function baseKey(){
+  const n = nameOf();
+  if (effTone() !== "base") return DATA.tones[n][effTone()];
+  return DATA.bases[n];
+}
+function look(){
+  const L = {hairFront: hairId(), eyes: S.eyes, beard: S.g === "m" ? S.beard : "", top: S.top, bottom: S.bottom,
+             shoes: S.shoes, bodyAcc: S.bodyAcc, headAcc: S.headAcc};
+  const out = [];
+  for (const slot of ORDER){ const p = resolve(slot, L[slot]); if (p) out.push({slot, ...p}); }
+  return out;
+}
+
+// ---------- layout / zoom ----------
+function fitWorld(keepCenter){
+  const r = stage.getBoundingClientRect(), [W, H] = canvas();
+  const fit = Math.min(r.width / W, r.height / H);
+  Z.fit = fit; Z.W = W * fit; Z.H = H * fit;
+  for (const w of [w7, w6]){ w.style.width = Z.W + "px"; w.style.height = Z.H + "px"; }
+  if (!keepCenter){ Z.s = 1; Z.tx = (r.width - Z.W) / 2; Z.ty = (r.height - Z.H) / 2; }
+  apply();
+}
+function clampPan(){
+  const r = stage.getBoundingClientRect(), w = Z.W * Z.s, h = Z.H * Z.s;
+  Z.tx = w <= r.width ? (r.width - w) / 2 : Math.min(0, Math.max(r.width - w, Z.tx));
+  Z.ty = h <= r.height ? (r.height - h) / 2 : Math.min(0, Math.max(r.height - h, Z.ty));
+}
+let tierTimer = 0;
+function apply(){
+  clampPan();
+  const t = `translate(${Z.tx}px,${Z.ty}px) scale(${Z.s})`;
+  w7.style.transform = t; w6.style.transform = t;
+  $("zoomTag").textContent = Z.s.toFixed(1) + "×";
+  clearTimeout(tierTimer); tierTimer = setTimeout(() => { if (wantTier() !== curTier) render(); }, 180);
+}
+function zoomAt(f, cx, cy){
+  const s = Math.max(1, Math.min(12, Z.s * f)); f = s / Z.s;
+  Z.tx = cx - (cx - Z.tx) * f; Z.ty = cy - (cy - Z.ty) * f; Z.s = s; apply();
+}
+function zoomFace(){
+  const fb = DATA.face[nameOf()], r = stage.getBoundingClientRect();
+  if (!fb){ zoomAt(3, r.width/2, r.height/3); return; }
+  const [x, y, w, h] = fb, pad = 1.35;
+  Z.s = Math.max(1, Math.min(12, Math.min(r.width / (w * pad * Z.fit), r.height / (h * pad * Z.fit))));
+  const cx = (x + w/2) * Z.fit, cy = (y + h * 0.55) * Z.fit;
+  Z.tx = r.width/2 - cx * Z.s; Z.ty = r.height/2 - cy * Z.s; apply();
+}
+const wantTier = () => Z.fit * Z.s * (window.devicePixelRatio || 1) > 0.8 ? "full" : "md";
+let curTier = "md";
+
+// pointer: 1 finger pan, 2 fingers pinch, double tap = face / reset, wheel = zoom
+const P = new Map(); let pinch = null, lastTap = 0;
+stage.addEventListener("pointerdown", e => {
+  if (e.target.closest("#zoomBar")) return;
+  stage.setPointerCapture(e.pointerId); P.set(e.pointerId, {x:e.clientX, y:e.clientY});
+  if (P.size === 2){ const [a, b] = [...P.values()]; pinch = {d: Math.hypot(a.x-b.x, a.y-b.y), s: Z.s}; }
+  if (P.size === 1 && e.pointerType !== "mouse"){
+    const now = Date.now(); if (now - lastTap < 300){ Z.s > 1.05 ? fitWorld() : zoomFace(); lastTap = 0; } else lastTap = now;
+  }
+});
+stage.addEventListener("pointermove", e => {
+  if (!P.has(e.pointerId)) return;
+  const prev = P.get(e.pointerId), cur = {x:e.clientX, y:e.clientY}; P.set(e.pointerId, cur);
+  const r = stage.getBoundingClientRect();
+  if (P.size >= 2 && pinch){
+    const [a, b] = [...P.values()], d = Math.hypot(a.x-b.x, a.y-b.y);
+    const mx = (a.x+b.x)/2 - r.left, my = (a.y+b.y)/2 - r.top;
+    Z.tx += (cur.x - prev.x) / 2; Z.ty += (cur.y - prev.y) / 2;
+    zoomAt((pinch.s * d / pinch.d) / Z.s, mx, my);
+  } else if (P.size === 1){ Z.tx += cur.x - prev.x; Z.ty += cur.y - prev.y; apply(); }
+});
+const up = e => { P.delete(e.pointerId); if (P.size < 2) pinch = null; };
+stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+stage.addEventListener("wheel", e => { e.preventDefault(); const r = stage.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, {passive:false});
+["gesturestart","gesturechange","gestureend"].forEach(n => stage.addEventListener(n, e => e.preventDefault()));
+$("zFace").onclick = zoomFace;
+$("zIn").onclick = () => { const r = stage.getBoundingClientRect(); zoomAt(1.6, r.width/2, r.height/2); };
+$("zOut").onclick = () => { const r = stage.getBoundingClientRect(); zoomAt(1/1.6, r.width/2, r.height/2); };
+$("zReset").onclick = () => fitWorld();
+window.addEventListener("resize", () => fitWorld(true));
+
+// ---------- rendering ----------
+const cache = new Map();
+function getImg(url){
+  let im = cache.get(url);
+  if (!im){ im = new Image(); im.decoding = "async"; im.src = url; im.ready = im.decode().catch(() => new Promise(r => { if (im.complete) r(); else { im.onload = r; im.onerror = r; } })); cache.set(url, im); }
+  return im;
+}
+const url = (k, tier) => `img/${k}.${tier}.webp`;
+function place(im, box){
+  const [W, H] = canvas(), [x, y, w, h] = box, el = im.cloneNode(false);
+  el.style.left = (100*x/W) + "%"; el.style.top = (100*y/H) + "%"; el.style.width = (100*w/W) + "%"; el.style.height = (100*h/H) + "%";
+  return el;
+}
+let seq = 0;
+async function render(){
+  const my = ++seq, tier = wantTier(), [W, H] = canvas();
+  document.body.dataset.busy = "1";
+  const L = [{k: baseKey(), box:[0,0,W,H], slot:"base"}, ...look()];
+  const items = L.map(p => ({p, im:getImg(url(p.k, tier))}));
+  let v6 = null;
+  if (S.cmp !== "v7" && DATA.v6[nameOf()]) v6 = getImg(url(DATA.v6[nameOf()], tier));
+  await Promise.all(items.map(i => i.im.ready).concat(v6 ? [v6.ready] : []));
+  if (my !== seq) return;
+  w7.replaceChildren(...items.map(i => { const el = place(i.im, i.p.box); el.dataset.slot = i.p.slot; el.dataset.k = i.p.k; return el; }));
+  w6.replaceChildren(...(v6 ? [place(v6, [0,0,W,H])] : []));
+  curTier = tier; $("tierTag").textContent = tier === "full" ? "HD 1:1" : "md ×0.75";
+  const bytes = L.reduce((a, p) => a + ((DATA.sizes[p.k] || [0,0])[tier === "full" ? 1 : 0]), 0);
+  $("lookSize").textContent = `${L.length} immagini, ${(bytes/1024).toFixed(0)} KB (${tier === "full" ? "HD" : "md"})`;
+  applyCmp(); showDefects(L);
+  document.body.dataset.busy = "0"; document.body.dataset.seq = String(my);
+}
+function applyCmp(){
+  const has6 = !!DATA.v6[nameOf()], c6 = $("clipV6");
+  c6.style.display = S.cmp === "v7" || !has6 ? "none" : "block";
+  $("clipV7").style.display = S.cmp === "v6" && has6 ? "none" : "block";
+  const wipe = S.cmp === "wipe" && has6;
+  c6.style.clipPath = wipe ? `inset(0 ${100 - S.wipe}% 0 0)` : "none";
+  $("clipV7").style.clipPath = wipe ? `inset(0 0 0 ${S.wipe}%)` : "none";
+  $("wipeLine").style.display = wipe ? "block" : "none"; $("wipeLine").style.left = S.wipe + "%";
+  $("tagL").style.display = S.cmp !== "v7" && has6 ? "block" : "none";
+  $("tagR").style.display = wipe || (S.cmp === "v7") ? "block" : "none";
+  $("tagL").textContent = "V6";
+}
+
+// ---------- defects ----------
+function showDefects(L){
+  const box = $("defects"), D = DATA.defects;
+  if (!D){ box.innerHTML = '<p class="mut">nessun difetto caricato</p>'; return; }
+  const n = nameOf(), keys = [[n, "Base " + n]];
+  if (effTone() !== "base") keys.push([`${n}~${S.tone}`, `Tonalità ${lab(S.tone)}`]);
+  for (const p of L) if (p.rec) for (const a of p.rec.aliases) keys.push([a, `Livello ${p.rec.id}`]);
+  const items = D.items || {}, seen = new Set(); let html = "";
+  for (const [k, title] of keys){
+    if (seen.has(k) || !items[k] || !items[k].length) continue; seen.add(k);
+    html += `<h3>${esc(title)} <span class="mut">(${esc(k)})</span></h3><ul>${items[k].map(s => `<li>${esc(s)}</li>`).join("")}</ul>`;
+  }
+  if ((D.global || []).length) html += `<h3>Generali</h3><ul>${D.global.map(s => `<li>${esc(s)}</li>`).join("")}</ul>`;
+  box.innerHTML = html || '<p class="mut">nessun difetto dichiarato per ciò che è a schermo</p>';
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- controls ----------
+function group(id, title, opts, cur, onPick, note){
+  // opts: [{v, t, dis}]
+  const btns = opts.map(o => `<button type="button" data-ctl="${id}" data-val="${esc(o.v)}" aria-pressed="${o.on != null ? o.on : o.v === cur}" ${o.dis ? "disabled" : ""}>${esc(o.t)}</button>`).join("");
+  return `<section class="grp" id="g-${id}"><h2>${esc(title)}</h2><div class="opts">${btns}</div><div class="note">${esc(note || "")}</div></section>`;
+}
+const HANDLERS = {};
+function build(){
+  const g = S.g, med = S.build === "medium", h = [];
+  const H = (id, fn) => HANDLERS[id] = fn;
+  h.push(group("g", "Genere", [{v:"m", t:"Uomo"}, {v:"f", t:"Donna"}], g));
+  H("g", v => { S.g = v; if (!DATA.builds[v].includes(S.build)) S.build = "medium"; });
+  h.push(group("view", "Inquadratura", [{v:"wbust", t:"Busto"}, {v:"full", t:"Figura intera"}], S.view));
+  H("view", v => { S.view = v; });
+  h.push(group("build", "Corporatura", DATA.builds[g].map(b => ({v:b, t:(BUILD_IT[g]||{})[b] || b, dis:!DATA.bases[`${g}_${S.view}_${b}`]})), S.build));
+  H("build", v => { S.build = v; });
+  // skin tone
+  const tones = toneNames();
+  h.push(group("tone", "Pelle", tones.map(t => ({v:t, t:t === "base" ? "Base" : lab(t), dis: t !== "base" && !(DATA.tones[nameOf()] || {})[t]})), S.tone,
+    null, S.tone !== "base" && !(DATA.tones[nameOf()] || {})[S.tone] ? NOTE_TONE : (!med && tones.length > 1 ? NOTE_TONE : "")));
+  H("tone", v => { S.tone = v; });
+  // hair
+  const styles = hairStyles(), cols = hairColors(), known = new Set(ids(g, "hairFront"));
+  const okHair = (st, c) => { const i = hairId(st, c); return !i || known.has(i); };
+  h.push(group("hairStyle", "Capelli · taglio", styles.map(s => ({v:s, t:"Taglio " + lab(s), dis:!okHair(s, S.hairColor) && !okHair(s, "base")})), S.hairStyle));
+  H("hairStyle", v => { S.hairStyle = v; if (!okHair(v, S.hairColor)) S.hairColor = "base"; });
+  h.push(group("hairColor", "Capelli · colore", cols.map(c => ({v:c, t:c === "base" ? "Base" : lab(c), dis:!okHair(S.hairStyle, c)})), S.hairColor, null,
+    cols.some(c => !okHair(S.hairStyle, c)) ? "alcune combinazioni taglio/colore non sono disponibili in questo campione" : ""));
+  H("hairColor", v => { S.hairColor = v; });
+  // eyes
+  h.push(group("eyes", "Occhi", [{v:"", t:"Castani (base)"}, ...ids(g, "eyes").map(i => ({v:i, t:lab(i), dis:!resolve("eyes", i)}))], S.eyes));
+  H("eyes", v => { S.eyes = v; });
+  if (g === "m"){
+    h.push(group("beard", "Barba", [{v:"", t:"Nessuna"}, ...ids(g, "beard").map(i => ({v:i, t:lab(i), dis:!resolve("beard", i)}))], S.beard));
+    H("beard", v => { S.beard = v; });
+  }
+  // garments
+  const garment = (slot, title, baseT) => {
+    const list = ids(g, slot);
+    h.push(group(slot, title, [{v:"", t:baseT}, ...list.map(i => ({v:i, t:lab(i), dis:!resolve(slot, i)}))], S[slot], null,
+      list.length && list.every(i => !resolve(slot, i)) ? bodyWhy(slot, list[0]) || NOTE_BODY : bodyWhy(slot, S[slot])));
+    H(slot, v => { S[slot] = v; });
+  };
+  garment("top", "Maglietta", "Nera (base)");
+  garment("bottom", "Pantaloni", "Pantaloncini (base)");
+  garment("shoes", "Scarpe", "A piedi nudi");
+  // accessories: toggles (one per slot at a time)
+  const acc = [...ids(g, "headAcc").map(i => ["headAcc", i]), ...ids(g, "bodyAcc").map(i => ["bodyAcc", i])];
+  if (acc.length){
+    const notes = acc.filter(([s, i]) => !resolve(s, i)).map(([s, i]) => `${lab(i)}: ${HEAD.has(s) ? "non disponibile" : bodyWhy(s, i)}`);
+    h.push(group("acc", "Accessori", acc.map(([s, i]) => ({v:`${s}:${i}`, t:lab(i), on:S[s] === i, dis:!resolve(s, i)})), null, null, notes.join(" · ")));
+    H("acc", v => { const [s, i] = v.split(":"); S[s] = S[s] === i ? "" : i; });
+  }
+  // compare
+  const has6 = !!DATA.v6[nameOf()];
+  h.push(`<section class="grp" id="g-cmp"><h2>Confronto V6 / V7.1</h2><div class="opts">` +
+    [["v7","V7.1"],["v6","V6"],["wipe","Tendina V6 | V7.1"]].map(([v, t]) => `<button type="button" data-ctl="cmp" data-val="${v}" aria-pressed="${S.cmp === v}" ${v !== "v7" && !has6 ? "disabled" : ""}>${t}</button>`).join("") +
+    `</div><input type="range" id="wipe" min="0" max="100" step="1" value="${S.wipe}" aria-label="Posizione tendina" ${S.cmp === "wipe" && has6 ? "" : "hidden"}>` +
+    `<div class="note">${has6 ? (S.cmp !== "v7" ? "V6 = base V6 della stessa corporatura e inquadratura (senza capi né livelli)" : "") : "base V6 non disponibile per questa combinazione"}</div></section>`);
+  H("cmp", v => { S.cmp = v; });
+  h.push(group("bg", "Sfondo", [["nero","Nero"],["grigio","Grigio"],["bianco","Bianco"],["scacchiera","Scacchiera"]].map(([v, t]) => ({v, t})), S.bg));
+  H("bg", v => { S.bg = v; });
+  h.push(`<section class="grp"><h2>Difetti dichiarati</h2><div id="defects"></div></section>`);
+  h.push(`<section class="grp"><h2>Info</h2><div class="mut">Look attuale: <span id="lookSize">–</span><br>Gesti: un dito sposta, due dita zoom, doppio tocco = volto / adatta. Le immagini HD 1:1 si caricano solo ingrandendo.</div></section>`);
+  $("controls").innerHTML = h.join("");
+  const wp = $("wipe"); if (wp) wp.oninput = () => { S.wipe = +wp.value; applyCmp(); };
+  stage.className = "bg-" + S.bg;
+}
+$("controls").addEventListener("click", e => {
+  const b = e.target.closest("button[data-ctl]"); if (!b || b.disabled) return;
+  const ctl = b.dataset.ctl, prevView = S.view, prevG = S.g; HANDLERS[ctl](b.dataset.val);
+  build();
+  if (S.view !== prevView || S.g !== prevG) fitWorld(); else if (ctl === "build" || ctl === "cmp") fitWorld(true);
+  render();
+});
+
+// reference composite at canvas resolution from the full tier (same resolve() as the stage), for checks against compose()
+async function composite(){
+  const [W, H] = canvas(), L = [{k: baseKey(), box:[0,0,W,H]}, ...look()];
+  const ims = L.map(p => getImg(url(p.k, "full"))); await Promise.all(ims.map(i => i.ready));
+  const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  L.forEach((p, i) => x.drawImage(ims[i], p.box[0], p.box[1], p.box[2], p.box[3]));
+  const lk = {}; if (effTone() !== "base") lk.tone = effTone();
+  for (const p of L.slice(1)) lk[p.slot] = p.rec.id;
+  return {png: c.toDataURL("image/png"), g: S.g, view: S.view, build: S.build, look: lk};
+}
+// test/debug hooks
+window.__preview = {S, Z, DATA, errs, render, zoomFace, look, resolve, fitWorld, composite};
+$("ver").textContent = (DATA.version || "") + (DATA.defects ? "" : "");
+build(); fitWorld(); render();
+</script>
+</body>
+</html>
