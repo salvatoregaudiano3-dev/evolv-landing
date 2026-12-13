@@ -63,22 +63,23 @@ def refs(work, v6, prev):
         shutil.copy(os.path.join(prev, f), os.path.join(work, "gen", n + ".png"))
 
 
+def job_for(g, b, v, n, seed=7):
+    who, hair = WHO[g]
+    if v == "full":
+        p = (f"Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same {who} as in "
+             f"image 2: identical face, eyes, eyebrows, nose, mouth, jaw, {hair} and skin tone. {FIX}")
+        w, h = 768, 1536
+    else:
+        p = (f"Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same {who} as in "
+             f"image 2: identical face, eyes, eyebrows, nose, mouth, jaw, {hair} and skin tone. {BF}")
+        w, h = 1024, 880
+    return {"id": "gen_" + n, "type": "gen", "prompt": p, "refs": [f"refs/{n}.png", f"refs/{g}_master_grey.png"],
+            "w": w, "h": h, "seed": seed, "out": f"gen/{n}.png"}
+
+
 def genspec(work):
-    jobs = []
-    for g, b, v, n in names():
-        if os.path.exists(os.path.join(work, "gen", n + ".png")) and n in REUSE:
-            continue
-        who, hair = WHO[g]
-        if v == "full":
-            p = (f"Recreate image 1 as one seamless, photorealistic full-body studio photograph. The same {who} as in "
-                 f"image 2: identical face, eyes, eyebrows, nose, mouth, jaw, {hair} and skin tone. {FIX}")
-            w, h = 768, 1536
-        else:
-            p = (f"Recreate image 1 as one seamless photorealistic chest-up studio portrait. The same {who} as in "
-                 f"image 2: identical face, eyes, eyebrows, nose, mouth, jaw, {hair} and skin tone. {BF}")
-            w, h = 1024, 880
-        jobs.append({"id": "gen_" + n, "type": "gen", "prompt": p, "refs": [f"refs/{n}.png", f"refs/{g}_master_grey.png"],
-                     "w": w, "h": h, "seed": 7, "out": f"gen/{n}.png"})
+    jobs = [job_for(g, b, v, n) for g, b, v, n in names()
+            if not (n in REUSE and os.path.exists(os.path.join(work, "gen", n + ".png")))]
     json.dump(jobs, open(os.path.join(work, "gen_spec.json"), "w"), indent=1)
     print(len(jobs), "generation jobs")
 
