@@ -57,7 +57,66 @@ def drop_backdrop(img, base_a):
     return out, int(drop.sum())
 
 
-def run(work):
+def render_canvas(work, n, g):
+    """the klein render on the canvas, as graft.prep placed it (saved by prep; rebuilt for older graft folders)."""
+    import graft as GR
+    import post_v7 as PV
+    import cv2
+    d = os.path.join(work, "graft", n)
+    p = os.path.join(d, "render_canvas.png")
+    if os.path.exists(p):
+        return np.asarray(Image.open(p).convert("RGBA")).astype(np.float32)
+    if "_full_" in n:
+        R = np.asarray(Image.open(os.path.join(d, "registered.png")).convert("RGBA"))
+    else:  # face mode, the same steps as graft.prep
+        B = np.asarray(Image.open(os.path.join(work, "refs", n + "_base.png")).convert("RGBA"))
+        M, an = GR.master(g)
+        _, Ab = GR.match_core(GR.flat(B), M, an)
+        R = np.asarray(Image.open(os.path.join(work, "gen", n + ".png")).convert("RGBA"))
+        if R[..., 3].min() == 255:
+            R = PV.key(Image.fromarray(R[..., :3]))
+        _, Ar = GR.match_core(R[..., :3].copy(), M, an)
+        T = GR.compose(Ab, GR.inv(Ar))
+        R = cv2.warpAffine(R, T.astype(np.float32), (B.shape[1], B.shape[0]), flags=cv2.INTER_LANCZOS4, borderValue=(0, 0, 0, 0))
+    Image.fromarray(np.asarray(R).astype(np.uint8), "RGBA").save(p)
+    return np.asarray(R).astype(np.float32)
+
+
+def trim_render_jaw(img, base_a, chin_xy, io, ya=-0.45, yb=0.30):
+    """Women, full figure: klein's head is 1.12-1.15x the master's, so its neck is wider than the master's jaw; beside
+    the jaw, under the master's flat cut line, the render's neck sides showed as wedges with a flat top. Between rows
+    chin + ya io (the master's jaw, its own edges) and chin + yb io (the neck, its own edges) the figure is limited,
+    per side, to the straight line joining those edges (+2 px): a smooth jaw-to-neck contour. Only pixels that are
+    not the master's change."""
+    H, W = base_a.shape
+    cx = int(round(chin_xy[0]))
+    fig = img[..., 3] > 128
+    def edges(y):
+        if not fig[y, cx]:
+            return None
+        l = r = cx
+        while l > 0 and fig[y, l - 1]:
+            l -= 1
+        while r < W - 1 and fig[y, r + 1]:
+            r += 1
+        return l, r
+    y0, y1 = int(round(chin_xy[1] + ya * io)), int(round(chin_xy[1] + yb * io))
+    e0, e1 = edges(y0), edges(y1)
+    if not e0 or not e1:
+        return img, 0
+    out = img.copy()
+    n = 0
+    xs = np.arange(W)
+    for y in range(y0, y1):
+        t = (y - y0) / max(y1 - y0, 1)
+        lo, hi = e0[0] + t * (e1[0] - e0[0]) - 2, e0[1] + t * (e1[1] - e0[1]) + 2
+        drop = (img[y, :, 3] > 0) & (base_a[y] == 0) & ((xs < lo) | (xs > hi))
+        out[y, drop, 3] = 0
+        n += int(drop.sum())
+    return out, n
+
+
+def run(work, only=None):
     os.chdir(AV)
     import pilot_v5 as P5
     import pilot as P
@@ -71,11 +130,11 @@ def run(work):
     models, rep = {}, {}
     for job in pv.jobs:
         n = job["name"]
-        p = os.path.join(q, "rgba", n + ".png")
-        if not os.path.exists(os.path.join(work, "graft", n, "band.npy")) or not (os.path.exists(p) or os.path.exists(os.path.join(raw, n + ".png"))):
+        if only and n not in only:
             continue
-        if not os.path.exists(os.path.join(raw, n + ".png")):  # the graft output, kept once; every run starts from it
-            shutil.copy(p, os.path.join(raw, n + ".png"))
+        p = os.path.join(q, "rgba", n + ".png")
+        if not os.path.exists(os.path.join(work, "graft", n, "band.npy")) or not os.path.exists(os.path.join(raw, n + ".png")):
+            continue  # rgba_graft/ is written by v71_bases post2 (graft.finish); this step writes rgba/
         sp = os.path.join(q, "gen", n + "_soft.npy")
         v6p = os.path.join(q, "gen", n + "_soft_v6.npy")
         if not os.path.exists(v6p):
@@ -89,8 +148,18 @@ def run(work):
         ref, _ = P.reference_skin(src, an)
         chin = geo["anchors"]["chin"][1] if "anchors" in geo else an["chin"][1]
         full = job["view"] == "full"
-        garment = pv.garment_of(job)
+        # the garment as klein drew it (black: L* < 32, low chroma), not the V6 guide's: the V6 very-full tee has
+        # longer sleeves, and skin under them was left uncorrected (a hard colour step across the forearms)
+        from scipy.ndimage import binary_dilation, binary_opening
+        lab0 = P.to_lab(img[..., :3])
+        garment = binary_dilation(binary_opening((lab0[..., 0] < 32) & (np.hypot(lab0[..., 1], lab0[..., 2]) < 10)
+                                                 & (img[..., 3] > 200) & (a[..., 3] == 0), iterations=2), iterations=2)
         gar = garment if full else None
+        meta = json.load(open(os.path.join(work, "graft", n, "meta.json")))
+        band = np.load(os.path.join(work, "graft", n, "band.npy")).astype(np.float32) / 255
+        jaw_px = 0
+        if job["g"] == "f" and job["view"] == "full":  # busts: those rows are already the shoulders
+            img, jaw_px = trim_render_jaw(img, a[..., 3], meta["chin"], meta["io"])
         img, dropped = drop_backdrop(img, a[..., 3])
         out, shifts =P5.skin_match(img, soft, A, ref, chin, gar, skip=(), ramp_rows=50)
         if full:  # as V6: a region whose QA colour distance gets worse is left as generated
@@ -110,16 +179,22 @@ def run(work):
             out, shifts["legLevelPx"] = P5.level_legs(out, garment, ank, hip, soft)
             out, shifts["localMedianShift"] = P5.keep_skin_median(out, pre, soft, ref)
         shifts["backdropDroppedPx"] = dropped
+        shifts["renderJawTrimPx"] = jaw_px
         out[..., 3] = img[..., 3]
         keep = soft <= 0  # the master's pixels, bit for bit
         out[keep] = img[keep]
         P.atomic_save(Image.fromarray(out.round().clip(0, 255).astype(np.uint8), "RGBA"), p)
         rep[n] = shifts
         print(n, json.dumps(shifts)[:200], flush=True)
-    json.dump(rep, open(os.path.join(work, "skin_report.json"), "w"), indent=1)
+    rp = os.path.join(work, "skin_report.json")
+    old = json.load(open(rp)) if only and os.path.exists(rp) else {}
+    old.update(rep)
+    json.dump(old, open(rp, "w"), indent=1)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
-    run(ap.parse_args().work)
+    ap.add_argument("--only", nargs="*")
+    a = ap.parse_args()
+    run(a.work, a.only)

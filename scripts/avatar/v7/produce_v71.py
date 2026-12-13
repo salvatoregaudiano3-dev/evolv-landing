@@ -71,6 +71,7 @@ def main():
     ap.add_argument("--prev", required=True)
     ap.add_argument("--cache", default=os.environ.get("HF_HOME"))
     ap.add_argument("--max-attempts", type=int, default=3)
+    ap.add_argument("--force", nargs="*", default=[], help="bases rejected by the visual review: regenerated once")
     ap.add_argument("--estimate", action="store_true")
     ap.add_argument("--catalogue", type=int, default=850)
     a = ap.parse_args()
@@ -91,6 +92,7 @@ def main():
         sh("v71_bases.py", "post1", *common)
         sh("batch_v7.py", os.path.join(w, "heal_spec.json"), *cache)
         sh("v71_bases.py", "post2", *common)
+        sh("skin_v71.py", "--work", w)
         sh("v71_bases.py", "qa", *common)
         spec = json.load(open(os.path.join(w, "gen_spec.json")))
         sys.path.insert(0, HERE)
@@ -106,7 +108,8 @@ def main():
             if not any(h["seed"] == seed for h in hist):
                 hist.append({"seed": seed, "status": q["status"] if q else None, "score": list(score(q)),
                              "findings": (q["fails"] + q["reviews"]) if q else None})
-            if q and q["status"] == "fail" and len(hist) < a.max_attempts:
+            forced = n in a.force and len(hist) < 2  # a visual-review reject (e.g. tattoos): one more seed
+            if q and (q["status"] == "fail" or forced) and len(hist) < a.max_attempts:
                 redo.append(j)
         if not redo:
             break
@@ -116,6 +119,8 @@ def main():
             os.makedirs(rej, exist_ok=True)
             shutil.move(os.path.join(w, j["out"]), os.path.join(rej, f"{n}@s{j['seed']}.png"))
             j["seed"] = 7 + 1000 * len(attempts[n])
+            if "No tattoos" not in j["prompt"]:  # only the redone jobs change, the others keep their hash
+                j["prompt"] += " No tattoos, no jewellery, arms relaxed slightly away from the body with both hands fully visible."
         spec = [j for j in spec if j["id"] in have or any(j is r for r in redo)]  # reused renders only when redone
         json.dump(spec, open(os.path.join(w, "gen_spec.json"), "w"), indent=1)
         json.dump(attempts, open(attempts_p, "w"), indent=1)

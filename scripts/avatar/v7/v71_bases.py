@@ -114,7 +114,7 @@ def post1(work, v6):
 
 def post2(work, v6):
     q = os.path.join(work, "qa_work")
-    for sub in ("rgba", "gen", "qa"):
+    for sub in ("rgba", "rgba_graft", "gen", "qa"):
         os.makedirs(os.path.join(q, sub), exist_ok=True)
     shutil.copy(os.path.join(v6, "state.json"), os.path.join(q, "state.json"))
     for f in glob.glob(os.path.join(v6, "gen", "*")):  # V6 guides, bases, edit masks; not the V6 slimming warps
@@ -125,7 +125,7 @@ def post2(work, v6):
     for g, b, v, n in names():
         d = os.path.join(work, "graft", n)
         if os.path.exists(os.path.join(d, "heal.png")):
-            GR.finish(d, os.path.join(d, "heal.png"), os.path.join(q, "rgba", n + ".png"))
+            GR.finish(d, os.path.join(d, "heal.png"), os.path.join(q, "rgba_graft", n + ".png"))  # skin_v71 -> rgba/
             done += 1
     print(done, "finals")
 

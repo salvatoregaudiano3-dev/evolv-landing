@@ -106,6 +106,7 @@ def prep(render_p, base_p, g, outdir, mode="layout"):
     band = gaussian_filter(band, 0.10 * io)
     # composite: master head (exact) over the render; render pixels above the band that the master does not cover
     # (the render's own, differently shaped head) are removed
+    Image.fromarray(R.astype(np.uint8), "RGBA").save(os.path.join(outdir, "render_canvas.png"))
     Ra = R.astype(np.float32).copy()
     above = yy < chin[1] - 0.30 * io
     Ra[..., 3] *= ~above
