@@ -169,6 +169,31 @@ def diff_layer(base, edit, allow, thr=10.0):
     return a, d
 
 
+def clean_layer(base, edit, a, slot, g):
+    """(1) garments and body accessories carry no skin: klein re-lit the neck / arms around a new top, and the diff
+    took that skin into the layer with the slot region's straight edge (a horizontal step on the neck); skin-like
+    pixels of the edit leave garment layers (head layers keep theirs: a fringe changes the forehead).
+    (2) outside the base figure, klein's neutral backdrop shadow (L* 50-90, chroma < 8) is dropped and the layer's edge is the edit's own edge over its grey backdrop: alpha from the
+    known backdrop (graft.key_known) and the backdrop un-mixed from partial pixels (a light grey fringe otherwise)."""
+    if slot in ("top", "bottom", "shoes", "bodyAcc"):
+        one = np.full(edit.shape[:2], 255, np.uint8)
+        sw, _, _ = skin_weight(np.dstack([edit, one]), g)
+        sb, _, _ = skin_weight(np.dstack([base, one]), g)
+        # only skin that was skin in the base too (the same body part, re-lit): skin over the base's old garment
+        # (a shorter new sleeve) stays in the layer, or the old black sleeve hem would show
+        a = a * (1 - np.clip(gaussian_filter(sw * sb, 1.0) * 1.5, 0, 1))
+    out = ~binary_dilation(GR.key_known(base)[..., 3] > 128, iterations=2)
+    ka = GR.key_known(edit)[..., 3] / 255
+    a = np.where(out, a * ka, a)
+    Le = lab(edit)
+    shadow = out & (np.hypot(Le[..., 1], Le[..., 2]) < 8) & (Le[..., 0] > 50) & (Le[..., 0] < 90)  # klein's floor/backdrop shadow
+    a = a * ~binary_dilation(shadow, iterations=1)
+    k = np.clip(ka, 1e-3, 1)[..., None]
+    um = np.clip((edit.astype(np.float32) - (1 - k) * GR.GREY) / k, 0, 255)
+    edit = np.where((out & (ka < 0.98) & (ka > 0.02))[..., None], um, edit.astype(np.float32)).round().astype(np.uint8)
+    return a, edit
+
+
 def to_canvas_layer(edit_rgb, alpha, canvas_wh, s, ox, oy):
     """edit-image px -> canvas px (p = p_img / s + o), crop to the alpha box on a 4 px grid."""
     W, H = canvas_wh
@@ -213,6 +238,7 @@ def extract(w, only_prefix=None):
             edit, shift = align(base, edit)
             allow = region(slot, base.shape[:2], an, s, ox, oy)
             a, d = diff_layer(base, edit, allow)
+            a, edit = clean_layer(base, edit, a, slot, g)
             lay, box = to_canvas_layer(edit, a, wh, s, ox, oy)
             if lay is None:
                 rep[lid] = {"slot": slot, "status": "empty"}
@@ -287,6 +313,20 @@ def skin_weight(img_rgba, g):
     return w * (img_rgba[..., 3] / 255.0), L, ref
 
 
+def tone_weight(img_rgba, g):
+    """weight for applying a tone: the skin as REGIONS (closed, holes filled: lips, brows, stubble, shadowed folds
+    move with the face) instead of a per-pixel chroma window, whose partial weights on features and shadows left
+    patches; eye whites / teeth (neutral and light) are excluded; edges feathered."""
+    sw, L, ref = skin_weight(img_rgba, g)
+    reg = binary_fill_holes(binary_closing(sw > 0.3, iterations=5))
+    reg = binary_opening(reg, iterations=2)
+    C = np.hypot(L[..., 1], L[..., 2])
+    reg &= ~((C < 10) & (L[..., 0] > 60))
+    reg &= L[..., 0] > ref[0] - 45  # dark hair next to the skin stays
+    w = np.clip(gaussian_filter(reg.astype(np.float32), 2.0), 0, 1) * (img_rgba[..., 3] / 255.0)
+    return w, L, ref
+
+
 def learn_lut(base_lab, tgt_lab, m, bins=24):
     Ls = base_lab[..., 0][m]
     d = tgt_lab[m] - base_lab[m]
@@ -341,7 +381,7 @@ def tones(w):
                    "lut": {"L": lut[0].round(3).tolist(), "dLab": lut[1].round(3).tolist()}}
             for view, p in (("wbust", b), ("full", f)):
                 im = rgba(p)
-                wgt, Li, _ = skin_weight(im, g)
+                wgt, Li, _ = tone_weight(im, g)
                 out = apply_lut(Li, wgt, lut)
                 rgb = (np.clip(lab2rgb(out), 0, 1) * 255).round().astype(np.uint8)
                 res = np.dstack([rgb, im[..., 3]])
@@ -354,7 +394,7 @@ def tones(w):
 def tone_layer(layer_rgba, g, lut):
     """the same LUT on a layer's skin pixels (beard cheeks, hairline, neck under a collar)."""
     from skimage.color import lab2rgb
-    wgt, Li, _ = skin_weight(layer_rgba, g)
+    wgt, Li, _ = tone_weight(layer_rgba, g)
     out = apply_lut(Li, wgt, (np.array(lut["L"]), np.array(lut["dLab"])))
     rgb = (np.clip(lab2rgb(out), 0, 1) * 255).round().astype(np.uint8)
     return np.dstack([rgb, layer_rgba[..., 3]])
