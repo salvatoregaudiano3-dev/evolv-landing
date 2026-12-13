@@ -110,6 +110,12 @@ export type RasterHead = {
   status: V5Status;
   /** eyeL, eyeR, top, chin, earL, earR (bust px) */
   anchors: Record<string, Pt>;
+  /**
+   * V7.1 (optional): what the head layer itself shows (the master head carries its own hair and beard, e.g.
+   * m `{ hair: "crop", beard: "stubble" }`): such an option needs no part and is not reported missing.
+   * Absent = V5 behaviour (hair and beard always need a part).
+   */
+  depicts?: Partial<Record<keyof AvatarConfig, string>>;
 };
 
 /** V5 body base of a view: the base WITHOUT its head, plus where the head stack goes (contract §1). */
@@ -252,7 +258,7 @@ export type RasterBlink = {
 type ManifestPart = { gender: string; key: string; value: string; view?: string; build?: string; layer: string; src: string; box: number[]; base?: string; baseBox?: number[]; qa: { status: string; failures: string[] } };
 type ManifestBlink = { gender: string; view: string; layer: string; src: string; box: number[]; when?: Record<string, string>; qa: { status: string; failures: string[] } };
 type ManifestThumb = { src: string; color: string };
-type ManifestHead = { src: string; box: number[]; preset: string; tone: string; status: string; anchors: Record<string, number[]> };
+type ManifestHead = { src: string; box: number[]; preset: string; tone: string; status: string; anchors: Record<string, number[]>; depicts?: Record<string, string> };
 type ManifestBody = { build: string; tone: string; src: string; box: number[]; head: number[]; anchors: Record<string, number[]>; status: string; depicts?: Record<string, string> };
 /**
  * A derived colour layer (scripts/avatar/colour.py derive(), published by build_parts.py): a measured recolour of an
@@ -369,7 +375,7 @@ function mastersOf(manifest: RasterManifest): Record<Gender, RasterMaster> {
       };
     }
     const heads = m.heads
-      ? Object.fromEntries(Object.entries(m.heads).map(([key, h]): [string, RasterHead] => [key, { key, preset: h.preset, tone: h.tone, src: h.src, box: asBox(h.box), status: asStatus(h.status), anchors: asPts(h.anchors) }]))
+      ? Object.fromEntries(Object.entries(m.heads).map(([key, h]): [string, RasterHead] => [key, { key, preset: h.preset, tone: h.tone, src: h.src, box: asBox(h.box), status: asStatus(h.status), anchors: asPts(h.anchors), ...(h.depicts ? { depicts: h.depicts as RasterHead["depicts"] } : {}) }]))
       : undefined;
     const bust = views.bust;
     const { eyeL, eyeR, top, mouth, chin, earL, earR, neck } = bust.anchors;
@@ -657,7 +663,8 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   function publicOptions(g: Gender, key: keyof AvatarConfig, view: RasterView = "bust"): string[] {
     if (!PUBLIC_KEYS.includes(key)) return [];
     const own = (MASTERS[g].depicts[key] as string | undefined) ?? [];
-    const parts = (bySlot.get(`${g}|${view}|${key}`) ?? []).filter((p) => p.qa.status === "ok").map((p) => p.value);
+    // a value with `~` is a variant of an option (garment variant, V7.1 colour variant), never an option of its own
+    const parts = (bySlot.get(`${g}|${view}|${key}`) ?? []).filter((p) => p.qa.status === "ok" && !p.value.includes("~")).map((p) => p.value);
     return [...new Set([own, ...parts].flat())];
   }
 
@@ -791,9 +798,28 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
       const l = partLayer(p, p.src, p.box);
       layers.push(HEAD_GROUP.has(p.layer) ? { ...l, transform: [...T] } : l);
     };
+    // V7.1 (optional, backwards compatible): colour variants of hair-coloured head parts, value `${style}~${colourId}`
+    // (pre-baked recolours). The hair colour counts as shown when every hair-coloured layer drawn is the variant of the
+    // chosen colour, or when the head / master depicts that colour and nothing is recoloured.
+    const hairColour = studioSwatchOf("hairColor", c.hairColor)?.id;
+    const HAIR_COLOURED = new Set<keyof AvatarConfig>(["hair", "beard"]);
+    const colouredBy: boolean[] = [];
+    let hairColorAt = -1; // position of hairColor in `missing` (same order as before V7.1)
     for (const key of KEYS[view]) {
       if (V5_SELECTED.has(key)) continue;
+      if (key === "hairColor") {
+        hairColorAt = missing.length;
+        continue;
+      }
       const val = c[key] as string;
+      if (HAIR_COLOURED.has(key) && hairColour) {
+        const variant = headPart(g, key, `${val}~${hairColour}`);
+        if (variant) {
+          add(variant);
+          colouredBy.push(true);
+          continue;
+        }
+      }
       if (key === "top" || key === "bottom" || key === "shoes") {
         // garments: only the version drawn for this build, in this view (no build-agnostic fallback, no V4 reduced base)
         const variant = key === "top" && compat.variants.top ? bodyPart(g, view, key, `${val}~${compat.variants.top}`, c.build) : undefined;
@@ -805,15 +831,27 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
       const p = headPart(g, key, val);
       if (p) {
         add(p);
+        if (HAIR_COLOURED.has(key)) colouredBy.push(false);
         continue;
       }
       if (V5_PART_ONLY.has(key)) {
+        if (head.depicts?.[key] === val) {
+          if (HAIR_COLOURED.has(key)) colouredBy.push(false); // drawn by the head itself, in the head's colour
+          continue;
+        }
         if (!(key === "beard" && val === "none")) missing.push({ key, value: val });
         continue;
       }
       // colours, ears, expression: what the V4 master stands for (depicts / reference), or missing
       const shown = (MASTERS[g].depicts[key] as string | undefined) ?? (reference[key] as string);
       if (String(shown).toLowerCase() !== String(val).toLowerCase()) missing.push({ key, value: val });
+    }
+    if (KEYS[view].includes("hairColor")) {
+      const shown = (head.depicts?.hairColor ?? MASTERS[g].depicts.hairColor ?? reference.hairColor) as string;
+      const depicted = String(shown).toLowerCase() === String(c.hairColor).toLowerCase();
+      // all hair-coloured layers recoloured to the choice, or none recoloured and the depicted colour is the choice
+      const ok = colouredBy.length > 0 && colouredBy.every(Boolean) ? true : depicted && !colouredBy.some(Boolean);
+      if (!ok) missing.splice(hairColorAt < 0 ? missing.length : hairColorAt, 0, { key: "hairColor", value: c.hairColor });
     }
     for (const a of c.accessories) {
       if (compat.hiddenAccessories.includes(a)) continue; // occluded: not drawn, and not "missing" either
