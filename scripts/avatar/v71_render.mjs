@@ -137,6 +137,8 @@ if (mode === "soak" || mode === "both") {
           beard: g === "m" ? ["stubble", "none", ...vals("beard")] : ["none"], top: ["tee", ...vals("top")], bottom: ["shorts", ...vals("bottom")], shoes: vals("shoes"),
           eyeColor: [E.DEFAULTS[g].eyeColor, ...(man.derived ?? []).filter((d) => d.gender === g).map((d) => d.value.toUpperCase())], acc: ["", "glasses", "watch", "glasses+watch"],
         };
+        for (const k of ["top", "bottom", "shoes"])
+          space[g][`${k}Color`] = [E.DEFAULTS[g][`${k}Color`], ...new Set(parts.filter((p) => p.key === k && p.value.includes("~")).map((p) => E.GARMENT_COLORS.find((c) => c.id === p.value.split("~")[1]).hex))];
       }
       const hasBody = (g, build, hex) => {
         const tone = E.SKIN_TONES.find((t) => t.hex === hex)?.id;
@@ -146,7 +148,7 @@ if (mode === "soak" || mode === "both") {
       for (const g of ["m", "f"]) for (const [k, v] of Object.entries(space[g])) state[g][k] = v[0];
       state.m.build = state.f.build = "medium";
       let g = "m";
-      const cfg = (g, st) => ({ ...E.DEFAULTS[g], skin: st.skin, build: st.build, hair: st.hair, hairColor: st.hairColor, beard: st.beard, top: st.top, bottom: st.bottom, shoes: st.shoes, eyeColor: st.eyeColor, accessories: st.acc ? st.acc.split("+") : [] });
+      const cfg = (g, st) => ({ ...E.DEFAULTS[g], skin: st.skin, build: st.build, hair: st.hair, hairColor: st.hairColor, beard: st.beard, top: st.top, bottom: st.bottom, shoes: st.shoes, eyeColor: st.eyeColor, topColor: st.topColor, bottomColor: st.bottomColor, shoesColor: st.shoesColor, accessories: st.acc ? st.acc.split("+") : [] });
       const live = { bitmaps: 0 };
       const cache = E.createDecodeCache(
         {
@@ -163,7 +165,7 @@ if (mode === "soak" || mode === "both") {
         { device },
       );
       const stage = document.getElementById("stage").getContext("2d");
-      const keys = ["view", "build", "skin", "hair", "hairColor", "beard", "top", "bottom", "shoes", "eyeColor", "acc", "gender"];
+      const keys = ["view", "build", "skin", "hair", "hairColor", "beard", "top", "topColor", "bottom", "bottomColor", "shoes", "shoesColor", "eyeColor", "acc", "gender"];
       const times = [];
       const errors = [];
       let missing = 0;

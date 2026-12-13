@@ -49,6 +49,9 @@ const errors: string[] = [];
 const toneHex = (id: string) => E.SKIN_TONES.find((t) => t.id === id)!.hex;
 const hairHex = (id: string) => E.HAIR_COLORS.find((t) => t.id === id)!.hex;
 type Space = Record<string, string[]>;
+const garmentHex = (id: string) => E.GARMENT_COLORS.find((t) => t.id === id)!.hex;
+const garmentVariants = (parts: { key: string; value: string }[], k: string): [string, string][] =>
+  [...new Set(parts.filter((p) => p.key === k && p.value.includes("~")).map((p) => p.value))].map((v) => v.split("~") as [string, string]);
 const space = {} as Record<Gender, Space>;
 for (const g of ["m", "f"] as Gender[]) {
   const M = man.masters[g];
@@ -68,10 +71,13 @@ for (const g of ["m", "f"] as Gender[]) {
     shoes: vals("shoes"),
     eyeColor: [E.DEFAULTS[g].eyeColor, ...(man.derived ?? []).filter((d) => d.gender === g).map((d) => d.value.toUpperCase())],
     acc: ["", "glasses", "watch", "glasses+watch"],
+    // garment colours: the default (black) + every colour a `style~colour` part is delivered in
+    ...Object.fromEntries((["top", "bottom", "shoes"] as const).map((k) => [`${k}Color`, [E.DEFAULTS[g][`${k}Color`], ...garmentVariants(parts, k).map(([, c]) => garmentHex(c))]])),
   };
 }
 const cfgOf = (g: Gender, s: Record<string, string>): AvatarConfig =>
-  ({ ...E.DEFAULTS[g], skin: s.skin, build: s.build, hair: s.hair, hairColor: s.hairColor, beard: s.beard, top: s.top, bottom: s.bottom, shoes: s.shoes, eyeColor: s.eyeColor, accessories: s.acc ? s.acc.split("+") : [] }) as AvatarConfig;
+  ({ ...E.DEFAULTS[g], skin: s.skin, build: s.build, hair: s.hair, hairColor: s.hairColor, beard: s.beard, top: s.top, bottom: s.bottom, shoes: s.shoes, eyeColor: s.eyeColor,
+    ...(s.topColor ? { topColor: s.topColor } : {}), ...(s.bottomColor ? { bottomColor: s.bottomColor } : {}), ...(s.shoesColor ? { shoesColor: s.shoesColor } : {}), accessories: s.acc ? s.acc.split("+") : [] }) as AvatarConfig;
 const BUDGET = E.LOOK_DECODED_BUDGET;
 
 /* ───────────── 1. every gender × build × view, master look + combos ───────────── */
@@ -87,6 +93,8 @@ const combos = (g: Gender): Record<string, Partial<Record<string, string>>> => {
         if (g === "m") base[`${k}:${v}+beard:none`] = { hairColor: v, hair, beard: "none" };
       }
     }
+  for (const k of ["top", "bottom", "shoes"] as const)
+    for (const [style, c] of garmentVariants(man.parts.filter((p) => p.gender === g), k)) base[`${k}:${style}~${c}`] = { [k]: style, [`${k}Color`]: garmentHex(c) };
   base["acc:glasses"] = { acc: "glasses" };
   base["acc:watch"] = { acc: "watch" };
   return base;
@@ -172,7 +180,7 @@ async function soak(device: "low" | "default", tier: "full" | "md", steps: numbe
   let v4Fallback = 0; // V5 not active (no body of that build in that tone): the engine says so in `missing`, not an error
   let maxRss = 0;
   const errs: string[] = [];
-  const keys = ["view", "build", "skin", "hair", "hairColor", "beard", "top", "bottom", "shoes", "eyeColor", "acc", "gender"];
+  const keys = ["view", "build", "skin", "hair", "hairColor", "beard", "top", "topColor", "bottom", "bottomColor", "shoes", "shoesColor", "eyeColor", "acc", "gender"];
   for (let i = 0; i < steps; i++) {
     const k = pick(keys);
     if (k === "gender") g = g === "m" ? "f" : "m";
