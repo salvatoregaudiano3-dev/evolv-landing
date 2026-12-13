@@ -15,7 +15,7 @@
  * catalogue is split (manifest.split, above SPLIT_PARTS parts) a gender's data is merged in with
  * loadRasterGender() before its first render; below the threshold everything is inline and synchronous.
  */
-import { studioSwatchOf, type Gender } from "./catalog.ts";
+import { GARMENT_COLORS, studioSwatchOf, type Gender } from "./catalog.ts";
 import type { AvatarConfig } from "./config.ts";
 import { presetOf } from "./face-presets.ts";
 import type { Rig } from "./types.ts";
@@ -231,6 +231,11 @@ export type RasterPart = {
   /** body build the part was drawn for (full-view garments, compat rule garments-per-build); absent = any build */
   build?: string;
   /**
+   * V7.1 (optional): skin tone the part was drawn for (a garment or beard over visible skin, pre-baked per tone).
+   * Used only by the V5 composition, before the tone-agnostic part of the same option; never an option of its own.
+   */
+  tone?: string;
+  /**
    * Replacement base for parts that reveal what the master covers (a tank shows the shoulders the tee
    * hid). A layer can only add pixels, so the pipeline also exports the master without its tee.
    */
@@ -255,7 +260,7 @@ export type RasterBlink = {
   qa: { status: "ok" | "needs-fix"; failures: string[] };
 };
 
-type ManifestPart = { gender: string; key: string; value: string; view?: string; build?: string; layer: string; src: string; box: number[]; base?: string; baseBox?: number[]; qa: { status: string; failures: string[] } };
+type ManifestPart = { gender: string; key: string; value: string; view?: string; build?: string; tone?: string; layer: string; src: string; box: number[]; base?: string; baseBox?: number[]; qa: { status: string; failures: string[] } };
 type ManifestBlink = { gender: string; view: string; layer: string; src: string; box: number[]; when?: Record<string, string>; qa: { status: string; failures: string[] } };
 type ManifestThumb = { src: string; color: string };
 type ManifestHead = { src: string; box: number[]; preset: string; tone: string; status: string; anchors: Record<string, number[]>; depicts?: Record<string, string> };
@@ -506,6 +511,7 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   const PARTS: RasterPart[] = [];
   // indexes (built once, extended by addRasterData): O(1) per lookup whatever the catalogue size
   const byOption = new Map<string, RasterPart>(); // g|view|key|value[@build]
+  const byTone = new Map<string, RasterPart>(); // g|view|key|value[@build]%tone (V7.1 tone variants)
   const anyBuild = new Set<string>(); // g|view|key|value: an image exists for at least one build
   const bySlot = new Map<string, RasterPart[]>(); // g|view|key
   const byGender = new Map<string, RasterPart[]>(); // g
@@ -541,10 +547,20 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
         src: q.src,
         box: asBox(q.box),
         ...(q.build ? { build: q.build } : {}),
+        ...(q.tone ? { tone: q.tone } : {}),
         ...(q.base ? { base: q.base, baseBox: asBox(q.baseBox ?? [0, 0, MASTERS[q.gender as Gender].views[asView(q.view)]?.canvas.w ?? BUST_C.w, MASTERS[q.gender as Gender].views[asView(q.view)]?.canvas.h ?? BUST_C.h]) } : {}),
         qa: asQa(q.qa),
       };
       const id = `${p.gender}|${p.view}|${p.key}|${p.value}${p.build ? `@${p.build}` : ""}`;
+      if (p.tone) {
+        // tone variant (V7.1): looked up only by the V5 composition, listed as a source, never an option
+        if (byTone.has(`${id}%${p.tone}`)) continue;
+        byTone.set(`${id}%${p.tone}`, p);
+        push(byGender, p.gender, p);
+        PARTS.push(p);
+        boxOf.set(p.src, p.box);
+        continue;
+      }
       if (byOption.has(id)) continue;
       byOption.set(id, p);
       anyBuild.add(`${p.gender}|${p.view}|${p.key}|${p.value}`);
@@ -769,13 +785,13 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
   /** Keys a V5 head or body never depicts: drawn only by a part (the beard "none" needs none). */
   const V5_PART_ONLY = new Set<keyof AvatarConfig>(["hair", "beard", "top", "bottom", "shoes"]);
   /** A head-group part of an option: registered on the bust view, build-agnostic, on a head-group layer. */
-  const headPart = (g: Gender, key: keyof AvatarConfig, value: string): RasterPart | undefined => {
-    const p = byOption.get(`${g}|bust|${key}|${value}`);
+  const headPart = (g: Gender, key: keyof AvatarConfig, value: string, tone?: string): RasterPart | undefined => {
+    const p = (tone ? byTone.get(`${g}|bust|${key}|${value}%${tone}`) : undefined) ?? byOption.get(`${g}|bust|${key}|${value}`);
     return p && HEAD_GROUP.has(p.layer) ? p : undefined;
   };
   /** A body part of an option in a view: only the version drawn for exactly this build (contract §2.5). */
-  const bodyPart = (g: Gender, view: RasterView, key: keyof AvatarConfig, value: string, build: string): RasterPart | undefined => {
-    const p = byOption.get(`${g}|${view}|${key}|${value}@${build}`);
+  const bodyPart = (g: Gender, view: RasterView, key: keyof AvatarConfig, value: string, build: string, tone?: string): RasterPart | undefined => {
+    const p = (tone ? byTone.get(`${g}|${view}|${key}|${value}@${build}%${tone}`) : undefined) ?? byOption.get(`${g}|${view}|${key}|${value}@${build}`);
     return p && !HEAD_GROUP.has(p.layer) ? p : undefined;
   };
 
@@ -798,45 +814,58 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
       const l = partLayer(p, p.src, p.box);
       layers.push(HEAD_GROUP.has(p.layer) ? { ...l, transform: [...T] } : l);
     };
-    // V7.1 (optional, backwards compatible): colour variants of hair-coloured head parts, value `${style}~${colourId}`
-    // (pre-baked recolours). The hair colour counts as shown when every hair-coloured layer drawn is the variant of the
-    // chosen colour, or when the head / master depicts that colour and nothing is recoloured.
-    const hairColour = studioSwatchOf("hairColor", c.hairColor)?.id;
-    const HAIR_COLOURED = new Set<keyof AvatarConfig>(["hair", "beard"]);
-    const colouredBy: boolean[] = [];
-    let hairColorAt = -1; // position of hairColor in `missing` (same order as before V7.1)
+    // V7.1 (optional, backwards compatible): colour variants of parts, value `${style}~${colourId}` (pre-baked
+    // recolours): hair and beard in the hair colour, garments in their garment colour. A colour slot counts as shown
+    // when every layer it colours is the variant of the chosen colour, or when nothing is recoloured and the head /
+    // body / master depicts that colour (the rule before V7.1).
+    const COLOUR_OF: Partial<Record<keyof AvatarConfig, keyof AvatarConfig>> = { hair: "hairColor", beard: "hairColor", top: "topColor", bottom: "bottomColor", shoes: "shoesColor" };
+    const COLOUR_SLOTS = new Set(Object.values(COLOUR_OF));
+    const colourId = (slot: keyof AvatarConfig): string | undefined => {
+      const hex = String(c[slot]).toUpperCase();
+      return (slot === "hairColor" ? studioSwatchOf("hairColor", hex)?.id : GARMENT_COLORS.find((s) => s.hex.toUpperCase() === hex)?.id) ?? undefined;
+    };
+    const coloured = new Map<keyof AvatarConfig, boolean[]>();
+    const mark = (key: keyof AvatarConfig, recoloured: boolean) => {
+      const slot = COLOUR_OF[key];
+      if (slot) coloured.set(slot, [...(coloured.get(slot) ?? []), recoloured]);
+    };
+    const colourAt = new Map<keyof AvatarConfig, number>(); // position of each colour slot in `missing` (order as before)
     for (const key of KEYS[view]) {
       if (V5_SELECTED.has(key)) continue;
-      if (key === "hairColor") {
-        hairColorAt = missing.length;
+      if (COLOUR_SLOTS.has(key)) {
+        colourAt.set(key, missing.length);
         continue;
       }
       const val = c[key] as string;
-      if (HAIR_COLOURED.has(key) && hairColour) {
-        const variant = headPart(g, key, `${val}~${hairColour}`);
+      const cid = COLOUR_OF[key] ? colourId(COLOUR_OF[key]!) : undefined;
+      if (cid) {
+        const variant = key === "hair" || key === "beard" ? headPart(g, key, `${val}~${cid}`, sel.tone) : bodyPart(g, view, key, `${val}~${cid}`, c.build, sel.tone);
         if (variant) {
           add(variant);
-          colouredBy.push(true);
+          mark(key, true);
           continue;
         }
       }
       if (key === "top" || key === "bottom" || key === "shoes") {
         // garments: only the version drawn for this build, in this view (no build-agnostic fallback, no V4 reduced base)
-        const variant = key === "top" && compat.variants.top ? bodyPart(g, view, key, `${val}~${compat.variants.top}`, c.build) : undefined;
-        const p = variant ?? bodyPart(g, view, key, val, c.build);
-        if (p) add(p);
-        else if (body.depicts?.[key] !== val) missing.push({ key, value: val }); // the base wears it: nothing to add
+        const variant = key === "top" && compat.variants.top ? bodyPart(g, view, key, `${val}~${compat.variants.top}`, c.build, sel.tone) : undefined;
+        const p = variant ?? bodyPart(g, view, key, val, c.build, sel.tone);
+        if (p) {
+          add(p);
+          mark(key, false);
+        } else if (body.depicts?.[key] !== val) missing.push({ key, value: val });
+        else mark(key, false); // the base wears it: nothing to add, in the base's colour
         continue;
       }
-      const p = headPart(g, key, val);
+      const p = headPart(g, key, val, sel.tone);
       if (p) {
         add(p);
-        if (HAIR_COLOURED.has(key)) colouredBy.push(false);
+        mark(key, false);
         continue;
       }
       if (V5_PART_ONLY.has(key)) {
         if (head.depicts?.[key] === val) {
-          if (HAIR_COLOURED.has(key)) colouredBy.push(false); // drawn by the head itself, in the head's colour
+          mark(key, false); // drawn by the head itself, in the head's colour
           continue;
         }
         if (!(key === "beard" && val === "none")) missing.push({ key, value: val });
@@ -846,16 +875,17 @@ export function createRasterEngine(manifest: RasterManifest, options: RasterEngi
       const shown = (MASTERS[g].depicts[key] as string | undefined) ?? (reference[key] as string);
       if (String(shown).toLowerCase() !== String(val).toLowerCase()) missing.push({ key, value: val });
     }
-    if (KEYS[view].includes("hairColor")) {
-      const shown = (head.depicts?.hairColor ?? MASTERS[g].depicts.hairColor ?? reference.hairColor) as string;
-      const depicted = String(shown).toLowerCase() === String(c.hairColor).toLowerCase();
-      // all hair-coloured layers recoloured to the choice, or none recoloured and the depicted colour is the choice
-      const ok = colouredBy.length > 0 && colouredBy.every(Boolean) ? true : depicted && !colouredBy.some(Boolean);
-      if (!ok) missing.splice(hairColorAt < 0 ? missing.length : hairColorAt, 0, { key: "hairColor", value: c.hairColor });
+    // colour slots, inserted where the loop met them (descending positions keep the earlier ones valid)
+    for (const [slot, at] of [...colourAt.entries()].sort((a, b) => b[1] - a[1])) {
+      const marks = coloured.get(slot) ?? [];
+      const shown = (head.depicts?.[slot] ?? body.depicts?.[slot] ?? MASTERS[g].depicts[slot] ?? reference[slot]) as string;
+      const depicted = String(shown).toLowerCase() === String(c[slot]).toLowerCase();
+      const ok = marks.length > 0 && marks.every(Boolean) ? true : depicted && !marks.some(Boolean);
+      if (!ok) missing.splice(at, 0, { key: slot, value: c[slot] as string });
     }
     for (const a of c.accessories) {
       if (compat.hiddenAccessories.includes(a)) continue; // occluded: not drawn, and not "missing" either
-      const p = headPart(g, "accessories", a) ?? bodyPart(g, view, "accessories", a, c.build);
+      const p = headPart(g, "accessories", a, sel.tone) ?? bodyPart(g, view, "accessories", a, c.build, sel.tone);
       if (p) add(p);
       else if (ACCESSORY_IDS[view].includes(a) || anyBuild.has(`${g}|${view}|accessories|${a}`)) missing.push({ key: "accessories", value: a });
     }

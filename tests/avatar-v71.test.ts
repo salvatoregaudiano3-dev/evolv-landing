@@ -66,3 +66,34 @@ test("V7.1 variants are never options of their own (publicOptions)", () => {
   // the shipped manifest has no variant values: same options as before
   assert.deepEqual(publicOptions("m", "hair"), [...new Set([RASTER_MANIFEST.masters.m.depicts.hair, ...RASTER_MANIFEST.parts.filter((p) => p.gender === "m" && p.key === "hair" && p.qa.status === "ok").map((p) => p.value)])]);
 });
+
+test("V7.1 tone variants of parts: drawn for the selected tone before the tone-agnostic part, never options", () => {
+  const m = manifest({ hair: "crop", beard: "stubble" });
+  m.masters.m.heads!["p01~fair"] = { ...m.masters.m.heads!["p01~warm"], src: `${SYN}/head_fair.webp`, tone: "fair" };
+  m.masters.m.views.bust.bodies!["medium~fair"] = { ...m.masters.m.views.bust.bodies!["medium~warm"], src: `${SYN}/body_fair.webp`, tone: "fair" };
+  m.parts.push(
+    { gender: "m", key: "top", value: "hoodie", view: "bust", build: "medium", layer: "top", src: `${SYN}/top_hoodie.webp`, box: [0, 700, 1024, 836], qa: ok },
+    { gender: "m", key: "top", value: "hoodie", view: "bust", build: "medium", tone: "fair", layer: "top", src: `${SYN}/top_hoodie_fair.webp`, box: [0, 700, 1024, 836], qa: ok },
+    { gender: "m", key: "beard", value: "short", view: "bust", tone: "fair", layer: "beard", src: `${SYN}/beard_short_fair.webp`, box: [300, 120, 400, 400], qa: ok },
+  );
+  const FAIR = "#E6BD9C"; // catalogue tone "fair"
+  const r = compose(m, { skin: FAIR, top: "hoodie", beard: "short" });
+  assert.equal(r.v5?.active, true);
+  assert.deepEqual(srcs(r), ["body_fair.webp", "top_hoodie_fair.webp", "head_fair.webp", "beard_short_fair.webp"]);
+  assert.deepEqual(srcs(compose(m, { top: "hoodie", beard: "short" })), ["body.webp", "top_hoodie.webp", "head.webp", "beard_short.webp"]);
+  const eng = createRasterEngine(m);
+  assert.deepEqual(eng.publicOptions("m", "top"), ["tee", "hoodie"]);
+  assert.ok(eng.rasterSources("m").includes(`${SYN}/top_hoodie_fair.webp`));
+});
+
+test("V7.1 garment colour variants: `tee~ivory` drawn for topColor ivory, even over a base that wears the tee", () => {
+  const m = manifest({ hair: "crop", beard: "stubble" });
+  m.parts.push({ gender: "m", key: "top", value: "tee~ivory", view: "bust", build: "medium", layer: "top", src: `${SYN}/top_tee_ivory.webp`, box: [0, 700, 1024, 836], qa: ok });
+  const ivory = "#E8E2D6";
+  const r = compose(m, { topColor: ivory });
+  assert.deepEqual(srcs(r), ["body.webp", "top_tee_ivory.webp", "head.webp"]);
+  assert.deepEqual(missing(r), []);
+  // no variant for olive: the base's black tee stays and the colour is reported missing, as before V7.1
+  assert.deepEqual(missing(compose(m, { topColor: "#3B3F33" })), ["topColor:#3B3F33"]);
+  assert.deepEqual(createRasterEngine(m).publicOptions("m", "top"), ["tee"]);
+});
