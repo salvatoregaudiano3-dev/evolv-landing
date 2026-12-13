@@ -378,7 +378,9 @@ def polish(w):
             sw, Ll, ref = skin_weight(np.dstack([L[..., :3], np.full(a.shape, 255, np.uint8)]), g)
             Lb = lab(B[..., :3])
             dE = np.linalg.norm(Ll - Lb, axis=-1)
-            skin = (sw > 0.35) & ~((Ll[..., 0] < ref[0] - 25)) & (dE < 20)  # klein's redraw of the SAME skin only
+            bsk, _, _ = skin_weight(B, g)
+            # klein's redraw of the SAME skin only, where the base itself is skin (not the base's own hair)
+            skin = (sw > 0.35) & ~((Ll[..., 0] < ref[0] - 25)) & (dE < 20) & (bsk > 0.5)
             a[skin] = 0
             yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
             ex = (an["eyeL"][0] + an["eyeR"][0]) / 2
@@ -386,11 +388,17 @@ def polish(w):
             if slot == "hairFront":
                 neck = (yy > an["chin"][1] + 0.1 * d) & (np.abs(xx - ex) < 0.85 * an["io"])
                 a[neck] = 0
+                # below the chin only hair masses stay: thin strands (a strand drawn down the chest read as a cord)
+                low = yy > an["chin"][1]
+                m = a > 40
+                thin = m & ~binary_dilation(binary_opening(m, iterations=6), iterations=6)
+                a[thin & low] = 0
             if slot == "headAcc":
                 frame = (a > 150) & (Ll[..., 0] < 42) & ~skin
                 filled = binary_fill_holes(binary_closing(frame, iterations=3))
                 lens = filled & ~binary_dilation(frame, iterations=2)
-                a[lens] = np.minimum(a[lens], 0.12 * 255)
+                a[lens] = np.minimum(a[lens], 0.10 * 255)
+                L[..., :3][lens] = (205, 210, 214)  # a plain glass sheen: klein's own eyes / lids behind the lens are not kept
                 rep.setdefault(k, {})["lensPx"] = int(lens.sum())
             lab_, n = label(a > 40)
             if n:
@@ -436,10 +444,35 @@ def polish(w):
             a[(lsw > 0.35) & (bsw0 > 0.35) & (np.linalg.norm(Ll - Lb, axis=-1) < 20)] = 0
             # dark thin strokes over the base's skin (a cord drawn by the edit)
             bsw, _, _ = skin_weight(B, g)
-            dk = (bsw > 0.5) & (Ll[..., 0] < 35) & (a > 40)
-            cord = dk & ~binary_opening(dk, iterations=4)  # thin only: a garment's own dark shading is not thin
-            a[cord] = 0
+            gmed = float(np.median(Ll[..., 0][(a > 200)])) if (a > 200).any() else 0
+            cord = np.zeros_like(a, bool)
+            if gmed > 70 and len(rows):  # light garment: a dark cord drawn by the edit over the neckline / shoulders
+                dk = (Ll[..., 0] < 40) & (a > 40)
+                cord = dk & ~binary_opening(dk, iterations=8)
+                cord[y1:] = False
+                cord = binary_dilation(cord, iterations=2) & (a > 0)
+                if cord.any():
+                    holes = (cord | (a < 200)).astype(np.uint8) * 255
+                    filled = cv2.inpaint(cv2.cvtColor(L[..., :3].copy(), cv2.COLOR_RGB2BGR), holes, 7, cv2.INPAINT_TELEA)
+                    L[..., :3][cord] = cv2.cvtColor(filled, cv2.COLOR_BGR2RGB)[cord]  # over fabric: rebuild it
             rep.setdefault(k, {})["cordPx"] = int(cord.sum())
+            if view == "full" and len(rows):
+                # hem: the edit's top can end above the base's black tee, which then shows as a band over new trousers;
+                # carry the garment down over the base's black pixels for up to 48 px below its hem
+                gy = np.where(((a > 200) & bgar).any(1))[0]
+                if len(gy):
+                    hem = gy[-1]
+                    xs = np.where((a[max(0, hem - 6):hem + 1] > 200).any(0))[0]
+                    ext = np.zeros_like(bgar)
+                    if len(xs):
+                        ext[hem + 1:hem + 49, xs.min():xs.max() + 1] = True
+                        ext &= bgar & (a < 128)
+                    if ext.any():
+                        holes = (~((a > 200) & ~ext)).astype(np.uint8) * 255
+                        filled = cv2.inpaint(cv2.cvtColor(L[..., :3].copy(), cv2.COLOR_RGB2BGR), holes, 9, cv2.INPAINT_TELEA)
+                        L[..., :3][ext] = cv2.cvtColor(filled, cv2.COLOR_BGR2RGB)[ext]
+                        a[ext] = 255
+                    rep.setdefault(k, {})["hemExtendPx"] = int(ext.sum())
         L[..., 3] = a.round().clip(0, 255).astype(np.uint8)
         Image.fromarray(L, "RGBA").save(src)
         rep.setdefault(k, {}).update(alphaPxBefore=a0, alphaPxAfter=int((L[..., 3] > 40).sum()))
@@ -592,11 +625,15 @@ def tones(w, only_builds=None):
     json.dump(rep, open(os.path.join(w, "tones.json"), "w"), indent=1)
 
 
-def tone_layer(layer_rgba, g, lut, an=None, cmax=None):
+def tone_layer(layer_rgba, g, lut, an=None, cmax=None, regions=True):
     """the same LUT on a layer's skin pixels (beard cheeks, hairline, neck under a collar). `an`: anchors on the
     layer's own (cropped) pixels."""
     from skimage.color import lab2rgb
-    wgt, Li, _ = tone_weight(layer_rgba, g, an)
+    if regions:
+        wgt, Li, _ = tone_weight(layer_rgba, g, an)
+    else:  # garments / accessories: only their own skin pixels (wrist, neckline), never region-filled over fabric
+        sw, Li, _ = skin_weight(layer_rgba, g)
+        wgt = np.clip(gaussian_filter((sw > 0.5).astype(np.float32), 1.0), 0, 1) * (layer_rgba[..., 3] > 0)
     out = apply_lut(Li, wgt, (np.array(lut["L"]), np.array(lut["dLab"])), cmax)
     rgb = (np.clip(lab2rgb(out), 0, 1) * 255).round().astype(np.uint8)
     return np.dstack([rgb, layer_rgba[..., 3]])

@@ -84,7 +84,7 @@ def assets(w, out=None):
                 Image.fromarray(full[bx[1]:bx[1] + bx[3], bx[0]:bx[0] + bx[2]], "RGBA").save(os.path.join(out, fn))
                 rec["full"] = {"src": fn, "box": bx}
         tj = os.path.join(w, "tones.json")
-        if os.path.exists(tj) and r["slot"] in ("beard", "hairFront", "headAcc", "top", "bodyAcc"):
+        if os.path.exists(tj) and r["slot"] in ("beard", "hairFront", "top", "bodyAcc"):  # glasses: no skin left in the layer
             import layers_v71 as LV
             for key, tr in json.load(open(tj)).items():
                 tg, t = key.split("~")
@@ -102,7 +102,7 @@ def assets(w, out=None):
                         AN[(g, cv_, bd)] = LV.anchors_on(LV.rgba(LV.finals(w, g, bd)[1 if cv_ == "full" else 0]), g)[0]
                     a0 = AN[(g, cv_, bd)]
                     an = {k: ([v[0] - bx[0], v[1] - bx[1]] if isinstance(v, list) else v) for k, v in a0.items()}
-                    Image.fromarray(LV.tone_layer(lay, g, tr["lut"], an, tr.get("cmax")), "RGBA").save(os.path.join(out, fn))
+                    Image.fromarray(LV.tone_layer(lay, g, tr["lut"], an, tr.get("cmax"), regions=r["slot"] in ("beard", "hairFront")), "RGBA").save(os.path.join(out, fn))
                     rec["tones"][t][which] = {"src": fn, "box": bx}
         J["layers"].append(rec)
     # derived eye colours (colour.py, from the master): master px -> canvas
