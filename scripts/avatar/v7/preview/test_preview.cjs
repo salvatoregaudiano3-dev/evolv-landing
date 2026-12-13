@@ -96,7 +96,7 @@ function check(name, ok, info = "") { results.push({ name, ok: !!ok, info }); if
   const db = await diff(comp0, await compPx());
   check("reset to base: composite equals the initial one", db.px === 0, `changed=${db.px} px`);
 
-  // --- 2. builds and views, both genders; body garments / tones disabled off-medium with the Italian note
+  // --- 2. builds and views, both genders; garments / tones gated by the data, with the Italian note
   await tap("top", "top_white"); await tap("tone", "light");
   for (const g of ["m", "f"]) {
     await tap("g", g);
@@ -109,8 +109,11 @@ function check(name, ok, info = "") { results.push({ name, ok: !!ok, info }); if
         const s = await state();
         const topDis = await page.locator('button[data-ctl="top"][data-val="top_white"]').isDisabled();
         const tn = await notes("top"); const tonen = await notes("tone");
-        const want = b !== "medium";
-        if (topDis !== want || (want && !/solo per la corporatura media/.test(tn)) || (want && !/solo per la corporatura media/.test(tonen))) { okAll = false; info.push(`${b}: topDisabled=${topDis} note="${tn}" tone="${tonen}"`); }
+        // gating follows the data: garments only on the builds that have layers for this gender and view, tones where rendered
+        const want = await page.evaluate(([g, v, b]) => !DATA.layers.some(r => r.g === g && r.space === v && r.id === "top_white" && (r.build || "medium") === b), [g, view, b]);
+        const toneDis = await page.locator('button[data-ctl="tone"][data-val="light"]').isDisabled();
+        const toneWant = await page.evaluate(n => !(DATA.tones[n] || {}).light, `${g}_${view}_${b}`);
+        if (topDis !== want || (want && !/disponibili solo per le corporature/.test(tn)) || toneDis !== toneWant || (toneWant && !/non disponibile/.test(tonen))) { okAll = false; info.push(`${b}: topDisabled=${topDis}/${want} toneDisabled=${toneDis}/${toneWant} note="${tn}" tone="${tonen}"`); }
         if (b === "medium" || b === builds[0] || b === builds[builds.length - 1]) await snap(`${g}_${view}_${b}`);
         if (s.build !== b) okAll = false;
       }

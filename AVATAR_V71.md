@@ -109,8 +109,34 @@ Licenze: vedi `scripts/avatar/v7/LICENSES_V71.md`, con codice, pesi, asset e dat
 
 ```
 python v7/produce_v71.py --work W --v6 V6 --prev V7 [--force NOME]   # basi + QA + asset
-python v7/layers_v71.py inputs|editspec|extract|colourspec|tones --work W
+python v7/layers_v71.py inputs|editspec|extract|colourspec|polish|tones --work W   # extract --only @ = solo corporature estreme
 python v7/batch_v7.py W/edit_spec.json   # e W/colour_spec.json
 python v7/compose_v71.py assets --work W
-python v7/preview/build_preview_v71.py W/assets OUT --v6 V6/rgba
+python v7/preview/build_preview_v71.py W/assets OUT --v6 V6/rgba --pack
 ```
+
+## V7.1b — preparazione alla produzione (2026-12-13)
+
+Anteprima aggiornata: https://claude.ai/artifact/7SZzipWcJ6zFTmcYcu57qU (versione 1797202339-500e). Test Playwright iPhone 13: 47/49; i 2 fail sono gli stessi di prima (toggle occhi in vista intera, 24–26 px).
+
+- **Collanine:** rigenerati solo i 3 busti m (athletic, muscular, very-full), seed 1007. QA invariato: 21 pass, 11 review, 0 fail.
+- **Toni pelle:** pesi per regioni. I capelli sono esclusi per geometria, le orecchie incluse, la croma ha un limite (p97). Toni applicati a tutte le 8 corporature (64 varianti). Validazione solo visiva.
+- **Corporature estreme:** 36 edit klein per very-slim e very-full (top, pantaloni, scarpe, orologio; busto e intera). In totale 78 layer.
+- **`polish`:** gira sempre dagli originali in `layers_orig/` e scrive `reports/v71b/polish_report.json`.
+  - *Testa:* rimuove la pelle ridisegnata in capelli e occhiali, il cordino sotto il mento e le isole. Le lenti sono al 10 % di opacità.
+  - *Capi:* tiene solo il capo. Elimina i bracci-fantasma, il grigio dello sfondo e il contorno dei pantaloncini.
+  - *Copertura del nero base:* copre la maglia nera della base ai fianchi, alla scollatura e all'orlo. All'orlo non copre più del 4 % del capo: maglia e pantaloncini della base sono un'unica area nera.
+- **RC3:** ramo `integration/rc3-avatar-v6`, copia in sola lettura. Report in `reports/v71b/rc3_compat.json`.
+  - *Basi:* 32/32 look pianificati, 0 errori.
+  - *Layer:* parziali. Mancano le estensioni motore 3afd0cf e 2b97cba e le voci di catalogo per white e jeans. Il controllo layer è stato eseguito prima dell'ultimo polish.
+
+**Difetti residui (visibili):**
+- strisce sottili grigie o nere ai fianchi delle magliette bianche (very-slim e very-full);
+- anello di pelle di tono diverso al bordo delle maniche (f very-full);
+- traccia di nero della base dietro il collo nel busto f very-full;
+- macchia chiara sul collo della base busto f very-full;
+- alone chiaro attaccatura bob (f hair_c);
+- linea fronte m hair_c;
+- busti tagliati a 1300 px in RC3 (inquadratura V6).
+
+Tavole: `reports/v71b/builds_layers_full.jpg`, `builds_layers_wbust.jpg`. Produzione delle 850 immagini **non avviata**.

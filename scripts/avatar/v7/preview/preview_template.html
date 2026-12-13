@@ -68,8 +68,13 @@ input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
 const DATA = /*__DATA__*/null;
 const ORDER = ["shoes","bottom","top","bodyAcc","eyes","beard","hairFront","headAcc"];
 const HEAD = new Set(["eyes","beard","hairFront","headAcc"]);
-const NOTE_BODY = "capi disponibili solo per la corporatura media in questo campione";
-const NOTE_TONE = "tonalità della pelle disponibili solo per la corporatura media in questo campione";
+const NOTE_TONE = "tonalità della pelle non disponibile per questa corporatura in questo campione";
+function bodyNote(){  // the builds this gender has body garments for, from the data
+  const bs = [...new Set(DATA.layers.filter(r => r.g === S.g && r.build != null).map(r => r.build))];
+  const order = DATA.builds[S.g] || [];
+  bs.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return "capi disponibili solo per le corporature " + bs.map(b => ((BUILD_IT[S.g] || {})[b] || b).toLowerCase()).join(", ") + " in questo campione";
+}
 const BUILD_IT = {m:{"very-slim":"Molto magro",slim:"Magro",medium:"Medio",athletic:"Atletico",muscular:"Muscoloso",stocky:"Robusto",full:"Pieno","very-full":"Molto pieno"},
                   f:{"very-slim":"Molto magra",slim:"Magra",medium:"Media",athletic:"Atletica",muscular:"Muscolosa",curvy:"Formosa",full:"Piena","very-full":"Molto piena"}};
 const LABEL = {top_white:"Bianca",top_olive:"Oliva",bottom_jeans:"Jeans",bottom_joggers:"Jogger",shoes_white:"Sneaker bianche",shoes_run:"Running",
@@ -113,7 +118,7 @@ function bodyWhy(slot, id){
   if (!id) return "";
   if (resolve(slot, id)) return "";
   const any = DATA.layers.some(r => r.g === S.g && r.slot === slot && r.id === id && r.space === S.view);
-  if (any) return NOTE_BODY;
+  if (any) return bodyNote();
   return S.view === "wbust" ? "non visibile nella vista busto" : "non disponibile in questa vista";
 }
 function hairId(st = S.hairStyle, col = S.hairColor){
@@ -305,7 +310,7 @@ function build(){
   // skin tone
   const tones = toneNames();
   h.push(group("tone", "Pelle", tones.map(t => ({v:t, t:t === "base" ? "Base" : lab(t), dis: t !== "base" && !(DATA.tones[nameOf()] || {})[t]})), S.tone,
-    null, S.tone !== "base" && !(DATA.tones[nameOf()] || {})[S.tone] ? NOTE_TONE : (!med && tones.length > 1 ? NOTE_TONE : "")));
+    null, tones.some(t => t !== "base" && !(DATA.tones[nameOf()] || {})[t]) ? NOTE_TONE : ""));
   H("tone", v => { S.tone = v; });
   // hair
   const styles = hairStyles(), cols = hairColors(), known = new Set(ids(g, "hairFront"));
@@ -326,7 +331,7 @@ function build(){
   const garment = (slot, title, baseT) => {
     const list = ids(g, slot);
     h.push(group(slot, title, [{v:"", t:baseT}, ...list.map(i => ({v:i, t:lab(i), dis:!resolve(slot, i)}))], S[slot], null,
-      list.length && list.every(i => !resolve(slot, i)) ? bodyWhy(slot, list[0]) || NOTE_BODY : bodyWhy(slot, S[slot])));
+      list.length && list.every(i => !resolve(slot, i)) ? bodyWhy(slot, list[0]) || bodyNote() : bodyWhy(slot, S[slot])));
     H(slot, v => { S[slot] = v; });
   };
   garment("top", "Maglietta", "Nera (base)");

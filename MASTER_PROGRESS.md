@@ -229,6 +229,19 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
 - Anteprima interattiva V7.1 pubblicata: https://claude.ai/artifact/7SZzipWcJ6zFTmcYcu57qU (immagini in 10 bundle JSON; Playwright iPhone 13: 47/49, i 2 fail sono i toggle occhi in vista intera, 24–26 px < soglia 30).
 - Produzione massiva NON avviata: in attesa di approvazione.
 
+## 2026-12-13 — Avatar V7.1b: pipeline pronta alla produzione (con difetti residui dichiarati)
+- **Dettagli:** sezione V7.1b in `AVATAR_V71.md`; report in `scripts/avatar/reports/v71b/`.
+- **Collanine:** 3 busti rigenerati; QA 21/11/0.
+- **Toni pelle:** su tutte le 8 corporature.
+- **Corporature estreme:** layer per very-slim e very-full (36 edit).
+- **`polish`:** pulizia automatica di aloni, capelli e occhiali, e copertura del nero della base.
+- **Anteprima:** aggiornata (47/49 test).
+- **RC3:**
+  - basi compatibili (32/32);
+  - layer parziali, servono le estensioni motore del ramo sperimentale.
+- **Difetti residui:** strisce ai fianchi delle magliette bianche; anelli di pelle alle maniche (f very-full); nero dietro il collo (busto f very-full).
+- Produzione massiva NON avviata: in attesa di approvazione.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).
