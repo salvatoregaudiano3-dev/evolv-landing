@@ -429,6 +429,10 @@ def polish(w):
                     garm = (sz >= 0.05 * sz.max())[lab_] & (lab_ > 0)
             if garm.any():
                 keep = binary_dilation(garm, iterations=3) | (bgar & (a > 40))
+                keep &= garm | (B[..., 3] >= 128)  # outside the base figure only the garment itself
+                bsk_, _, _ = skin_weight(B, g)
+                Cn = np.hypot(Ll[..., 1], Ll[..., 2])
+                keep &= ~((bsk_ > 0.35) & (Cn < 8) & ~garm)  # backdrop grey drawn over the base's arms
                 cnt = garm.sum(1)
                 gr = np.where(cnt >= 0.3 * np.median(cnt[cnt > 0]))[0]
                 hem_g = int(gr[-1])
@@ -453,7 +457,7 @@ def polish(w):
                 neck = np.zeros_like(bgar)
                 if slot == "top":
                     # the base's black neckline showing above a lower new one: rebuilt from what surrounds it
-                    neck = dk & (distance_transform_edt(~garm) <= 30)
+                    neck = dk & (distance_transform_edt(~garm) <= (60 if view == "wbust" else 30))
                     neck[y0g + int(0.12 * (hem_g - y0g)):] = False
                     if neck.any():
                         comp = B[..., :3].astype(np.float32) * (1 - a[..., None] / 255) + L[..., :3] * (a[..., None] / 255)
@@ -518,7 +522,11 @@ def polish(w):
                     ext = np.zeros_like(bgar)
                     if len(xs):
                         ext[hem + 1:hem + 49, xs.min():xs.max() + 1] = True
-                        ext &= bgar & ((a < 128) | (Ll[..., 0] < 35))
+                        ext &= bgar & (a < 128)
+                    # the base's black tee and shorts are one black region: a large fill means it reached the shorts
+                    if ext.sum() > 0.04 * max(1, int((a > 200).sum())):
+                        rep.setdefault(k, {})["hemExtendSkippedPx"] = int(ext.sum())
+                        ext[:] = False
                     if ext.any():
                         holes = (~((a > 200) & ~ext)).astype(np.uint8) * 255
                         filled = cv2.inpaint(cv2.cvtColor(L[..., :3].copy(), cv2.COLOR_RGB2BGR), holes, 9, cv2.INPAINT_TELEA)
