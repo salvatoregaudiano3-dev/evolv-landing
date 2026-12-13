@@ -266,7 +266,7 @@ def extract(w, only_prefix=None):
                     else:
                         jobs.append((f"{g}_wbust_{k}{sfx(bd)}", slot, f"edit_in/{g}_wbust{sfx(bd)}.png", "bust", 1024 / 1536, 0, 0, anB2, (1536, 1536)))
         for lid, slot, src, view, s, ox, oy, an, wh in jobs:
-            if only_prefix and not lid.startswith(only_prefix):
+            if only_prefix and not (lid.startswith(only_prefix) or (only_prefix.startswith("@") and only_prefix in lid)):
                 continue
             ep = os.path.join(w, "edits", lid + ".png")
             if not os.path.exists(ep):
