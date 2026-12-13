@@ -116,7 +116,91 @@ def trim_render_jaw(img, base_a, chin_xy, io, ya=-0.45, yb=0.30):
     return out, n
 
 
-def run(work, only=None):
+def seam_fix(out, soft, src, ref, A, chin, full, span=70):
+    """V7.1b finish on the edited pixels only (the master's stay bit-exact afterwards):
+    (1) the colour jump across the top edge of the edit (head-neck join, where the QA measures seamDE) is brought to the
+        master's own jump at the same place: per 32-px column window the edited side gets the offset, as a field that
+        fades out over `span` rows below the edge (no new edge);
+    (2) the thin light/dark line along that edge (seamLine): the 8 edited rows under the edge are smoothed vertically;
+    (3) the neck: if its median is more than 3.5 dE from the face skin, the edited neck and upper chest move by the part
+        above 3.5 dE, with a Gaussian weight (sigma 30 px) so no patch edge shows.
+    The skin tests are the QA's own (_skin, regions_of); thresholds are not touched."""
+    import pilot as P
+    import qa_v5 as Q
+    from scipy.ndimage import gaussian_filter, gaussian_filter1d
+    H, W = out.shape[:2]
+    al = out[..., 3] > 250
+    lab = P.to_lab(out[..., :3])
+    slab = P.to_lab(src[..., :3].astype(np.float32))
+    ed = (soft > 0.5) & al
+    skin = Q._skin(lab, ref) & al
+    rep = {}
+    col_top = np.full(W, -1)
+    has = ed.any(0)
+    col_top[has] = ed.argmax(0)[has]
+    xs, offs = [], []
+    for x0 in range(0, W - 32 + 1, 8):
+        ys = col_top[x0:x0 + 32]
+        ys = ys[ys > 20]
+        if len(ys) < 16:
+            continue
+        y = int(np.median(ys))
+        if y + 14 >= H:
+            continue
+        a_ = skin[y - 14:y - 6, x0:x0 + 32]
+        b_ = skin[y + 6:y + 14, x0:x0 + 32]
+        if a_.mean() < 0.6 or b_.mean() < 0.6:
+            continue
+        up = np.median(lab[y - 14:y - 6, x0:x0 + 32][a_], 0)
+        dn = np.median(lab[y + 6:y + 14, x0:x0 + 32][b_], 0)
+        sup = np.median(slab[y - 14:y - 6, x0:x0 + 32].reshape(-1, 3), 0)
+        sdn = np.median(slab[y + 6:y + 14, x0:x0 + 32].reshape(-1, 3), 0)
+        xs.append(x0 + 16)
+        offs.append((up + (sdn - sup)) - dn)
+    field = np.zeros((H, W, 3), np.float32)
+    if xs:
+        xs, offs = np.array(xs), np.array(offs)
+        ox = np.stack([np.interp(np.arange(W), xs, offs[:, c], left=0, right=0) for c in range(3)], -1)
+        ox = gaussian_filter1d(ox, 12, axis=0)
+        yy = np.arange(H)[:, None]
+        d = yy - np.where(col_top >= 0, col_top, H)[None, :]
+        w = np.clip(1 - d / span, 0, 1) * (d >= 0)
+        field += w[..., None] * ox[None, :, :]
+        rep["seamOffsetMax"] = round(float(np.abs(offs).max()), 2)
+    # (3) neck
+    if full:
+        neck = Q.regions_of(A, H, W)["neck"]
+    else:
+        neck = (np.arange(H)[:, None] < chin + 0.12 * H) & (np.arange(H)[:, None] > chin + 40) & np.ones((1, W), bool)
+    nm = neck & skin & ed
+    if nm.sum() > 200:
+        med = np.median((lab + field)[nm], 0)
+        dv = ref - med
+        de = float(np.linalg.norm(dv))
+        rep["neckDE"] = round(de, 2)
+        if de > 3.5:
+            k = (de - 3.0) / de
+            g = gaussian_filter((neck & ed).astype(np.float32), 30)
+            g = g / max(float(g[nm].max()), 1e-6)
+            field += np.clip(g, 0, 1)[..., None] * (k * dv)[None, None, :]
+    m = ed & skin
+    new = lab + field
+    rgb = out[..., :3].astype(np.float32).copy()
+    rgb[m] = P.from_lab(new)[m]
+    # (2) line along the edge: vertical smoothing of the first 8 edited rows (skin only)
+    yy = np.arange(H)[:, None]
+    d = yy - np.where(col_top >= 0, col_top, H)[None, :]
+    band = (d >= 0) & (d < 8) & m
+    if band.any():
+        sm = gaussian_filter1d(rgb, 2.0, axis=0)
+        rgb[band] = sm[band]
+        rep["lineSmoothPx"] = int(band.sum())
+    res = out.copy()
+    res[..., :3] = np.clip(rgb, 0, 255)
+    return res, rep
+
+
+def run(work, only=None, seamfix=False):
     os.chdir(AV)
     import pilot_v5 as P5
     import pilot as P
@@ -179,6 +263,8 @@ def run(work, only=None):
             ank = max(A["ankleL"][1], A["ankleR"][1]) if "ankleL" in A else out.shape[0]
             out, shifts["legLevelPx"] = P5.level_legs(out, garment, ank, hip, soft)
             out, shifts["localMedianShift"] = P5.keep_skin_median(out, pre, soft, ref)
+        if seamfix:  # V7.1b, not validated (interrupted before its QA run): off by default, V7.1 output unchanged
+            out, shifts["seamFix"] = seam_fix(out, soft, src, ref, A, chin, full)
         shifts["backdropDroppedPx"] = dropped
         shifts["renderJawTrimPx"] = jaw_px
         out[..., 3] = img[..., 3]
@@ -197,5 +283,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", required=True)
     ap.add_argument("--only", nargs="*")
+    ap.add_argument("--seam-fix", action="store_true", help="V7.1b experimental seam/neck finish (not validated)")
     a = ap.parse_args()
-    run(a.work, a.only)
+    run(a.work, a.only, seamfix=a.seam_fix)

@@ -242,6 +242,17 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
 - **Difetti residui:** strisce ai fianchi delle magliette bianche; anelli di pelle alle maniche (f very-full); nero dietro il collo (busto f very-full).
 - Produzione massiva NON avviata: in attesa di approvazione.
 
+## 2026-12-13 — Avatar V7.1c: pulizia finale interrotta; cambio di strategia
+- **Interrotta su richiesta.** Nessuna nuova generazione né test eseguiti.
+- **Lavoro avviato:** passaggio `seam_fix` in `scripts/avatar/v7/skin_v71.py` per gli 11 REVIEW (9 per cucitura testa-collo o collo, 2 per braccia/mani rispetto alla posa della guida V6).
+  - È disattivato di default (`--seam-fix`) e non è validato.
+  - Un run parziale aveva riscritto 4 basi: ripristinate dal backup. Basi V7.1 identiche alla versione validata (QA 21/11/0).
+- **Lavoro V7.1 conservato integralmente:**
+  - ramo `claude/evolv-avatar-v7-production`;
+  - motore sperimentale su `claude/evolv-avatar-engine-v71-exp`;
+  - anteprima https://claude.ai/artifact/7SZzipWcJ6zFTmcYcu57qU.
+- **Nuova strategia:** generazione degli avatar da fotografia personale. Produzione delle 850 immagini non avviata.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).
