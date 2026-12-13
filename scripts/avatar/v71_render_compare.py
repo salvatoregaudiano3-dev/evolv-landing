@@ -7,7 +7,7 @@ the same published files and the same plan (every plan: order, boxes and transfo
 Differences are premultiplied RGBA, 0–255 levels, over the pixels where either image has alpha > 0. Regions of a base:
 head (rows above rampTop), band (rampTop…rampBottom), body (below). Writes <out>/render/compare.json.
 """
-import json, os, sys
+import json, sys, os, sys
 import numpy as np
 import cv2
 from PIL import Image
@@ -52,6 +52,10 @@ def stats(d, mask):
 
 plans = json.load(open(f"{OUT}/engine/plans.json"))
 assets = json.load(open(f"{ASSETS}/assets.json"))
+if isinstance(assets.get("bases"), dict):  # production assets.json (compose_v71): the importer's own converter
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import v71_import
+    assets = v71_import.from_production(assets)
 res = {"vsReference": {}, "vsBase": {}}
 for p in plans:
     fn = f"{OUT}/render/" + p["id"].replace("/", "__").replace(":", "=").replace("#", "") + ".png"
