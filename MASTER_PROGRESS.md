@@ -226,6 +226,9 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
 - **Batch:** ripresa verificata; stima di 66 h per 850 immagini su CPU.
 - **Prossimo passo:** decidere il metodo per i toni pelle, poi l'approvazione della produzione massiva (non avviata).
 
+- Anteprima interattiva V7.1 pubblicata: https://claude.ai/artifact/7SZzipWcJ6zFTmcYcu57qU (immagini in 10 bundle JSON; Playwright iPhone 13: 47/49, i 2 fail sono i toggle occhi in vista intera, 24–26 px < soglia 30).
+- Produzione massiva NON avviata: in attesa di approvazione.
+
 ## Prossimi passi (priorità)
 1. ✅ Repo GitHub + progetto Vercel collegati.
 2. Verificare la landing su iPhone reale (Safari).

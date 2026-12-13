@@ -31,7 +31,7 @@ function check(name, ok, info = "") { results.push({ name, ok: !!ok, info }); if
   page.on("pageerror", e => consoleErr.push("pageerror: " + e.message));
   page.on("requestfailed", r => badReq.push(r.url() + " " + (r.failure() || {}).errorText));
   page.on("response", r => { if (r.status() >= 400) badReq.push(r.url() + " " + r.status()); });
-  page.on("request", r => { if (!r.url().startsWith(base) && !r.url().startsWith("data:")) external.push(r.url()); });
+  page.on("request", r => { if (!r.url().startsWith(base) && !r.url().startsWith("data:") && !r.url().startsWith("blob:" + base)) external.push(r.url()); });
 
   const t0 = Date.now();
   await page.goto(base + "index.html");
@@ -59,7 +59,7 @@ function check(name, ok, info = "") { results.push({ name, ok: !!ok, info }); if
     const p = await seq(); await b.scrollIntoViewIfNeeded(); await b.tap(); await idle(p); return {};
   }
   const state = () => page.evaluate(() => ({ ...window.__preview.S, z: { ...window.__preview.Z } }));
-  const srcs = () => page.evaluate(() => [...document.querySelectorAll("#w7 img")].map(i => i.getAttribute("src")));
+  const srcs = () => page.evaluate(() => [...document.querySelectorAll("#w7 img")].map(i => i.dataset.u || i.getAttribute("src")));
   const notes = (id) => page.locator(`#g-${id} .note`).innerText();
 
   // --- 1. layer toggles on m / full / medium: each must change the composited pixels
@@ -151,7 +151,7 @@ function check(name, ok, info = "") { results.push({ name, ok: !!ok, info }); if
   const before = await snap("zoom_before");
   const p0 = await seq();
   await page.locator("#zFace").tap();
-  await page.waitForFunction(() => document.body.dataset.busy === "0" && [...document.querySelectorAll("#w7 img")].every(i => /\.full\.webp$/.test(i.getAttribute("src"))), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => document.body.dataset.busy === "0" && [...document.querySelectorAll("#w7 img")].every(i => /\.full\.webp$/.test(i.dataset.u || i.getAttribute("src"))), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(250);
   let s = await state(), src = await srcs();
   check("zoom volto: scale > 4 and HD (full) tier loaded", s.z.s > 4 && src.every(u => /\.full\.webp$/.test(u)), `scale=${s.z.s.toFixed(2)} srcs=${src.map(u => u.split("/").pop()).join(",")}`);
