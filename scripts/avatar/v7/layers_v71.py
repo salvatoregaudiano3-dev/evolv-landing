@@ -410,6 +410,58 @@ def polish(w):
         if slot in ("top", "bottom"):
             dist = distance_transform_edt(B[..., 3] < 128)
             a *= np.clip((16 - dist) / 6, 0, 1)
+            # V7.1b garment scope: a layer keeps the garment, plus what it draws over the base's black garment (new
+            # skin where a sleeve got shorter); klein's shifted arms ("ghost arms") over the base's skin or backdrop go,
+            # and a top loses what lies more than 48 px under its hem (the base shorts' outline and hem band came along)
+            Ll, Lb = lab(L[..., :3]), lab(B[..., :3])
+            bgar = (Lb[..., 0] < 32) & (np.hypot(Lb[..., 1], Lb[..., 2]) < 10) & (B[..., 3] > 200)
+            lsw0, _, _ = skin_weight(np.dstack([L[..., :3], np.full(a.shape, 255, np.uint8)]), g)
+            core = (a > 200) & (lsw0 < 0.35) & ~((Ll[..., 0] < 35) & bgar)
+            garm = np.zeros_like(bgar)
+            if core.sum() > 500:
+                med = np.median(Ll[core], axis=0)
+                gl = (a > 200) & (np.linalg.norm(Ll - med, axis=-1) < 28)
+                garm = binary_fill_holes(binary_closing(gl, iterations=4))
+                lab_, n = label(garm)
+                if n:
+                    sz = np.bincount(lab_.ravel())
+                    sz[0] = 0
+                    garm = (sz >= 0.05 * sz.max())[lab_] & (lab_ > 0)
+            if garm.any():
+                keep = binary_dilation(garm, iterations=3) | (bgar & (a > 40))
+                cnt = garm.sum(1)
+                gr = np.where(cnt >= 0.3 * np.median(cnt[cnt > 0]))[0]
+                hem_g = int(gr[-1])
+                if slot == "top" and view == "full":
+                    keep[hem_g + 49:] = False
+                drop = (a > 0) & ~keep
+                a[drop] = 0
+                # the base's black garment left visible beside the new one (side seams, a strip at the hem, a black
+                # band klein drew under a shorter top): carry the garment over it, within 16 px of the garment
+                dk = bgar & ((a < 128) | (~garm & (Ll[..., 0] < 35)))
+                near = distance_transform_edt(~garm) <= 16
+                side = dk & near
+                y0g = int(np.where(garm.any(1))[0][0])
+                side[:y0g + int(0.12 * (hem_g - y0g))] = False  # not at the neckline: handled below
+                if slot == "top" and view == "full":
+                    side[hem_g + 49:] = False
+                if side.any():
+                    holes = (~(garm & (a > 200))).astype(np.uint8) * 255
+                    filled = cv2.inpaint(cv2.cvtColor(L[..., :3].copy(), cv2.COLOR_RGB2BGR), holes, 9, cv2.INPAINT_TELEA)
+                    L[..., :3][side] = cv2.cvtColor(filled, cv2.COLOR_BGR2RGB)[side]
+                    a[side] = 255
+                neck = np.zeros_like(bgar)
+                if slot == "top":
+                    # the base's black neckline showing above a lower new one: rebuilt from what surrounds it
+                    neck = dk & (distance_transform_edt(~garm) <= 30)
+                    neck[y0g + int(0.12 * (hem_g - y0g)):] = False
+                    if neck.any():
+                        comp = B[..., :3].astype(np.float32) * (1 - a[..., None] / 255) + L[..., :3] * (a[..., None] / 255)
+                        holes = binary_dilation(neck, iterations=2).astype(np.uint8) * 255
+                        filled = cv2.inpaint(cv2.cvtColor(comp.clip(0, 255).astype(np.uint8), cv2.COLOR_RGB2BGR), holes, 7, cv2.INPAINT_TELEA)
+                        L[..., :3][neck] = cv2.cvtColor(filled, cv2.COLOR_BGR2RGB)[neck]
+                        a[neck] = 255
+                rep.setdefault(k, {}).update(scopeDropPx=int(drop.sum()), sideFillPx=int(side.sum()), neckFillPx=int(neck.sum()))
         if slot == "top":
             Ll, Lb = lab(L[..., :3]), lab(B[..., :3])
             Cl = np.hypot(Ll[..., 1], Ll[..., 2])
@@ -466,7 +518,7 @@ def polish(w):
                     ext = np.zeros_like(bgar)
                     if len(xs):
                         ext[hem + 1:hem + 49, xs.min():xs.max() + 1] = True
-                        ext &= bgar & (a < 128)
+                        ext &= bgar & ((a < 128) | (Ll[..., 0] < 35))
                     if ext.any():
                         holes = (~((a > 200) & ~ext)).astype(np.uint8) * 255
                         filled = cv2.inpaint(cv2.cvtColor(L[..., :3].copy(), cv2.COLOR_RGB2BGR), holes, 9, cv2.INPAINT_TELEA)
