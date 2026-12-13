@@ -163,7 +163,8 @@ def run(work, only=None):
         img, dropped = drop_backdrop(img, a[..., 3])
         out, shifts =P5.skin_match(img, soft, A, ref, chin, gar, skip=(), ramp_rows=50)
         if full:  # as V6: a region whose QA colour distance gets worse is left as generated
-            m0, m1 = Q.checks(img, A, ref, gar, chin), Q.checks(out, A, ref, gar, chin)
+            gq = pv.garment_of(job)  # measured as the QA measures it (V6 guide garment)
+            m0, m1 = Q.checks(img, A, ref, gq, chin), Q.checks(out, A, ref, gq, chin)
             worse = tuple(k for k in ("neck", "arms", "legs") if m1.get("regionDE_" + k) is not None
                           and m0.get("regionDE_" + k) is not None and m1["regionDE_" + k] > m0["regionDE_" + k])
             if worse:
