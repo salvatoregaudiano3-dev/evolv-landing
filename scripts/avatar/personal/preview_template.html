@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EVOLV · Personal AI Avatar v1</title>
+<style>
+:root{--black:#0b0b0c;--anth:#1c1d20;--anth2:#2a2b2f;--line:#34363b;--ivory:#f4efe6;--ivory2:#c9c3b8;--mute:#8d8a84}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--black);color:var(--ivory);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.app{max-width:440px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:20px 22px 28px}
+.top{display:flex;justify-content:space-between;align-items:center;height:36px}
+.logo{letter-spacing:.32em;font-weight:600;font-size:13px}
+.steps{display:flex;gap:5px}
+.steps i{width:18px;height:2px;background:var(--line);border-radius:2px}
+.steps i.on{background:var(--ivory)}
+.skip{color:var(--mute);font-size:13px}
+.screen{flex:1;display:none;flex-direction:column;padding-top:28px}
+.screen.on{display:flex}
+h1{font-size:28px;line-height:1.15;font-weight:500;letter-spacing:-.01em}
+p.sub{color:var(--ivory2);margin-top:10px}
+.cta{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:24px}
+.btn{height:54px;border-radius:14px;background:var(--ivory);color:var(--black);font-weight:600}
+.btn:disabled{opacity:.35}
+.btn.ghost{background:transparent;color:var(--ivory);border:1px solid var(--line)}
+.card{background:var(--anth);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:20px}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;color:var(--ivory2)}
+.consent input{margin-top:3px;width:18px;height:18px;accent-color:#f4efe6}
+.list{margin-top:10px;font-size:13px;color:var(--mute);display:grid;gap:6px}
+.list b{color:var(--ivory2);font-weight:500}
+.samples{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.samples button{aspect-ratio:3/4;border-radius:12px;overflow:hidden;border:1px solid var(--line);position:relative}
+.samples button[aria-pressed=true]{outline:2px solid var(--ivory);outline-offset:1px}
+.samples img{width:100%;height:100%;object-fit:cover;display:block}
+.upload{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border:1px dashed var(--line);border-radius:12px;margin-top:10px;color:var(--ivory2);font-size:14px}
+.photo{width:100%;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:var(--anth);margin-top:20px;position:relative}
+.photo img{width:100%;height:100%;object-fit:cover}
+.checks{display:grid;gap:10px;margin-top:18px}
+.chk{display:flex;justify-content:space-between;font-size:14px;color:var(--ivory2);border-bottom:1px solid var(--anth2);padding-bottom:9px}
+.chk span:last-child{color:var(--ivory)}
+.chk.bad span:last-child{color:#e0a37a}
+.ring{width:120px;height:120px;border-radius:50%;border:2px solid var(--anth2);border-top-color:var(--ivory);margin:60px auto 26px;animation:spin 1.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.phase{text-align:center;color:var(--ivory2);min-height:22px}
+.stage{position:relative;margin-top:18px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 80% at 50% 30%,#26272b,#121214);aspect-ratio:3/4}
+.stage.check{background:repeating-conic-gradient(#2a2b2f 0 25%,#202124 0 50%) 0 0/22px 22px}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.seg{display:flex;background:var(--anth);border-radius:12px;padding:4px;margin-top:14px}
+.seg button{flex:1;height:38px;border-radius:9px;font-size:13.5px;color:var(--ivory2)}
+.seg button[aria-pressed=true]{background:var(--anth2);color:var(--ivory)}
+.row{display:flex;gap:10px;margin-top:10px;font-size:12.5px;color:var(--mute);justify-content:space-between}
+.cmp{margin-top:34px;border-top:1px solid var(--anth2);padding-top:22px}
+.cmp h2{font-size:18px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.grid .h{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.1em}
+.grid .c{aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--anth);position:relative}
+.grid .c.t{background:repeating-conic-gradient(#2a2b2f 0 25%,#202124 0 50%) 0 0/14px 14px}
+.grid img{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.grid img.cover{object-fit:cover}
+.foot{font-size:11.5px;color:var(--mute);margin-top:16px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--anth2);padding:10px 14px;border-radius:10px;font-size:13px;display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div class="logo">EVOLV</div><div class="steps" id="steps"></div><button class="skip" id="skip">Più tardi</button></div>
+
+  <section class="screen on" data-s="0">
+    <h1>Upload your photo</h1>
+    <p class="sub">Un selfie frontale, luce uniforme, viso intero. Creeremo il tuo avatar a busto e a figura intera.</p>
+    <div class="card">
+      <label class="consent"><input type="checkbox" id="consent"><span>Acconsento al trattamento della mia fotografia per creare l'avatar. La foto non verrà usata per addestrare modelli e sarà eliminata subito dopo la generazione.</span></label>
+    </div>
+    <div class="samples" id="samples"></div>
+    <label class="upload"><input type="file" id="file" accept="image/*" capture="user" hidden>Scatta o carica una foto</label>
+    <div class="cta"><button class="btn" id="go0" disabled>Continua</button><button class="btn ghost" data-skip>Continua senza avatar</button></div>
+  </section>
+
+  <section class="screen" data-s="1">
+    <h1>Photo quality check</h1>
+    <div class="photo"><img id="qimg" alt=""></div>
+    <div class="checks" id="checks"></div>
+    <div class="cta"><button class="btn" id="go1">Crea il mio avatar</button><button class="btn ghost" id="back1">Scegli un'altra foto</button></div>
+  </section>
+
+  <section class="screen" data-s="2">
+    <h1>Creating your avatar</h1>
+    <div class="ring"></div>
+    <div class="phase" id="phase"></div>
+    <p class="sub" style="text-align:center;font-size:13px">L'elaborazione avviene sui server EVOLV. Nessun servizio esterno riceve la tua foto.</p>
+  </section>
+
+  <section class="screen" data-s="3">
+    <h1>Meet your avatar</h1>
+    <div class="stage" id="stage"><img id="av" alt="Avatar"></div>
+    <div class="seg" id="viewSeg"><button data-v="bust" aria-pressed="true">Busto</button><button data-v="full" aria-pressed="false">Figura intera</button><button data-v="photo" aria-pressed="false">Foto</button></div>
+    <div class="seg" id="bgSeg"><button data-b="studio" aria-pressed="true">Sfondo EVOLV</button><button data-b="check" aria-pressed="false">Trasparenza</button></div>
+    <div class="cta"><button class="btn" id="go3">Conferma</button><button class="btn ghost" id="regen">Rigenera</button></div>
+  </section>
+
+  <section class="screen" data-s="4">
+    <h1>Begin your evolution</h1>
+    <div class="stage" style="aspect-ratio:1/1"><img id="fin" alt=""></div>
+    <p class="sub">Il tuo avatar è pronto. Puoi eliminarlo o rigenerarlo in qualsiasi momento da Profilo › Avatar.</p>
+    <div class="cta"><button class="btn" id="restart">Inizia</button><button class="btn ghost" id="del">Elimina avatar</button></div>
+  </section>
+
+  <div class="cmp">
+    <h2>Prototipo · 6 identità</h2>
+    <p class="sub" style="font-size:13px">Foto sintetiche (generate, nessuna persona reale) → busto e figura intera generati in locale con FLUX.2 klein 4B (Apache-2.0).</p>
+    <div class="grid" id="grid"></div>
+    <p class="foot" id="foot"></p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const S = {s:0, id:null, view:"bust", bg:"studio", own:null};
+const N = 5;
+$("steps").innerHTML = Array.from({length:N}, () => "<i></i>").join("");
+function show(n){
+  S.s = n;
+  document.querySelectorAll(".screen").forEach(e => e.classList.toggle("on", +e.dataset.s === n));
+  [...$("steps").children].forEach((e, i) => e.classList.toggle("on", i <= n));
+  window.scrollTo({top:0});
+}
+function toast(t){ const e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = "none", 2600); }
+const cur = () => DATA.ids.find(x => x.id === S.id);
+// 0 upload
+$("samples").innerHTML = DATA.ids.map(x => `<button data-id="${x.id}" aria-pressed="false" aria-label="${x.label}"><img src="${x.photo}" alt=""></button>`).join("");
+const ready0 = () => { $("go0").disabled = !($("consent").checked && (S.id || S.own)); };
+$("samples").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.id = b.dataset.id; S.own = null;
+  [...$("samples").children].forEach(x => x.setAttribute("aria-pressed", x === b)); ready0(); };
+$("consent").onchange = ready0;
+$("file").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  S.own = await ownCheck(f); S.id = null; [...$("samples").children].forEach(x => x.setAttribute("aria-pressed", false)); ready0();
+};
+// client-side pre-check of an own photo (nothing is uploaded in this preview): size, light, sharpness, metadata strip
+async function ownCheck(file){
+  const bmp = await createImageBitmap(file, {imageOrientation:"from-image"});
+  const W = 256, H = Math.round(256 * bmp.height / bmp.width), c = new OffscreenCanvas(W, H), x = c.getContext("2d");
+  x.drawImage(bmp, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+  let sum = 0; for (let i = 0; i < W * H; i++){ g[i] = .299*d[4*i] + .587*d[4*i+1] + .114*d[4*i+2]; sum += g[i]; }
+  const mean = sum / (W * H); let lap = 0, n = 0;
+  for (let y = 1; y < H - 1; y++) for (let i = y * W + 1; i < y * W + W - 1; i++){ const l = 4*g[i] - g[i-1] - g[i+1] - g[i-W] - g[i+W]; lap += l*l; n++; }
+  const full = new OffscreenCanvas(bmp.width, bmp.height); full.getContext("2d").drawImage(bmp, 0, 0);
+  const clean = await full.convertToBlob({type:"image/jpeg", quality:.92});  // re-encoded pixels: EXIF/GPS dropped
+  return {url:URL.createObjectURL(clean), w:bmp.width, h:bmp.height, luma:mean, sharp:lap / n, bytesIn:file.size, bytesOut:clean.size};
+}
+$("go0").onclick = () => {
+  const ch = [];
+  if (S.own){
+    const o = S.own;
+    $("qimg").src = o.url;
+    ch.push(["Risoluzione", `${o.w}×${o.h}`, Math.min(o.w, o.h) >= 512]);
+    ch.push(["Luminosità", o.luma < 60 ? "troppo scura" : o.luma > 215 ? "sovraesposta" : "buona", o.luma >= 60 && o.luma <= 215]);
+    ch.push(["Nitidezza", o.sharp > 60 ? "buona" : "sfocata", o.sharp > 60]);
+    ch.push(["Metadati (EXIF, GPS)", "rimossi", true]);
+    ch.push(["Viso unico e frontale", "verificato sul server", true]);
+  } else {
+    const q = cur().quality, m = q.metrics;
+    $("qimg").src = cur().photo;
+    ch.push(["Risoluzione", `${m.w}×${m.h}`, !q.issues.includes("low_resolution")]);
+    ch.push(["Viso rilevato", m.faces === 1 ? "1 viso" : m.faces + " visi", m.faces >= 1 && !q.issues.includes("multiple_faces")]);
+    ch.push(["Dimensione del viso", m.faceWidthPct + "% della larghezza", !q.issues.includes("face_too_small")]);
+    ch.push(["Nitidezza", m.sharpness >= 40 ? "buona" : "sfocata", !q.issues.includes("blurry")]);
+    ch.push(["Luce sul viso", q.issues.includes("too_dark") ? "scarsa" : q.issues.includes("overexposed") ? "eccessiva" : "buona", !q.issues.some(i => i === "too_dark" || i === "overexposed")]);
+    ch.push(["Metadati (EXIF, GPS)", "rimossi", true]);
+  }
+  $("checks").innerHTML = ch.map(([a, b, ok]) => `<div class="chk ${ok ? "" : "bad"}"><span>${a}</span><span>${ok ? "✓ " : "! "}${b}</span></div>`).join("");
+  $("go1").disabled = !ch.every(c => c[2]);
+  show(1);
+};
+$("back1").onclick = () => show(0);
+// 2 creating
+const PH = ["Analisi dei lineamenti", "Creazione del busto", "Creazione della figura intera", "Rimozione dello sfondo", "Eliminazione della foto originale"];
+$("go1").onclick = () => {
+  if (S.own){ toast("In questa anteprima la generazione è mostrata sulle identità di esempio."); S.id = DATA.ids[0].id; S.own = null; }
+  show(2); let i = 0; $("phase").textContent = PH[0];
+  const t = setInterval(() => { i++; if (i < PH.length) $("phase").textContent = PH[i]; else { clearInterval(t); meet(); } }, 700);
+};
+// 3 meet
+function paint(){
+  const x = cur(); $("av").src = S.view === "photo" ? x.photo : x[S.view];
+  $("av").style.objectFit = S.view === "photo" ? "cover" : "contain";
+  $("stage").classList.toggle("check", S.bg === "check" && S.view !== "photo");
+  [...$("viewSeg").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.v === S.view));
+  [...$("bgSeg").children].forEach(b => b.setAttribute("aria-pressed", b.dataset.b === S.bg));
+}
+function meet(){ S.view = "bust"; paint(); show(3); }
+$("viewSeg").onclick = e => { const b = e.target.closest("button"); if (b){ S.view = b.dataset.v; paint(); } };
+$("bgSeg").onclick = e => { const b = e.target.closest("button"); if (b){ S.bg = b.dataset.b; paint(); } };
+$("regen").onclick = () => toast("Rigenera: nuovo seed sulla stessa foto (il prototipo mostra una sola variante per identità).");
+$("go3").onclick = () => { $("fin").src = cur().bust; show(4); };
+$("restart").onclick = () => { show(0); };
+$("del").onclick = () => { toast("Avatar eliminato. Potrai crearne uno nuovo dal profilo."); show(0); };
+document.querySelectorAll("[data-skip]").forEach(b => b.onclick = () => toast("Proseguirai senza avatar: potrai crearlo più tardi dal profilo."));
+$("skip").onclick = () => toast("Proseguirai senza avatar: potrai crearlo più tardi dal profilo.");
+// comparison
+$("grid").innerHTML = '<div class="h">Foto</div><div class="h">Busto</div><div class="h">Figura intera</div>' +
+  DATA.ids.map(x => `<div class="c"><img class="cover" src="${x.photo}" alt="${x.label}"></div><div class="c t"><img src="${x.bust}" alt=""></div><div class="c t"><img src="${x.full}" alt=""></div>`).join("");
+$("foot").textContent = DATA.note || "";
+</script>
+</body>
+</html>
