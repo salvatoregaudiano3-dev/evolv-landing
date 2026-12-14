@@ -11,12 +11,11 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { Button, Text } from "@/components";
 import { PersonalAvatarIdle } from "@/components/avatar/personal/PersonalAvatarImage";
-import { DEMO_AVATARS } from "@/avatar/personal/demoAssets";
 import { ERROR_COPY, ISSUE_COPY, isAvatarError } from "@/avatar/personal/errors";
 import { personalAvatarConfig } from "@/avatar/personal/flags";
 import { evaluateMetrics } from "@/avatar/personal/photoCheck";
 import { CONSENT_TEXT, CONSENT_TEXT_VERSION, type GenerationInput } from "@/avatar/personal/provider";
-import { personalAvatarRuntime } from "@/avatar/personal/runtime";
+import { DEMO as DEMO_AVATARS, personalAvatarRuntime } from "@/avatar/personal/runtime";
 import { pickAndPreparePhoto, type PickedPhoto } from "@/avatar/personal/storage.native";
 import { useGeneration, usePersonalAvatar } from "@/avatar/personal/usePersonalAvatar";
 import { alpha, colors, ivoryA, radius, spacing } from "@/theme";

@@ -2,16 +2,23 @@
  * The app's single personal-avatar runtime: store, limiter, provider (from the flags), generator. Created lazily so a
  * build with the feature off never touches AsyncStorage for it.
  */
-import { DEMO_AVATARS } from "./demoAssets";
 import { personalAvatarConfig } from "./flags";
 import { PersonalAvatarGenerator } from "./generator";
 import type { AvatarProvider } from "./provider";
-import { createDemoProvider } from "./providers/demo";
+import { createDemoProvider, type DemoAvatar } from "./providers/demo";
 import { disabledProvider } from "./providers/disabled";
 import { createRemoteProvider } from "./providers/remote";
 import { DEFAULT_QUOTA, UsageLimiter } from "./quota";
 import { asyncStorageKV, deviceAvatarFiles } from "./storage.native";
 import { PersonalAvatarStore } from "./store";
+
+/**
+ * The six demo avatars, required ONLY in a build made with EXPO_PUBLIC_PERSONAL_AVATAR=1: Metro inlines the env read
+ * here and folds the `require` away otherwise, so the default bundle carries no demo image (same pattern as
+ * avatar/flags.ts for V6; verify with a web export, INTEGRATION.md §7).
+ */
+export const DEMO: readonly DemoAvatar[] =
+  process.env.EXPO_PUBLIC_PERSONAL_AVATAR === "1" ? (require("./demoAssets") as typeof import("./demoAssets")).DEMO_AVATARS : [];
 
 export type PersonalAvatarRuntime = {
   provider: AvatarProvider;
@@ -31,7 +38,7 @@ export function personalAvatarRuntime(getToken: () => Promise<string | null> = a
   const cfg = personalAvatarConfig;
   const provider =
     cfg.provider === "demo"
-      ? createDemoProvider(DEMO_AVATARS)
+      ? createDemoProvider(DEMO)
       : cfg.provider === "remote" && cfg.endpoint
         ? createRemoteProvider({ endpoint: cfg.endpoint, name: "evolv", getToken })
         : disabledProvider;
