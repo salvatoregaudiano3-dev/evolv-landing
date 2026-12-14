@@ -67,8 +67,12 @@ def _faces(rgb):
 
 
 def face_embedding(rgb):
-    """SFace embedding of the largest face (aligned by its landmarks), or None."""
+    """SFace embedding of the largest face (aligned by its landmarks), or None. Images are brought to <= 640 px first
+    (YuNet misses faces that fill most of a large frame, as in a bust)."""
     import cv2
+    s = 640 / max(rgb.shape[:2])
+    if s < 1:
+        rgb = cv2.resize(rgb, (round(rgb.shape[1] * s), round(rgb.shape[0] * s)), interpolation=cv2.INTER_AREA)
     faces, _ = _faces(rgb)
     if not faces:
         return None
@@ -170,11 +174,19 @@ def key_backdrop(rgb):
     border = np.concatenate([f[:b].reshape(-1, 3), f[:up, :b].reshape(-1, 3), f[:up, -b:].reshape(-1, 3)])
     bg = np.median(border, 0)
     lab = rgb2lab(f)
-    dist = np.linalg.norm(lab - rgb2lab(bg[None, None]), axis=-1)
+    chroma = bg[1] > bg[0] + 0.15 and bg[1] > bg[2] + 0.15
+    if chroma:
+        # chroma-green backdrop: its shading varies (darker sides, floor shadow) but it stays green-dominant; the
+        # "distance" is how far a pixel is from green dominance (skin, hair, black and white have none)
+        gd = f[..., 1] - np.maximum(f[..., 0], f[..., 2])
+        gref = float(np.median(np.concatenate([gd[:b].ravel(), gd[:int(0.35 * H), :b].ravel(), gd[:int(0.35 * H), -b:].ravel()])))
+        dist = np.clip((gref - gd) / max(gref, 1e-3), 0, 1) * 60.0
+    else:
+        dist = np.linalg.norm(lab - rgb2lab(bg[None, None]), axis=-1)
     # the backdrop has a soft gradient: the threshold follows the border's own spread
     bd = np.concatenate([dist[:b].ravel(), dist[:up, :b].ravel(), dist[:up, -b:].ravel()])
-    lo = float(np.percentile(bd, 99)) + 2.0
-    hi = lo + 8.0
+    lo = float(np.percentile(bd, 99)) + 2.0 if not chroma else 30.0
+    hi = lo + (8.0 if not chroma else 18.0)
     fg = binary_opening(dist > lo, iterations=2)
     lab_, n = label(fg)
     if n:
@@ -196,15 +208,18 @@ def key_backdrop(rgb):
     fg = filled
     from scipy.ndimage import binary_erosion, binary_dilation
     a = np.clip((dist - lo) / (hi - lo), 0, 1)  # soft edge from the colour distance
-    a[binary_erosion(fg, iterations=2)] = 1.0     # inside the figure: opaque (grey hair or white shoes near the backdrop)
+    inner = binary_erosion(fg, iterations=2)
+    if chroma:  # gaps inside curly hair show the backdrop: they keep their soft alpha instead of turning opaque
+        inner &= dist > hi
+    a[inner] = 1.0                                # inside the figure: opaque (grey hair or white shoes near the backdrop)
     a[~binary_dilation(fg, iterations=2)] = 0.0   # away from the figure: clear
     a = np.minimum(a, gaussian_filter(binary_dilation(fg, iterations=1).astype(np.float32), 0.6) * 1.6).clip(0, 1)
     out = f.copy()
     m = (a > 0.02) & (a < 0.98)
     out[m] = np.clip((f[m] - (1 - a[m, None]) * bg) / a[m, None], 0, 1)
-    if bg[1] > bg[0] + 0.15 and bg[1] > bg[2] + 0.15:  # chroma green: despill the rim (no green fringe on hair/skin)
-        rim = (a < 0.995) | ~binary_erosion(a > 0.5, iterations=3)
-        out[..., 1] = np.where(rim, np.minimum(out[..., 1], np.maximum(out[..., 0], out[..., 2])), out[..., 1])
+    if chroma:  # chroma green: despill the rim (no green fringe on hair/skin)
+        # despill the whole figure: the outfit and the people hold no green, light bounced from the backdrop does
+        out[..., 1] = np.minimum(out[..., 1], np.maximum(out[..., 0], out[..., 2]) + 0.01)
     rgba = np.dstack([out * 255, a * 255]).round().clip(0, 255).astype(np.uint8)
     return rgba, {"backdrop": [round(float(v) * 255) for v in bg], "keyLo": round(lo, 1)}
 

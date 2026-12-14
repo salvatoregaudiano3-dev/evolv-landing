@@ -12,6 +12,7 @@ The official builder needs 8 builds per gender: a personal avatar has one (neutr
 8 build slots (the app would hide the build picker). The other gender is filled from a V6 kit folder.
 
 usage: rc3_personal_pack.py USERDIR GENDER PUBLISHED_ORIG KIT_RGBA OUT
+       rc3_personal_pack.py --graft OUT GENDER        (after v6_kit_measure.py; then measure again)
 """
 import os, shutil, sys
 import numpy as np
@@ -65,5 +66,43 @@ def main(udir, g, pub0, kit, out):
     print({"gender": g, "scale": round(float(np.hypot(A[0, 0], A[0, 1])), 3), "landmarkResidualPx": round(resid, 2)})
 
 
+
+
+
+def graft_head(out, g, band=40):
+    """After a first measure: the engine pastes the head rectangle of the bust master over the full figure as a hard
+    rectangle. Bust and full figure are two renders, so the rectangle's lower edge showed a step (beard, hair). The same
+    rectangle (scaled by the measured affine) plus `band` px below it is grafted into the full figure, fading out over
+    the band: under the engine's rectangle the pixels are then the same, and the join lies in the fade."""
+    import json
+    M = json.load(open(os.path.join(out, "measure.json")))[g]
+    x, y, w, h = M["headRect"]
+    rgba_dir = os.path.join(out, "rgba")
+    for b in BUILDS[g]:
+        a = M[f"full:{b}"]["affine"]
+        sx, sy = a[0], a[3]
+        ext = int(round(band / sy))
+        wide = Image.open(os.path.join(rgba_dir, f"{g}_wbust_{b}.png")).convert("RGBA")
+        fp = os.path.join(rgba_dir, f"{g}_full_{b}.png")
+        full = np.asarray(Image.open(fp).convert("RGBA")).astype(np.float32)
+        hw, hh = round(w * sx), round((h + ext) * sy)
+        head = np.asarray(wide.crop((x, y, x + w, y + h + ext)).resize((hw, hh), Image.LANCZOS)).astype(np.float32)
+        X, Y = round(a[0] * x + a[4]), round(a[3] * y + a[5])
+        m = np.ones((hh, hw), np.float32)
+        core = round(h * sy)
+        m[core:] = np.linspace(1, 0, hh - core)[:, None]
+        # sides: only where the head crop has content, so the shoulders of the full figure stay
+        m *= (head[..., 3] > 0) | (np.arange(hh)[:, None] < core)
+        y0, y1, x0, x1 = max(Y, 0), min(Y + hh, full.shape[0]), max(X, 0), min(X + hw, full.shape[1])
+        sub = full[y0:y1, x0:x1]
+        hm = m[y0 - Y:y1 - Y, x0 - X:x1 - X, None]
+        sub[:] = sub * (1 - hm) + head[y0 - Y:y1 - Y, x0 - X:x1 - X] * hm
+        Image.fromarray(full.round().clip(0, 255).astype(np.uint8), "RGBA").save(fp)
+    return {"graftedBuilds": len(BUILDS[g]), "bandPx": band}
+
+
 if __name__ == "__main__":
-    main(*sys.argv[1:6])
+    if sys.argv[1] == "--graft":
+        print(graft_head(sys.argv[2], sys.argv[3]))
+    else:
+        main(*sys.argv[1:6])
