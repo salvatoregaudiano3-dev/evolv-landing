@@ -1,0 +1,38 @@
+{
+ "id1": {
+  "photo_bust": 0.768,
+  "photo_full": 0.727,
+  "bust_full": 0.922,
+  "keyS": 7.3
+ },
+ "id2": {
+  "photo_bust": 0.627,
+  "photo_full": 0.594,
+  "bust_full": 0.922,
+  "keyS": 7.1
+ },
+ "id3": {
+  "photo_bust": 0.646,
+  "photo_full": 0.595,
+  "bust_full": 0.844,
+  "keyS": 7.3
+ },
+ "id4": {
+  "photo_bust": 0.742,
+  "photo_full": 0.695,
+  "bust_full": 0.905,
+  "keyS": 7.2
+ },
+ "id5": {
+  "photo_bust": 0.741,
+  "photo_full": 0.695,
+  "bust_full": 0.891,
+  "keyS": 7.3
+ },
+ "id6": {
+  "photo_bust": 0.747,
+  "photo_full": 0.722,
+  "bust_full": 0.884,
+  "keyS": 7.1
+ }
+}

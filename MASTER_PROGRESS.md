@@ -260,3 +260,7 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
 4. Produrre gli asset finali (vedi ASSET_REQUIREMENTS.md): render avatar full-body, GLB rigged, film.
 5. Privacy policy + termini prima di raccogliere email reali.
 6. Dominio definitivo e `robots` index solo al lancio.
+
+
+## Personal AI Avatar v1 (2026-12-14)
+Pivot: avatar da foto personale (FLUX.2 klein 4B edit). Prototipo su 6 identità sintetiche, preview onboarding pubblicata, pack RC3 testato in copia isolata (0 errori). Dettagli: `PERSONAL_AVATAR_V1.md`. Nessuna integrazione, nessun merge.

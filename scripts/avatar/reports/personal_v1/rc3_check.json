@@ -1,0 +1,541 @@
+{
+ "pack": "personal-v1",
+ "status": "experimental",
+ "createMs": 4.5,
+ "looks": [
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "very-slim",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_very-slim@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.69
+  },
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "slim",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_slim@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.12
+  },
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "medium",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_medium@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.11
+  },
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "athletic",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_athletic@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.11
+  },
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "muscular",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_muscular@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.07
+  },
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "stocky",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_stocky@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.08
+  },
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "full",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_full@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.06
+  },
+  {
+   "g": "m",
+   "view": "bust",
+   "b": "very-full",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_wbust_very-full@full",
+    "layer:pack-personal-v1/m_head@full"
+   ],
+   "decodedMB": 3.7,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.09
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "very-slim",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_very-slim@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.09
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "slim",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_slim@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.05
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "medium",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_medium@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.05
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "athletic",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_athletic@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.05
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "muscular",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_muscular@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.05
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "stocky",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_stocky@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.05
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "full",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_full@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.07
+  },
+  {
+   "g": "m",
+   "view": "full",
+   "b": "very-full",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/m_full_very-full@md",
+    "layer:pack-personal-v1/m_head@md"
+   ],
+   "decodedMB": 3,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.05
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "very-slim",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_very-slim@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.12
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "slim",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_slim@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.33
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "medium",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_medium@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.07
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "athletic",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_athletic@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.08
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "muscular",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_muscular@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.06
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "curvy",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_curvy@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.06
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "full",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_full@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.07
+  },
+  {
+   "g": "f",
+   "view": "bust",
+   "b": "very-full",
+   "tier": "full",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_wbust_very-full@full",
+    "layer:pack-personal-v1/f_head@full"
+   ],
+   "decodedMB": 5,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.08
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "very-slim",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_very-slim@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.1
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "slim",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_slim@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.07
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "medium",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_medium@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.06
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "athletic",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_athletic@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.05
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "muscular",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_muscular@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.07
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "curvy",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_curvy@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 4,
+   "planMs": 0.05
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "full",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_full@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 3,
+   "planMs": 0.05
+  },
+  {
+   "g": "f",
+   "view": "full",
+   "b": "very-full",
+   "tier": "md",
+   "layers": 2,
+   "keys": [
+    "layer:pack-personal-v1/f_full_very-full@md",
+    "layer:pack-personal-v1/f_head@md"
+   ],
+   "decodedMB": 2.9,
+   "mdOk": true,
+   "missing": 0,
+   "prefetch": 2,
+   "planMs": 0.05
+  }
+ ],
+ "builds_m": [
+  "very-slim",
+  "slim",
+  "medium",
+  "athletic",
+  "muscular",
+  "stocky",
+  "full",
+  "very-full"
+ ],
+ "builds_f": [
+  "very-slim",
+  "slim",
+  "medium",
+  "athletic",
+  "muscular",
+  "curvy",
+  "full",
+  "very-full"
+ ],
+ "fails": 0,
+ "lookCount": 32
+}

@@ -1,0 +1,6 @@
+{"hardware": "CPU 4 core, 15 GB RAM, no GPU",
+ "model_load_min_cached": 0.4, "peak_rss_gb": 11.2,
+ "per_image_s": {"selfie_768x1024": [72, 105], "bust_1024x1024": [142, 149], "full_768x1536": [168, 199]},
+ "batch_wall_s_6_users": {"bust": [893, 927], "full": [1032, 1112]},
+ "keying_s_per_user": 7,
+ "per_user_compute_min": 5.5}
