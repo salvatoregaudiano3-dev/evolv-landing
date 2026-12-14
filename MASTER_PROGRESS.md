@@ -264,3 +264,6 @@ Documento: `AVATAR_BODY_V5.md`. Tavole e QA: `scripts/avatar/reports/body_v5/`. 
 
 ## Personal AI Avatar v1 (2026-12-14)
 Pivot: avatar da foto personale (FLUX.2 klein 4B edit). Prototipo su 6 identità sintetiche, preview onboarding pubblicata, pack RC3 testato in copia isolata (0 errori). Dettagli: `PERSONAL_AVATAR_V1.md`. Nessuna integrazione, nessun merge.
+
+## Personal AI Avatar V1 — pacchetto di integrazione (2026-12-14)
+Stile ed esperienza approvati. Pacchetto in `integration/personal-avatar/` con istruzioni per l'agente implementatore. Generazione commerciale OFF. Nessuna modifica a evolv-app, nessun merge.

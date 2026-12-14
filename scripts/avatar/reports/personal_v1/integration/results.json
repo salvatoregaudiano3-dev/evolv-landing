@@ -1,0 +1,6 @@
+{"greenTest": {"id7": {"photo": "emerald green hair, green hoodie, green plants", "backdrop": "magenta", "photoToBust": 0.825, "bustToFull": 0.788, "edgeKeyDominanceP99": 0.012},
+               "id8": {"photo": "green eyes, green jersey", "backdrop": "magenta", "photoToBust": 0.779, "bustToFull": 0.89, "edgeKeyDominanceP99": 0.012},
+               "wallS": {"bust2users": 439, "full2users": 355}},
+ "regressionSixV1": {"backdropChosen": "green for 6/6", "alphaMeanAbsDiff": 0.0, "edgeKeyDominanceP99": 0.012, "complementTintEdgeShare": {"before": 0.303, "after": 0.0}},
+ "unitTests": "20/20 (vitest)", "contractTest": "14/14 (server_reference + FakeBackend)",
+ "rc3IsolatedCopy": {"tscErrors": {"before": 11, "after": 11, "newInPackage": 0}, "appVitest": {"before": "75 failed / 1234 passed", "after": "75 failed / 1234 passed", "note": "failures pre-existing: images excluded from the isolated copy, missing native modules"}, "patchApplies": "git apply --check OK on 48188f9"}}

@@ -50,3 +50,11 @@ developers.cloudflare.com/workers-ai/models/flux-2-klein-4b, fal.ai (da verifica
 - RC3: il builder vuole 8 corporature × 2 sessi (riempite duplicando); capelli/barba del catalogo vanno disattivati;
   piccoli residui ai bordi laterali della testa (silhouette della figura più larga del busto).
 - Produzione richiede GPU o API a pagamento (budget attuale 0 €).
+
+## Pacchetto di integrazione (approvato V1, 2026-12-14)
+`integration/personal-avatar/` — istruzioni `INTEGRATION.md`, contratto `PROVIDER_CONTRACT.md`, patch per 4 file RC3.
+Motore dedicato (un'immagine per vista, nessuna corporatura duplicata, nessun innesto testa → niente aloni da
+composizione), provider sostituibile (demo / disabled / remote), generazione asincrona con retry, timeout, limiti,
+annullamento e cancellazione, modalità demo con i 6 avatar. Scontorno con chiave adattiva (verde/magenta/blu scelta
+dalla foto), un-mix locale e despill a luminanza costante. Generazione AI commerciale disattivata (due lucchetti).
+Risultati: `scripts/avatar/reports/personal_v1/integration/results.json`.
