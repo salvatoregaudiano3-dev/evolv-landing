@@ -1,0 +1,240 @@
+diff --git a/apps/mobile/src/app/avatar.tsx b/apps/mobile/src/app/avatar.tsx
+index 00a911a..827f96d 100644
+--- a/apps/mobile/src/app/avatar.tsx
++++ b/apps/mobile/src/app/avatar.tsx
+@@ -15,6 +15,8 @@ import { SAVED_DWELL_MS } from "@/features/account/saveFeedback";
+ import { haptics, useMotionReduced } from "@/motion";
+ import { CascadeList, Shake, SpinnerCheck } from "@/motion/premium";
+ import { layout, spacing } from "@/theme";
++import { usePersonalAvatar } from "@/avatar/personal/usePersonalAvatar";
++import { PersonalAvatarEditorPanel } from "@/features/personal-avatar/PersonalAvatarEditorPanel";
+ 
+ /**
+  * Avatar creation / editing (DESIGN_V2 §4.9). The avatar stays on its stage while the options scroll under it,
+@@ -27,6 +29,8 @@ export default function AvatarScreen() {
+   const onboarding = params.onboarding === "1";
+   const { repos, services, session, profile, refreshProfile, invalidate } = useApp();
+   const catalog = services.avatar;
++  /** A personal AI avatar replaces the catalog editor (its controls are disabled: see avatar/personal/compat.ts). */
++  const personal = usePersonalAvatar();
+ 
+   const stored = useLoad(async ({ repos: r }) => {
+     const record = need(await r.avatar.get());
+@@ -145,13 +149,14 @@ export default function AvatarScreen() {
+             haptics.selection();
+             setView(next);
+           }}
++          personal={personal}
+           eyebrow={onboarding ? "Step 2 of 2" : undefined}
+           title={onboarding ? "Create your avatar" : "Your avatar"}
+         />
+       }
+       testID="screen-avatar"
+       footer={
+-        editable ? (
++        personal ? undefined : editable ? (
+           savePhase === "idle" ? (
+             <Shake trigger={refusals} radius={28}>
+               <Button label={onboarding ? "Save and enter EVOLV" : "Save avatar"} onPress={() => finish(true)} loading={busy} disabled={!config} block testID="avatar-save" />
+@@ -170,7 +175,9 @@ export default function AvatarScreen() {
+     >
+       <Loadable state={stored} rows={2}>
+         {() =>
+-          state && !editable ? (
++          personal ? (
++            <PersonalAvatarEditorPanel avatar={personal} />
++          ) : state && !editable ? (
+             <ScrollView style={{ flex: 1, marginHorizontal: -layout.gutter, marginTop: -spacing[5] }} contentContainerStyle={{ paddingHorizontal: layout.gutter, paddingTop: spacing[4], paddingBottom: spacing[8], gap: spacing[4] }} showsVerticalScrollIndicator={false}>
+               <Notice
+                 icon="lock"
+diff --git a/apps/mobile/src/components/AvatarStage.tsx b/apps/mobile/src/components/AvatarStage.tsx
+index 55649d0..720a262 100644
+--- a/apps/mobile/src/components/AvatarStage.tsx
++++ b/apps/mobile/src/components/AvatarStage.tsx
+@@ -11,6 +11,8 @@ import { useLoopActive } from "@/motion/useLoopActive";
+ import { alpha, colors, gradients, ivoryA, layout, motion, spacing } from "@/theme";
+ 
+ import { AvatarView } from "./AvatarView";
++import { usePersonalAvatar } from "@/avatar/personal/usePersonalAvatar";
++import type { PersonalAvatar } from "@/avatar/personal/types";
+ import { Button } from "./Button";
+ import { Glow } from "./Glow";
+ import { Icon } from "./Icon";
+@@ -58,6 +60,11 @@ export type AvatarStageProps = {
+   createLabel?: string;
+   /** Slow breathing of the bust (off with "Reduce motion"). Default true. */
+   breathe?: boolean;
++  /**
++   * The stage always shows the USER's avatar, so it reads the personal avatar itself. Pass `null` to force the
++   * catalog art (or an explicit avatar, e.g. in a preview).
++   */
++  personal?: PersonalAvatar | null;
+   testID?: string;
+   style?: StyleProp<ViewStyle>;
+ };
+@@ -66,7 +73,10 @@ export type AvatarStageProps = {
+  * The hero of EVOLV: the user's raster bust on black, lit from behind, with the level halo around the shoulders.
+  * Full-bleed: give it to `Screen` through the `hero` prop. It draws only the approved art through `AvatarView`.
+  */
+-export function AvatarStage({ config, variant = "home", height, progress, tone = "ivory", top, bottom, bottomReserve, aside, onPressAvatar, onCreate, createLabel = "Create your avatar", breathe = true, testID, style }: AvatarStageProps) {
++export function AvatarStage({ config, variant = "home", height, progress, tone = "ivory", top, bottom, bottomReserve, aside, onPressAvatar, onCreate, createLabel = "Create your avatar", breathe = true, personal: personalProp, testID, style }: AvatarStageProps) {
++  const personalStored = usePersonalAvatar();
++  const personal = personalProp === undefined ? personalStored : personalProp;
++  const hasArt = !!config || !!personal;
+   const id = `halo${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+   const insets = useSafeAreaInsets();
+   const window = useWindowDimensions();
+@@ -81,7 +91,7 @@ export function AvatarStage({ config, variant = "home", height, progress, tone =
+   // always runs off the bottom edge and fades), never wider than the stage.
+   const bustHeight = Math.round(Math.max(box, Math.min((box - reserve - 16) / FACE_BOTTOM, W * BUST_ASPECT)));
+ 
+-  const haloShown = progress !== undefined && !!config;
++  const haloShown = progress !== undefined && hasArt;
+   const p = useProgress(clamp01(progress ?? 0), { animate: haloShown });
+   const cx = W / 2;
+   const cy = topZone + bustHeight * 0.36;
+@@ -101,7 +111,7 @@ export function AvatarStage({ config, variant = "home", height, progress, tone =
+   const breath = useRef(new Animated.Value(0)).current;
+   // RC2 perf: the idle breathing loop runs only while this screen is focused, the app is in the foreground and motion is not reduced
+   // (it used to keep animating behind every other tab: 60 style writes per second on web, GPU/battery on a phone).
+-  const breathing = useLoopActive(breathe && !!config);
++  const breathing = useLoopActive(breathe && hasArt);
+   useEffect(() => {
+     if (!breathing) {
+       breath.setValue(0);
+@@ -120,9 +130,9 @@ export function AvatarStage({ config, variant = "home", height, progress, tone =
+   }, [breath, breathing]);
+ 
+   const bustWidth = Math.round(bustHeight / BUST_ASPECT);
+-  const art = config ? (
++  const art = hasArt ? (
+     <View>
+-      <AvatarView config={config} view="bust" size={bustWidth} height={bustHeight} bare />
++      <AvatarView config={config} view="bust" size={bustWidth} height={bustHeight} bare personal={personal} />
+       {bustWidth < W - 2 ? (
+         // The art frame cuts the shoulders: when the bust does not span the stage, its lower sides melt into the black.
+         <ShoulderShade width={bustWidth} height={bustHeight} />
+@@ -167,7 +177,7 @@ export function AvatarStage({ config, variant = "home", height, progress, tone =
+       ) : null}
+ 
+       <Animated.View pointerEvents="box-none" style={[styles.art, { top: topZone, transform: [{ scale: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.012] }) }] }]}>
+-        {onPressAvatar && config ? (
++        {onPressAvatar && hasArt ? (
+           <Pressable accessibilityRole="button" accessibilityLabel="Your avatar" accessibilityHint="Opens the avatar editor" onPress={onPressAvatar} testID="stage-avatar">
+             {art}
+           </Pressable>
+@@ -176,7 +186,7 @@ export function AvatarStage({ config, variant = "home", height, progress, tone =
+         )}
+       </Animated.View>
+ 
+-      {config ? <LinearGradient pointerEvents="none" colors={[gradients.fadeToInk[0], gradients.fadeToInk[1], gradients.fadeToInk[2]]} locations={[0, 0.62, 1]} style={[styles.fade, { height: Math.max(reserve + 64, H * 0.3) }]} /> : null}
++      {hasArt ? <LinearGradient pointerEvents="none" colors={[gradients.fadeToInk[0], gradients.fadeToInk[1], gradients.fadeToInk[2]]} locations={[0, 0.62, 1]} style={[styles.fade, { height: Math.max(reserve + 64, H * 0.3) }]} /> : null}
+ 
+       {top ? <View style={[styles.top, { top: insets.top + spacing[2] }]}>{top}</View> : null}
+       {aside ? (
+diff --git a/apps/mobile/src/components/AvatarView.tsx b/apps/mobile/src/components/AvatarView.tsx
+index 33a1a93..0223ad6 100644
+--- a/apps/mobile/src/components/AvatarView.tsx
++++ b/apps/mobile/src/components/AvatarView.tsx
+@@ -9,6 +9,8 @@ import { useReduceMotion } from "@/lib/useReduceMotion";
+ import { colors, radius, spacing, surfaces } from "@/theme";
+ 
+ import { AvatarLayers } from "./avatar/AvatarLayers";
++import { PersonalAvatarImage } from "./avatar/personal/PersonalAvatarImage";
++import type { PersonalAvatar } from "@/avatar/personal/types";
+ import { Icon } from "./Icon";
+ import { Text } from "./Text";
+ 
+@@ -24,6 +26,11 @@ export type AvatarViewProps = {
+   bare?: boolean;
+   /** Draw at exactly this height instead: the width then follows the framing of the view (`size` is only the fallback width). */
+   height?: number;
++  /**
++   * The user's personal AI avatar (from `usePersonalAvatar()`), passed ONLY where this view shows the user's own
++   * avatar. When set it is drawn instead of the catalog layers (the catalog config stays stored underneath).
++   */
++  personal?: PersonalAvatar | null;
+ };
+ 
+ /** Height / width used while a view has no illustrated framing to follow. */
+@@ -35,7 +42,29 @@ const VIEW_LABEL: Record<AvatarViewKind, string> = { face: "Face", bust: "Bust",
+  * It draws only what the engine has accepted art for. A view without art (full body today) and a missing avatar
+  * show a neutral frame that says so; nothing is invented.
+  */
+-export function AvatarView({ config, view, size, round = false, bare = false, height: fixedHeight }: AvatarViewProps) {
++export function AvatarView(props: AvatarViewProps) {
++  return props.personal ? <PersonalView {...props} personal={props.personal} /> : <CatalogView {...props} />;
++}
++
++/** Personal avatar: one image per view, framed by its manifest. Same box rules as the catalog view. */
++function PersonalView({ view, size, round = false, bare = false, height: fixedHeight, personal }: AvatarViewProps & { personal: PersonalAvatar }) {
++  const aspect = round || view === "face" ? 1 : view === "full" ? 2 : 1.25;
++  const width = !round && fixedHeight !== undefined ? Math.round(fixedHeight / aspect) : size;
++  const height = round ? size : fixedHeight !== undefined ? fixedHeight : Math.round(size * aspect);
++  return (
++    <View
++      style={[
++        { width, height, alignItems: "center", justifyContent: "center", overflow: "hidden" },
++        bare ? null : { borderRadius: round ? size / 2 : radius.card, backgroundColor: round ? colors.graphite : colors.coal, borderWidth: 1, borderColor: surfaces.cardBorder },
++      ]}
++      testID={round ? undefined : "avatar-view"}
++    >
++      <PersonalAvatarImage avatar={personal} view={round ? "face" : view} width={width} height={height} round={round} />
++    </View>
++  );
++}
++
++function CatalogView({ config, view, size, round = false, bare = false, height: fixedHeight }: AvatarViewProps) {
+   // The engine may load its manifest per base: nothing is resolved before it is ready, and a failure is shown, not hidden.
+   const readiness = useEngineReadiness(config?.gender);
+   const ready = readiness === "ready";
+diff --git a/apps/mobile/src/features/entry/AvatarEditor.tsx b/apps/mobile/src/features/entry/AvatarEditor.tsx
+index e819c84..87049c0 100644
+--- a/apps/mobile/src/features/entry/AvatarEditor.tsx
++++ b/apps/mobile/src/features/entry/AvatarEditor.tsx
+@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
+ import { useWindowDimensions, View } from "react-native";
+ import { useSafeAreaInsets } from "react-native-safe-area-context";
+ 
++import type { PersonalAvatar } from "@/avatar/personal/types";
+ import type { AvatarConfigV1, AvatarView as AvatarViewKind } from "@evolv/contracts";
+ 
+ import { AvatarStage, AvatarView, Glow, Icon, Segmented, stageHeight, StatusTag, Text } from "@/components";
+@@ -38,6 +39,8 @@ export type EditorStageProps = {
+   onView: (view: AvatarViewKind) => void;
+   eyebrow?: string;
+   title: string;
++  /** The user's personal AI avatar: every framing is illustrated, drawn from its images. */
++  personal?: PersonalAvatar | null;
+ };
+ 
+ /** Title of the editor, centred between the controls that float over the stage. */
+@@ -56,7 +59,7 @@ function StageTitle({ eyebrow, title }: { eyebrow?: string; title: string }) {
+  * The avatar on its light, with the framing switch on the fade. The bust is the kit's stage; the face uses the
+  * same light with the face art; a framing that is not illustrated yet says so instead of showing a stand-in.
+  */
+-export function EditorStage({ config, view, views, onView, eyebrow, title }: EditorStageProps) {
++export function EditorStage({ config, view, views, onView, eyebrow, title, personal }: EditorStageProps) {
+   const insets = useSafeAreaInsets();
+   const height = useEditorStageHeight();
+   const current = views.find((v) => v.view === view);
+@@ -70,7 +73,7 @@ export function EditorStage({ config, view, views, onView, eyebrow, title }: Edi
+   );
+ 
+   const topZone = insets.top + TOP_ROW;
+-  if (!config || view === "bust") {
++  if ((!config && !personal) || view === "bust") {
+     // The kit sizes the bust so that the chin clears the reserve. A reserve of ~40 % of the box keeps neck and
+     // shoulders in the frame, so the bust reads as a bust and not as a second face view.
+     const reserve = Math.max(SWITCH_RESERVE, Math.round((height - topZone) * 0.39) - 16);
+@@ -79,8 +82,8 @@ export function EditorStage({ config, view, views, onView, eyebrow, title }: Edi
+ 
+   const box = height - topZone - SWITCH_RESERVE;
+   let art: ReactNode;
+-  if (current?.illustrated) {
+-    art = <AvatarView config={config} view={view} size={box} height={box} bare />;
++  if (personal || current?.illustrated) {
++    art = <AvatarView config={config} view={view} size={box} height={box} bare personal={personal} />;
+   } else {
+     art = (
+       <View style={{ alignItems: "center", gap: spacing[2], paddingHorizontal: layout.gutter }}>

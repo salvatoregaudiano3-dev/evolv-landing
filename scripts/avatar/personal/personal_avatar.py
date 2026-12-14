@@ -33,7 +33,7 @@ BUST_PROMPT = (
     "Create a premium semi-realistic studio portrait of the exact same person as in image 1: head and shoulders, "
     "centred, facing the camera, relaxed neutral expression, mouth closed. Preserve their facial features, face shape, "
     "skin tone, eye colour, hairstyle and hair colour, facial hair, freckles, moles and other distinctive marks exactly, "
-    "with only the accessories that are visible in image 1. Plain fitted black crew-neck athletic t-shirt without logos. Plain flat uniform chroma-key green "
+    "with only the accessories that are visible in image 1. Plain fitted black crew-neck athletic t-shirt without logos. Plain flat uniform chroma-key {backdrop} "
     "studio background without shadows, soft even neutral white studio lighting on the person, sharp focus, true photographic detail with a refined clean finish. "
     "Not a cartoon, not anime, not a caricature, no beautification, no added makeup.")
 FULL_PROMPT = (
@@ -41,7 +41,7 @@ FULL_PROMPT = (
     "at the sides slightly away from the body, feet hip-width apart, the whole body visible from the top of the head "
     "to the shoes with a small margin. {build}. Plain fitted black crew-neck athletic t-shirt, black athletic shorts "
     "and minimal black sneakers. Preserve the face, skin tone, hair, facial hair, accessories and distinctive marks "
-    "of image 1 exactly. Plain flat uniform chroma-key green studio background without shadows, soft even neutral "
+    "of image 1 exactly. Plain flat uniform chroma-key {backdrop} studio background without shadows, soft even neutral "
     "white lighting on the person, semi-realistic premium "
     "photographic finish. Not a cartoon, not anime, not a caricature.")
 NEUTRAL_BUILD = "A medium build of average proportions"
@@ -162,31 +162,71 @@ def sanitise(src, dst, face=None, long_side=1024):
 
 # ───────────── background keying ─────────────
 
-def key_backdrop(rgb):
-    """Alpha for a plain studio backdrop: backdrop colour = median of the border, alpha ramps on the Lab distance to it,
-    the figure is the largest component (holes filled), the edge colour is un-mixed from the backdrop (no grey halo)."""
+# Chroma keys: (channels that make the key colour, the others). Dominance = min(key channels) - max(other channels):
+# the backdrop has a lot of it, skin / hair / black / white have none or a negative one.
+KEYS = {"green": ((1,), (0, 2)), "magenta": ((0, 2), (1,)), "blue": ((2,), (0, 1))}
+KEY_ORDER = ("green", "magenta", "blue")   # preference when several are free (green: the best tested)
+
+
+def dominance(f, key):
+    P, O = KEYS[key]
+    return f[..., list(P)].min(-1) - f[..., list(O)].max(-1)
+
+
+def choose_backdrop(rgb, face):
+    """The chroma key colour for this person, chosen BEFORE generation from the photo: the region of the head (hair,
+    face, beard, accessories; the outfit is always black) must not hold the key colour, or it would be keyed out.
+    Returns (key, {key: share of the head region holding that colour})."""
+    f = rgb.astype(np.float32) / 255
+    H, W = rgb.shape[:2]
+    if face:
+        x, y, w, h = face
+        reg = f[int(max(0, y - 0.7 * h)):int(min(H, y + 1.25 * h)), int(max(0, x - 0.45 * w)):int(min(W, x + 1.45 * w))]
+    else:
+        reg = f[int(0.1 * H):int(0.7 * H), int(0.2 * W):int(0.8 * W)]
+    share = {k: round(float((dominance(reg, k) > 0.10).mean()), 4) for k in KEY_ORDER}
+    free = [k for k in KEY_ORDER if share[k] < 0.004]
+    return (free[0] if free else min(KEY_ORDER, key=lambda k: share[k])), share
+
+
+def _local_backdrop(f, clear, sigma=24):
+    """Backdrop colour around each pixel: a normalised blur of the pixels known to be backdrop. The studio backdrop is
+    shaded (darker sides, a floor gradient): un-mixing the edge from ONE colour leaves a light or dark halo."""
+    from scipy.ndimage import gaussian_filter
+    w = gaussian_filter(clear.astype(np.float32), sigma)
+    out = np.stack([gaussian_filter(f[..., c] * clear, sigma) for c in range(3)], -1) / np.maximum(w, 1e-4)[..., None]
+    glob = np.median(f[clear], 0) if clear.any() else np.zeros(3, np.float32)
+    far = w < 0.02
+    out[far] = glob
+    return out
+
+
+def key_backdrop(rgb, face=None):
+    """Alpha for a plain studio backdrop. Chroma backdrops (green, magenta, blue): the distance is how far a pixel is
+    from the backdrop's key dominance. Otherwise (grey studio): Lab distance from the border colour. The figure is the
+    largest component (holes filled), the edge colour is un-mixed from the LOCAL backdrop colour and the key colour is
+    removed from the rim (despill), so there is no halo on black nor on ivory. `face` [x,y,w,h] protects the eyes from
+    the interior despill (green or blue eyes keep their colour)."""
     from skimage.color import rgb2lab
-    from scipy.ndimage import binary_fill_holes, label, gaussian_filter, binary_opening
+    from scipy.ndimage import binary_fill_holes, label, gaussian_filter, binary_opening, binary_erosion, binary_dilation, distance_transform_edt
     f = rgb.astype(np.float32) / 255
     H, W = rgb.shape[:2]
     b = max(4, int(0.02 * min(H, W)))
     up = int(0.35 * H)  # top edge and the upper sides only: a bust's shoulders reach the sides and the bottom
-    border = np.concatenate([f[:b].reshape(-1, 3), f[:up, :b].reshape(-1, 3), f[:up, -b:].reshape(-1, 3)])
-    bg = np.median(border, 0)
-    lab = rgb2lab(f)
-    chroma = bg[1] > bg[0] + 0.15 and bg[1] > bg[2] + 0.15
-    if chroma:
-        # chroma-green backdrop: its shading varies (darker sides, floor shadow) but it stays green-dominant; the
-        # "distance" is how far a pixel is from green dominance (skin, hair, black and white have none)
-        gd = f[..., 1] - np.maximum(f[..., 0], f[..., 2])
-        gref = float(np.median(np.concatenate([gd[:b].ravel(), gd[:int(0.35 * H), :b].ravel(), gd[:int(0.35 * H), -b:].ravel()])))
+
+    def border(x):
+        return np.concatenate([x[:b].reshape(-1, *x.shape[2:]), x[:up, :b].reshape(-1, *x.shape[2:]), x[:up, -b:].reshape(-1, *x.shape[2:])])
+    bg = np.median(border(f), 0)
+    key = next((k for k in KEY_ORDER if (lambda d: d > 0.15)(min(bg[list(KEYS[k][0])]) - max(bg[list(KEYS[k][1])]))), None)
+    if key:
+        gd = dominance(f, key)
+        gref = float(np.median(border(gd)))
         dist = np.clip((gref - gd) / max(gref, 1e-3), 0, 1) * 60.0
+        lo, hi = 30.0, 48.0
     else:
-        dist = np.linalg.norm(lab - rgb2lab(bg[None, None]), axis=-1)
-    # the backdrop has a soft gradient: the threshold follows the border's own spread
-    bd = np.concatenate([dist[:b].ravel(), dist[:up, :b].ravel(), dist[:up, -b:].ravel()])
-    lo = float(np.percentile(bd, 99)) + 2.0 if not chroma else 30.0
-    hi = lo + (8.0 if not chroma else 18.0)
+        dist = np.linalg.norm(rgb2lab(f) - rgb2lab(bg[None, None]), axis=-1)
+        lo = float(np.percentile(border(dist), 99)) + 2.0
+        hi = lo + 8.0
     fg = binary_opening(dist > lo, iterations=2)
     lab_, n = label(fg)
     if n:
@@ -206,22 +246,69 @@ def key_backdrop(rgb):
         clear[0] = False
         filled &= ~clear[holes]
     fg = filled
-    from scipy.ndimage import binary_erosion, binary_dilation
     a = np.clip((dist - lo) / (hi - lo), 0, 1)  # soft edge from the colour distance
     inner = binary_erosion(fg, iterations=2)
-    if chroma:  # gaps inside curly hair show the backdrop: they keep their soft alpha instead of turning opaque
+    if key:  # gaps inside curly hair show the backdrop: they keep their soft alpha instead of turning opaque
         inner &= dist > hi
     a[inner] = 1.0                                # inside the figure: opaque (grey hair or white shoes near the backdrop)
     a[~binary_dilation(fg, iterations=2)] = 0.0   # away from the figure: clear
     a = np.minimum(a, gaussian_filter(binary_dilation(fg, iterations=1).astype(np.float32), 0.6) * 1.6).clip(0, 1)
+    lbg = _local_backdrop(f, a < 0.01)
     out = f.copy()
     m = (a > 0.02) & (a < 0.98)
-    out[m] = np.clip((f[m] - (1 - a[m, None]) * bg) / a[m, None], 0, 1)
-    if chroma:  # chroma green: despill the rim (no green fringe on hair/skin)
-        # despill the whole figure: the outfit and the people hold no green, light bounced from the backdrop does
-        out[..., 1] = np.minimum(out[..., 1], np.maximum(out[..., 0], out[..., 2]) + 0.01)
+    out[m] = np.clip((f[m] - (1 - a[m, None]) * lbg[m]) / a[m, None], 0, 1)
+    if key:
+        # despill: the key colour leaves the figure. Rim (12 px from the outside, and every soft pixel): fully. Inside:
+        # also (light bounced from the backdrop, gaps in hair), except in the face box (eye colour).
+        P, O = KEYS[key]
+        rim = (distance_transform_edt(a > 0.5) < 12) | m
+        keep = np.zeros((H, W), bool)
+        if face is not None:
+            x, y, w, h = (int(v) for v in face)
+            keep[max(0, y):y + h, max(0, x):x + w] = True
+        zone = rim | ~keep
+        ex = np.maximum(dominance(out, key) - 0.01, 0) * zone
+        for c in P:
+            out[..., c] -= ex
+        # the removed key colour was light: give its luminance back as neutral grey (no dark outline on ivory)
+        lw = np.array([0.2126, 0.7152, 0.0722], np.float32)
+        out += (ex * float(lw[list(P)].sum()))[..., None]
+        out = out.clip(0, 1)
+        # un-mixing can overshoot on the rim (more key colour removed than there was): the complement tint (a magenta
+        # line on a green key) is lifted back to neutral there
+        de = np.maximum(out[..., list(O)].min(-1) - out[..., list(P)].max(-1) - 0.01, 0) * rim
+        for c in P:
+            out[..., c] += de
+        out = out.clip(0, 1)
     rgba = np.dstack([out * 255, a * 255]).round().clip(0, 255).astype(np.uint8)
-    return rgba, {"backdrop": [round(float(v) * 255) for v in bg], "keyLo": round(lo, 1)}
+    return rgba, {"backdrop": [round(float(v) * 255) for v in bg], "key": key or "plain", "keyLo": round(lo, 1)}
+
+
+def halo_metrics(rgba, key):
+    """Residual halo on the edge pixels (0.05 < alpha < 0.95): the key dominance left (should be <= 0.01), and the
+    luminance step between the edge and the opaque pixels next to it, composited on black and on ivory."""
+    from scipy.ndimage import binary_dilation
+    f = rgba[..., :3].astype(np.float32) / 255
+    a = rgba[..., 3].astype(np.float32) / 255
+    e = (a > 0.05) & (a < 0.95)
+    if not e.any():
+        return {"edgePx": 0}
+    dom = float(np.percentile(dominance(f[e], key), 99)) if key in KEYS else None
+    inner = binary_dilation(e, iterations=3) & (a >= 0.95)
+    L = lambda x: x @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    lum_e, lum_i = float(L(f[e]).mean()), float(L(f[inner]).mean()) if inner.any() else 0.0
+    return {"edgePx": int(e.sum()), "edgeKeyDominanceP99": None if dom is None else round(dom, 3),
+            "edgeMinusInnerLuma": round(lum_e - lum_i, 3)}
+
+
+def face_box(rgb):
+    s = 640 / max(rgb.shape[:2])
+    small = rgb if s >= 1 else np.asarray(Image.fromarray(rgb).resize((round(rgb.shape[1] * s), round(rgb.shape[0] * s))))
+    faces, _ = _faces(small)
+    if not faces:
+        return None
+    k = 1 / min(s, 1)
+    return [int(v * k) for v in faces[0][:4]]
 
 
 # ───────────── per-user folder ─────────────
@@ -246,6 +333,8 @@ def prepare(photo, user, work, consent, build=None, keep_input=False):
         return rec
     t = time.time()
     sanitise(photo, os.path.join(d, "input.png"), q["metrics"].get("face"))
+    clean = np.asarray(Image.open(os.path.join(d, "input.png")).convert("RGB"))
+    rec["backdrop"], rec["backdropShares"] = choose_backdrop(clean, face_box(clean))
     rec["sanitiseS"] = round(time.time() - t, 2)
     if keep_input:  # prototype only (synthetic photos): a copy for the comparison view
         shutil.copy(os.path.join(d, "input.png"), os.path.join(d, "input_shown.png"))
@@ -269,11 +358,11 @@ def spec(work, stage, seed=7):
     for r in users(work, ("prepared", "bust")):
         u = r["user"]
         if stage == "bust":
-            jobs.append({"id": f"{u}_bust", "type": "gen", "prompt": "Edit image 1: " + BUST_PROMPT,
+            jobs.append({"id": f"{u}_bust", "type": "gen", "prompt": "Edit image 1: " + BUST_PROMPT.format(backdrop=r.get("backdrop", "green")),
                          "refs": [f"users/{u}/input.png"], "w": BUST_WH[0], "h": BUST_WH[1], "seed": seed,
                          "out": f"users/{u}/bust_raw.png"})
         elif os.path.exists(os.path.join(udir(work, u), "bust_raw.png")):
-            jobs.append({"id": f"{u}_full", "type": "gen", "prompt": "Edit image 1: " + FULL_PROMPT.format(build=r["build"]),
+            jobs.append({"id": f"{u}_full", "type": "gen", "prompt": "Edit image 1: " + FULL_PROMPT.format(build=r["build"], backdrop=r.get("backdrop", "green")),
                          "refs": [f"users/{u}/bust_raw.png"], "w": FULL_WH[0], "h": FULL_WH[1], "seed": seed,
                          "out": f"users/{u}/full_raw.png"})
     p = os.path.join(work, f"spec_{stage}.json")
@@ -293,10 +382,17 @@ def finish(work):
         if not (os.path.exists(os.path.join(d, "bust_raw.png")) and os.path.exists(os.path.join(d, "full_raw.png"))):
             continue
         t = time.time()
+        man = {"schema": "evolv.personal-avatar", "version": 1}
         for v in ("bust", "full"):
-            rgba, info = key_backdrop(np.asarray(Image.open(os.path.join(d, f"{v}_raw.png")).convert("RGB")))
+            raw = np.asarray(Image.open(os.path.join(d, f"{v}_raw.png")).convert("RGB"))
+            fb = face_box(raw)
+            rgba, info = key_backdrop(raw, fb)
+            info["halo"] = halo_metrics(rgba, info["key"])
             Image.fromarray(rgba, "RGBA").save(os.path.join(d, f"{v}.png"), optimize=True)
+            Image.fromarray(rgba, "RGBA").save(os.path.join(d, f"{v}.webp"), quality=90, alpha_quality=100, method=6)
             r[f"{v}Key"] = info
+            man[v] = manifest_entry(rgba, fb, f"{v}.webp")
+        json.dump(man, open(os.path.join(d, "avatar.json"), "w"), indent=1)
         r["keyS"] = round(time.time() - t, 2)
         # privacy: the photo goes once both avatars exist
         os.remove(os.path.join(d, "input.png"))
@@ -305,6 +401,18 @@ def finish(work):
         json.dump(r, open(os.path.join(d, "record.json"), "w"), indent=1)
         rep[u] = r
     return rep
+
+
+def manifest_entry(rgba, face, file):
+    """What the app's personal engine needs to frame one image: its size, the box of the figure (alpha) and of the
+    face, as shares of the image (0..1), so the stage keeps overlays off the face."""
+    H, W = rgba.shape[:2]
+    ys, xs = np.where(rgba[..., 3] > 8)
+    box = [xs.min() / W, ys.min() / H, (xs.max() + 1 - xs.min()) / W, (ys.max() + 1 - ys.min()) / H]
+    out = {"file": file, "w": W, "h": H, "figure": [round(float(v), 4) for v in box]}
+    if face:
+        out["face"] = [round(face[0] / W, 4), round(face[1] / H, 4), round(face[2] / W, 4), round(face[3] / H, 4)]
+    return out
 
 
 def delete(work, user):
